@@ -2,7 +2,8 @@
 // with its state. Skeleton look: the phone app's layout and art come in the polish pass (Mark's rule 1), on top of
 // this data path.
 
-import { Text, styles, useGame, useState, useSyncExternalStore } from "longshot/ui";
+import { Image, Text, styles, useGame, useSetting, useState, useSyncExternalStore } from "longshot/ui";
+import { state } from "longshot/game";
 import { Button, Card, Column, Divider, Grid, PageBody, Progress, Row } from "longshot/ui/kit";
 import { Pressable } from "longshot/ui";
 import type { AreaSpec, ShippedSpec } from "../core/spec.ts";
@@ -17,6 +18,7 @@ export const s = styles({
   list: { flexGrow: 1, minSize: { height: 0 } },
   // a row in a list keeps its height: one whose text wraps (a narrow window, a long reason) grows, never overlaps
   item: { flexShrink: 0 },
+  art: { size: { width: "100%", height: 420 }, flexShrink: 0 },
   title: { fontSize: "$text.large", fontWeight: "bold" },
   percent: { fontSize: "$text.large", fontWeight: "bold" },
   draft: { color: "$warn" },
@@ -42,6 +44,17 @@ function same(a: AreaResult, b: AreaResult): boolean {
   return a.id === b.id && a.key === b.key && a.name === b.name;
 }
 
+/** The area's own map picture for the era Link is in (else the other era's), from the player's game. */
+function AreaArtView(props: { area: AreaSpec }) {
+  // (opt-in: a Longshot without <Image game> refuses the prop, which would stop the window drawing)
+  const [on] = useSetting("mapArt");
+  const age = useGame(() => state().age);
+  if (!on) return null;
+  const art = props.area.art;
+  const path = art ? (age === "adult" ? art.adult ?? art.child : art.child ?? art.adult) : undefined;
+  return path ? <Image game={path} fit="contain" style={s.art} /> : null;
+}
+
 function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; onBack: () => void }) {
   const r = useGame(() => evaluateArea(props.area, gameReader), same);
   return (
@@ -53,6 +66,7 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
         <Text style={s.percent}>{props.loading ? "…" : `${r.percent}%`}</Text>
       </Row>
       <Progress value={r.done} max={Math.max(1, r.total)} />
+      <AreaArtView area={props.area} />
       {props.loading ? <Text style={s.dim}>Reading this area from your game…</Text> : null}
       {props.failed ? <Text style={s.draft}>Couldn't read this area from your game (it's tried again next time the Map opens): {props.failed}</Text> : null}
       {r.draft ? <Text style={s.draft}>Draft pin list — not the app's yet</Text> : null}

@@ -43,8 +43,13 @@ export interface PinGroup {
   done: { placement: true } | { unreadable: string };
 }
 
+/** The game's own map picture of an area, by era: a UI texture's path under UI/ without .bntx.zs, as <Image game> takes
+ *  it (a path, like an actor's name: no pixels shipped). Needs a Longshot with <Image game>. */
+export interface AreaArt { child?: string; adult?: string }
+
 export interface RuleSpec {
   id: string;
+  art?: AreaArt;
   /** Where the area comes in the Map's list (the app's order); areas without one come after, by name. */
   order?: number;
   /** A fallback name; the game's own place name (read.mapName) is shown when it has one. */
@@ -66,6 +71,7 @@ export function isRuleSpec(s: ShippedSpec): s is RuleSpec {
 
 export interface AreaSpec {
   id: string;
+  art?: AreaArt;
   order?: number;
   /** The game's maps the area is made of: the Map opens on the area Link is in. */
   maps?: string[];

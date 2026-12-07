@@ -3,11 +3,13 @@
 // rules name actors and parameter keys, and every id and word comes from the player's files at run time.
 
 import { read } from "longshot/content";
+import { after } from "longshot/game";
 import type { AreaSpec, Pin, PinGroup, RuleSpec } from "./spec.ts";
 
 /** How the resolver reads the game: longshot/content's read in the game (gameContent), a fake of its own in tests. */
 export interface ContentReader {
-  placements(map: string): Promise<unknown>;
+  /** A map's placements, or only one actor's (the game filters them: a dungeon has thousands). */
+  placements(map: string, actor?: string): Promise<unknown>;
   actorName(actor: string): Promise<string | null>;
   text(file: string, label: string): Promise<string | null>;
   mapName(map: string): Promise<string | null>;
@@ -16,7 +18,7 @@ export interface ContentReader {
 }
 
 export const gameContent: ContentReader = {
-  placements: (map) => read.placements(map),
+  placements: (map, actor) => read.placements(map, actor ? { actor } : {}),
   actorName: (actor) => read.actorName(actor),
   text: (file, label) => read.text(file, label),
   mapName: (map) => read.mapName(map),
@@ -133,22 +135,49 @@ function inSpecZone(spec: RuleSpec, placed: Placement[]): Placement[] {
 
 /** The area's pins from the player's game. A map the game does not have is left out; a group that finds nothing
  *  gives no pins (the source note says what was expected). */
+/** A frame's pause: a script callback has a few milliseconds a frame, so a long loop gives the frame back now and then. */
+export const nextFrame = (): Promise<void> => new Promise((done) => { after(0, done); });
+
+/** The actors the spec's rules need, or null when one rule takes a prefix alone (then every placement is read). */
+function actorsWanted(spec: RuleSpec): string[] | null {
+  const out = new Set<string>();
+  for (const g of spec.groups) {
+    if (g.select.actor) out.add(g.select.actor);
+    else if (g.select.actors) for (const a of g.select.actors) out.add(a);
+    else return null;
+  }
+  if (spec.zone) out.add("LocationArea");
+  return [...out];
+}
+
 export async function resolveArea(spec: RuleSpec, read: ContentReader = gameContent,
-  debug?: (line: string) => void): Promise<AreaSpec> {
+  debug?: (line: string) => void, pause: () => Promise<void> = nextFrame): Promise<AreaSpec> {
   const placed: Placement[] = [];
+  const wanted = actorsWanted(spec);
   for (const map of spec.maps) {
-    const got = (await read.placements(map)) as Omit<Placement, "map">[] | null;
-    if (got) for (const p of got) placed.push({ ...p, map });
-    if (debug) debug(`${spec.id} ${map}: ${got ? got.length : "no such map"} placements${got?.length ? `, e.g. ${JSON.stringify(got[0])}` : ""}`);
+    let found = 0;
+    for (const actor of wanted ?? [undefined]) {
+      const got = (await read.placements(map, actor)) as Omit<Placement, "map">[] | null;
+      if (!got) continue;
+      found += got.length;
+      for (let i = 0; i < got.length; i++) {
+        placed.push({ ...got[i], map });
+        if (i % 100 === 99) await pause();
+      }
+    }
+    if (debug) debug(`${spec.id} ${map}: ${found} placements${wanted ? ` of ${wanted.length} actors` : " (every actor: a rule names none)"}`);
   }
   const inArea = inSpecZone(spec, placed);
   const pins: Pin[] = [];
   const seen = new Set<string>();
-  const looked = new Set<string>();
+  const dropsLooked = new Set<string>();
   for (const g of spec.groups) {
     let n = 0;
+    let looked = 0;
     for (const p of inArea) {
+      if (++looked % 100 === 0) await pause();
       if (g.select.actor && p.actor !== g.select.actor) continue;
+      if (g.select.actors && !g.select.actors.includes(p.actor)) continue;
       if (g.select.actorPrefix && !p.actor.startsWith(g.select.actorPrefix)) continue;
       if (g.select.param && !(p.params && g.select.param in p.params)) continue;
       if (seen.has(p.id)) continue;
@@ -162,8 +191,8 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
         debug(`${spec.id} ${g.type}: ${p.actor} name=${p.name ?? "-"} params=${JSON.stringify(p.params ?? {})} -> label ${JSON.stringify(named)}`);
       if (debug && named === null && g.label && "dropOf" in g.label) {
         const drop = p.params?.[g.label.dropOf];
-        if (typeof drop === "string" && !looked.has(drop)) {   // what the game's tables say of an unnamed drop, once each
-          looked.add(drop);
+        if (typeof drop === "string" && !dropsLooked.has(drop)) {   // what the game's tables say of an unnamed drop, once each
+          dropsLooked.add(drop);
           for (const t of ["ActorInfo", "GameActorInfo", "PouchActorInfo"]) {
             let row: unknown;
             try { row = await read.row(t, drop); } catch (e) { row = `(${String(e)})`; }

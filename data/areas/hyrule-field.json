@@ -18,7 +18,19 @@
     {
       "type": "chest",
       "select": {
-        "actorPrefix": "Obj_TBox_"
+        "actors": [
+          "Obj_TBox_A_01",
+          "Obj_TBox_A_01_NoBake",
+          "Obj_TBox_A_01_memo11",
+          "Obj_TBox_A_02",
+          "Obj_TBox_A_02_NoBake",
+          "Obj_TBox_A_03",
+          "Obj_TBox_A_03_NoBake",
+          "Obj_TBox_A_04",
+          "Obj_TBox_A_06",
+          "Obj_TBox_A_06_NoBake",
+          "Obj_TBox_GlassTruth_A_01"
+        ]
       },
       "label": {
         "dropOf": "Drop__DropActor"

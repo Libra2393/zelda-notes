@@ -41,6 +41,7 @@ export function retryFailed(): void {
   failed.clear();
 }
 const listeners = new Set<() => void>();
+let queue: Promise<void> = Promise.resolve();
 let version = 0;
 
 function changed(): void {
@@ -64,10 +65,11 @@ export function shown(spec: ShippedSpec, debug?: (line: string) => void): Shown 
   if (done) return { area: done, loading: false };
   if (!asked.has(spec.id)) {
     asked.add(spec.id);
-    resolveArea(spec, gameContent, debug).then(
+    // one area read at a time: the list asks for all of them at once
+    queue = queue.then(() => resolveArea(spec, gameContent, debug).then(
       (a) => { read.set(spec.id, a); log.info(`${a.name}: ${a.pins.length} pins read from the game`); changed(); },
       (e) => { failed.set(spec.id, String(e)); log.warn(`could not read ${spec.id} from the game: ${String(e)}`); changed(); },
-    );
+    ));
   }
   return {
     area: { id: spec.id, order: spec.order, maps: spec.maps, name: spec.name, source: spec.source, draft: spec.draft, pins: [] },

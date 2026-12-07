@@ -27,9 +27,11 @@ export type ShippedSpec = RuleSpec | AreaSpec;
 export interface PinGroup {
   /** The app's pin type, as Pin.type. */
   type: string;
-  /** Which placements of the area's maps are these pins: by actor (its Gyaml), by the start of the actor's name (a
-   *  family: Obj_TBox_A_01, Obj_TBox_A_02...), by a parameter key; every one given must match. */
-  select: { actor?: string; actorPrefix?: string; param?: string };
+  /** Which placements of the area's maps are these pins: by actor (its Gyaml) or a family of them (actors), by the
+   *  start of the actor's name, by a parameter key; every one given must match. Name the actors: the game then hands
+   *  over only theirs (read.placements' actor filter). actorPrefix alone reads every placement of the maps, thousands
+   *  in a dungeon: kept for a look in a dev run, not for a shipped spec. */
+  select: { actor?: string; actors?: string[]; actorPrefix?: string; param?: string };
   /** What a pin is called, in the player's language: the actor its parameter names (a chest's drop), the actor
    *  itself, or a message of the game's labelled by the placement's Name (a Gossip Stone's rumor). Left to the type and
    *  a number when the game names nothing. */

@@ -82,7 +82,7 @@ export default {
     };
     const names: Record<string, string> = { Item_Sword: "Sword", Item_Rupee: "Rupee", Item_Gem: "Gem" };
     const fake: ContentReader = {
-      placements: async (m) => maps[m] ?? null,
+      placements: async (m, a) => (maps[m] ? (maps[m] as { actor: string }[]).filter((p) => !a || p.actor === a) : null),
       actorName: async (a) => names[a] ?? null,
       text: async (f, l) => (f === "Msg/Stone.msbt" && l === "Rumor_01" ? "A rumor." : null),
       mapName: async (m) => (m === "TestWood_Child" ? "The Test Wood" : null),
@@ -119,7 +119,7 @@ export default {
       { id: "00000000000000a4", actor: "Enemy_Gold", position: [115, 0, 0] },      // just past the farm's box
     ];
     const reader: ContentReader = {
-      placements: async (m) => (m === "Field_Child" ? field : null),
+      placements: async (m, a) => (m === "Field_Child" ? field.filter((p) => !a || p.actor === a) : null),
       actorName: async () => null, text: async () => null, mapName: async () => null, row: async () => null,
     };
     const base = { name: "x", maps: ["Field_Child"], source: "test",
@@ -132,5 +132,20 @@ export default {
     let failed = "";
     try { await ids({ in: "Nowhere" }); } catch (e) { failed = String(e); }
     assert.match(failed, /no zone Nowhere/);
+  } },
+
+  // a dungeon-sized map read whole (a prefix rule): the loops give frames back, so no callback runs past its budget
+  "rules: a map of thousands of placements stays within the frame budget": { fake: true, run: async (game, assert) => {
+    const many = Array.from({ length: 3000 }, (_, i) => ({
+      id: i.toString(16).padStart(16, "0"), actor: i % 300 === 0 ? "Obj_Box_A" : "Obj_Grass", position: [i, 0, 0],
+    }));
+    const reader: ContentReader = {
+      placements: async (m, a) => (m === "Big" ? many.filter((p) => !a || p.actor === a) : null),
+      actorName: async () => null, text: async () => null, mapName: async () => null, row: async () => null,
+    };
+    const area = await resolveArea({ id: "Big", name: "Big", maps: ["Big"], source: "test",
+      groups: [{ type: "chest", select: { actorPrefix: "Obj_Box_" }, done: { unreadable: "test" } }] }, reader,
+      undefined, async () => { await game.frames(1); });
+    assert.equal(area.pins.length, 10);
   } },
 } satisfies Tests;

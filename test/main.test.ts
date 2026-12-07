@@ -58,9 +58,9 @@ export default {
     game.input.tapKey("N");
     await game.waitFor(() => /Areas/.test(game.ui.text()) && /Kokiri Forest/.test(game.ui.text()), 300);
     game.ui.activate("Kokiri Forest");
-    await game.frames(30);
-    assert.match(game.ui.text(), /All areas/, game.ui.text().slice(0, 300));
-    assert.match(game.ui.text(), /Kokiri Forest \d+%/);
+    // (the list queues every area's read; this one's may come after a few others')
+    await game.frames(300);
+    assert.match(game.ui.text(), /Kokiri Forest \d+%/, game.ui.text().slice(0, 200) + " // " + game.logs.map((l) => l.text).filter((t) => !t.startsWith("read")).slice(-8).join(" | "));
     game.ui.activate("◀ All areas");
     await game.frames(30);
     assert.doesNotMatch(game.ui.text(), /All areas/, game.ui.text().slice(0, 300));

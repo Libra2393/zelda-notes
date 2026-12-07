@@ -15,6 +15,8 @@ export const s = styles({
   // the lines above a screen's list keep their height; the list (a scroll area) takes what's left
   head: { gap: "$space.3", flexShrink: 0 },
   list: { flexGrow: 1, minSize: { height: 0 } },
+  // a row in a list keeps its height: one whose text wraps (a narrow window, a long reason) grows, never overlaps
+  item: { flexShrink: 0 },
   title: { fontSize: "$text.large", fontWeight: "bold" },
   percent: { fontSize: "$text.large", fontWeight: "bold" },
   draft: { color: "$warn" },
@@ -67,7 +69,7 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
       </Column>
       <PageBody page="pins" style={s.list}>
         {r.pins.map(({ pin, state }) => (
-          <Pressable key={pin.id} focusRow>
+          <Pressable key={pin.id} focusRow style={s.item}>
             <Row gap="$space.2">
               <Text>{MARK[state]}</Text>
               <Text style={state === "done" ? s.dim : undefined}>{pin.label}</Text>

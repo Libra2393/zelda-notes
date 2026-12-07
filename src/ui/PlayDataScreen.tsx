@@ -57,11 +57,11 @@ export function PlayDataScreen(props: { files: PlayDataFiles | null; read: FlagR
       </Column>
       <PageBody page="playdata" style={base.list}>
         {sections.map((sec) => (
-          <Column key={sec} gap="$space.1">
+          <Column key={sec} gap="$space.1" style={base.item}>
             <Text style={s.section}>{sec}</Text>
             <Card>
               {data.stats.filter((st) => st.spec.section === sec).map((st) => (
-                <Pressable key={st.spec.id} focusRow>
+                <Pressable key={st.spec.id} focusRow style={base.item}>
                 <Row justify="between" style={s.row}>
                   <Text>{st.spec.label}</Text>
                   <Text style={st.value === null ? base.dim : base.type}>
@@ -75,9 +75,9 @@ export function PlayDataScreen(props: { files: PlayDataFiles | null; read: FlagR
           </Column>
         ))}
         <Text style={s.section}>Medals</Text>
-        <Card>
+        <Card style={base.item}>
           {data.medals.map((m) => (
-            <Pressable key={m.spec.id} focusRow>
+            <Pressable key={m.spec.id} focusRow style={base.item}>
               <Row justify="between" style={s.row}>
                 <Text>{(m.tier ?? 0) > 0 ? "✓ " : ""}{m.spec.label}</Text>
                 <Text style={(m.tier ?? 0) > 0 ? base.type : base.dim}>{medalLine(m)}</Text>

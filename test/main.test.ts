@@ -51,6 +51,21 @@ export default {
     assert.ok(game.logs.some((l) => l.text === "Kokiri Forest: 0 pins read from the game"));
   } },
 
+  "outside every area the Map opens on the list, and an area opens from it": { fake: true, run: async (game, assert) => {
+    game.enterMap("test-nowhere");
+    await game.frames(2);
+    game.input.tapKey("N");
+    await game.waitFor(() => /Areas/.test(game.ui.text()) && /Kokiri Forest/.test(game.ui.text()), 300);
+    game.ui.activate("Kokiri Forest");
+    await game.frames(30);
+    assert.match(game.ui.text(), /All areas/, game.ui.text().slice(0, 300));
+    assert.match(game.ui.text(), /Kokiri Forest \d+%/);
+    game.ui.activate("◀ All areas");
+    await game.frames(30);
+    assert.doesNotMatch(game.ui.text(), /All areas/, game.ui.text().slice(0, 300));
+    assert.match(game.ui.text(), /Areas/);
+  } },
+
   // made-up maps, actors and texts: tests hold no game data
   "rules: pins found, named and keyed from the game's own data": { fake: true, run: async (_game, assert) => {
     const maps: Record<string, unknown[]> = {

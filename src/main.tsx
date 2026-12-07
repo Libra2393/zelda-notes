@@ -1,6 +1,6 @@
 // Zelda Notes for Longshot: the ZELDA NOTES companion, inside the game. Opened from the pause menu's button or the
 // "Open Zelda Notes" key (N, or Minus + right stick); the same key, B or Esc closes it. The Map opens on the area Link
-// is in; L and R switch areas.
+// is in, with every area one press away (their list, each with its completion).
 
 import longshot from "longshot";
 import dev from "longshot/dev";
@@ -18,7 +18,7 @@ let opens = 0;
 const debug = dev.enabled() ? (l: string) => log.info(`read: ${l}`) : undefined;
 
 function view() {
-  const start = Math.max(0, areaOfMap(areas, state().map));
+  const start = areaOfMap(areas, state().map);   // -1: Link is in no area the Map knows, so it opens on the list
   // a new key each time it opens: the Map starts again on the area Link is in
   return <MapWindow key={opens} areas={areas} start={start} debug={debug} closeOn="open" onClose={() => {}} />;
 }

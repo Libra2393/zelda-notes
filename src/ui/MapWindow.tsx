@@ -3,7 +3,7 @@
 // this data path.
 
 import { Text, Window, styles, useGame, useState, useSyncExternalStore } from "longshot/ui";
-import { Card, Column, Divider, Progress, Row, Tabs } from "longshot/ui/kit";
+import { Button, Card, Column, Divider, Grid, PageBody, Progress, Row } from "longshot/ui/kit";
 import type { AreaSpec, ShippedSpec } from "../core/spec.ts";
 import { evaluateArea, type AreaResult, type PinState } from "../core/evaluate.ts";
 import { gameReader } from "../core/gameReader.ts";
@@ -16,6 +16,7 @@ const s = styles({
   draft: { color: "$warn" },
   type: { fontWeight: "bold" },
   dim: { color: "$muted" },
+  row: { flexGrow: 1, gap: "$space.4" },
 });
 
 const MARK: Record<PinState, string> = { done: "✓", open: "○", unknown: "?" };
@@ -35,10 +36,11 @@ function same(a: AreaResult, b: AreaResult): boolean {
   return a.id === b.id && a.key === b.key && a.name === b.name;
 }
 
-function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string }) {
+function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; onBack: () => void }) {
   const r = useGame(() => evaluateArea(props.area, gameReader), same);
   return (
     <Column style={s.body}>
+      <Row><Button onPress={props.onBack} autoFocus>◀ All areas</Button></Row>
       <Row justify="between">
         <Text style={s.title}>{r.name}</Text>
         <Text style={s.percent}>{props.loading ? "…" : `${r.percent}%`}</Text>
@@ -57,14 +59,46 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string }) 
         ))}
       </Card>
       <Divider />
-      <Column gap="$space.1">
+      <PageBody page="pins">
         {r.pins.map(({ pin, state }) => (
           <Row key={pin.id} gap="$space.2">
             <Text>{MARK[state]}</Text>
             <Text style={state === "done" ? s.dim : undefined}>{pin.label}</Text>
           </Row>
         ))}
-      </Column>
+      </PageBody>
+    </Column>
+  );
+}
+
+/** One area's line in the list: its name and completion, read from the game as the list shows it. */
+function AreaRow(props: { spec: ShippedSpec; focus: boolean; debug?: (line: string) => void; onPress: () => void }) {
+  const now = shown(props.spec, props.debug);
+  const r = useGame(() => evaluateArea(now.area, gameReader), same);
+  const value = now.failed ? "!" : now.loading ? "…" : `${r.percent}%`;
+  return (
+    <Button onPress={props.onPress} autoFocus={props.focus}>
+      <Row justify="between" style={s.row}>
+        <Text>{props.spec.name}</Text>
+        <Text style={s.type}>{value}</Text>
+      </Row>
+    </Button>
+  );
+}
+
+/** Every area with its completion, as the app's Map opens; choosing one opens it. */
+function AreaList(props: { areas: readonly ShippedSpec[]; focus: number; debug?: (line: string) => void;
+  onPick: (i: number) => void }) {
+  return (
+    <Column style={s.body}>
+      <Text style={s.title}>Areas</Text>
+      <PageBody page="areas">
+        <Grid columns={2} gap="$space.2">
+          {props.areas.map((a, i) => (
+            <AreaRow key={a.id} spec={a} focus={i === props.focus} debug={props.debug} onPress={() => props.onPick(i)} />
+          ))}
+        </Grid>
+      </PageBody>
     </Column>
   );
 }
@@ -76,20 +110,21 @@ export function MapWindow(props: {
   closeOn: string;
   onClose: () => void;
 }) {
-  const [index, setIndex] = useState(Math.max(0, props.start));
+  // the area open (Link's, as the Map opens), or null for the list of every area
+  const [open, setOpen] = useState<number | null>(props.start >= 0 ? props.start : null);
+  const [last, setLast] = useState(Math.max(0, props.start));
   useSyncExternalStore(areaStore.subscribe, areaStore.version);
-  const at = Math.min(index, Math.max(0, props.areas.length - 1));
-  const current = props.areas.length ? shown(props.areas[at], props.debug) : null;
+  const at = open === null ? null : Math.min(open, props.areas.length - 1);
+  const current = at !== null && at >= 0 ? shown(props.areas[at], props.debug) : null;
   return (
     <Window title="Map" fullscreen closeOn={props.closeOn} onClose={props.onClose}>
-      {current === null ? (
-        <Text>No areas yet.</Text>
+      {props.areas.length === 0 ? (
+        <Text>Reading the areas…</Text>
+      ) : current !== null && at !== null ? (
+        <AreaView key={props.areas[at].id} area={current.area} loading={current.loading} failed={current.failed}
+          onBack={() => { setLast(at); setOpen(null); }} />
       ) : (
-        <Tabs titles={props.areas.map((a) => a.name)} selected={at} onChange={setIndex}>
-          {props.areas.map((a, i) =>
-            i === at ? <AreaView key={a.id} area={current.area} loading={current.loading} failed={current.failed} /> : <Text key={a.id}> </Text>,
-          )}
-        </Tabs>
+        <AreaList areas={props.areas} focus={last} debug={props.debug} onPick={(i) => { setLast(i); setOpen(i); }} />
       )}
     </Window>
   );

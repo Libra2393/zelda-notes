@@ -11,7 +11,7 @@ import { gameReader } from "../core/gameReader.ts";
 import { areaStore, shown } from "../core/areas.ts";
 
 export const s = styles({
-  body: { padding: "$space.4", gap: "$space.3", background: "$surface", size: { height: "100%" } },
+  body: { padding: "$space.4", gap: "$space.3", background: "$surface", size: { width: "100%", height: "100%" } },
   // the lines above a screen's list keep their height; the list (a scroll area) takes what's left
   head: { gap: "$space.3", flexShrink: 0 },
   list: { flexGrow: 1, minSize: { height: 0 } },

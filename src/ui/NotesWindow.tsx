@@ -14,7 +14,7 @@ const SCREENS = ["Map", "My Play Data"];
 
 // the tabs are the window's height and no more (height only: a flexGrow here also stretched or squeezed widths in the
 // game), so their panel's scroll area has the window's height to scroll in
-const s = styles({ tabs: { size: { height: "100%" } } });
+const s = styles({ tabs: { size: { width: "100%", height: "100%" } } });
 
 export function NotesWindow(props: {
   areas: readonly ShippedSpec[];

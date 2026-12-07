@@ -3,7 +3,8 @@
   "name": "Hyrule Castle",
   "order": 10,
   "maps": [
-    "HyruleCastle"
+    "HyruleCastle",
+    "GanonCastle"
   ],
   "source": "Rules: pins are found in the player's own game when the Map opens (read.placements). Counts verified against Muse's Banc parse 2026-12-07 (~/handoffs/zelda-notes/area-specs-notes.md). Chests show ? until their open-flag can be read (save-side hash, no name; needs a by-hash read in Longshot). Heart pieces cover Obj_Heart_Piece placements only; pieces earned from events/minigames are not placements and are not covered yet.",
   "draft": true,

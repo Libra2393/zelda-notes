@@ -4,7 +4,7 @@
 
 import { Text, styles, useEffect, useGame, useSetting, useState, useSyncExternalStore } from "longshot/ui";
 import { MapCanvas, placePins } from "./MapCanvas.tsx";
-import { hasParam, loadMapInfo, type MapInfo } from "../core/mapinfo.ts";
+import { areaOf, hasParam, loadMapInfo, type MapInfo } from "../core/mapinfo.ts";
 import { state } from "longshot/game";
 import { Button, Card, Column, Divider, Grid, PageBody, Progress, Row } from "longshot/ui/kit";
 import { Pressable } from "longshot/ui";
@@ -67,17 +67,21 @@ function useMapInfo(): MapInfo | null {
 
 type Era = "child" | "adult";
 
-/** The area's map for an era (else its other era's); undefined when it has none. */
-function eraMap(area: AreaSpec, era: Era): string | undefined {
+/** The area's map for an era: the game's own pairing (its map screen lists each area's child map, then its adult
+ *  one: Hyrule Castle's adult map is GanonCastle), else the _Child / _Adult name, else the area's first map. */
+function eraMap(area: AreaSpec, era: Era, info: MapInfo | null): string | undefined {
   const maps = area.maps ?? [];
+  const pair = info ? areaOf(info, maps[0] ?? "")?.maps : undefined;
+  const paired = pair?.[era === "adult" ? 1 : 0];
+  if (paired && maps.includes(paired)) return paired;
   const want = era === "adult" ? "_Adult" : "_Child";
   return maps.find((m) => m.endsWith(want)) ?? maps[0];
 }
 
-/** Whether the area has a map in both eras (the switch shows only then). */
-function bothEras(area: AreaSpec): boolean {
-  const maps = area.maps ?? [];
-  return maps.some((m) => m.endsWith("_Child")) && maps.some((m) => m.endsWith("_Adult"));
+/** Whether the area has a different map in each era (the switch shows only then). */
+function bothEras(area: AreaSpec, info: MapInfo | null): boolean {
+  const child = eraMap(area, "child", info), adult = eraMap(area, "adult", info);
+  return !!child && !!adult && child !== adult;
 }
 
 /** Child / Adult: which era's picture the map shows. It opens on Link's own; the one shown is marked. */
@@ -102,7 +106,7 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
   const [picked, setPicked] = useState<Era | null>(null);   // (null: Link's own era)
   const era: Era = picked ?? (age === "adult" ? "adult" : "child");
   const [selected, setSelected] = useState<string | null>(null);
-  const map = eraMap(props.area, era);
+  const map = eraMap(props.area, era, info);
   const placed = show && info && map ? placePins(info, r, map, props.debug) : null;
   const pinList = <PinList r={r} onSelect={setSelected} />;
   return (
@@ -110,7 +114,7 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
       <Column style={s.head}>
       <Row justify="between">
         <Button onPress={props.onBack} autoFocus>◀ All areas</Button>
-        {placed && bothEras(props.area) ? <EraSwitch era={era} onChange={setPicked} /> : null}
+        {placed && bothEras(props.area, info) ? <EraSwitch era={era} onChange={setPicked} /> : null}
       </Row>
       <Row justify="between">
         <Text style={s.title}>{r.name}</Text>

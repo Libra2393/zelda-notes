@@ -1,0 +1,67 @@
+{
+  "id": "GanonsCastle",
+  "name": "Ganon's Castle",
+  "order": 32,
+  "maps": [
+    "InsideGanonCastle"
+  ],
+  "source": "Rules: pins are found in the player's own game when the Map opens (read.placements). Added 2026-12-07 with the same rules as every area; counts not yet checked against a Banc parse or the app. Chests show ? until their open-flag can be read (save-side hash, no name; needs a by-hash read in Longshot). Heart pieces cover Obj_Heart_Piece placements only; pieces earned from events/minigames are not placements and are not covered yet.",
+  "draft": true,
+  "groups": [
+    {
+      "type": "chest",
+      "select": {
+        "actors": [
+          "Obj_TBox_A_01",
+          "Obj_TBox_A_01_NoBake",
+          "Obj_TBox_A_01_memo11",
+          "Obj_TBox_A_02",
+          "Obj_TBox_A_02_NoBake",
+          "Obj_TBox_A_03",
+          "Obj_TBox_A_03_NoBake",
+          "Obj_TBox_A_04",
+          "Obj_TBox_A_06",
+          "Obj_TBox_A_06_NoBake",
+          "Obj_TBox_GlassTruth_A_01"
+        ]
+      },
+      "label": {
+        "dropOf": "Drop__DropActor"
+      },
+      "done": {
+        "unreadable": "a chest's open state has no readable flag yet"
+      }
+    },
+    {
+      "type": "skulltula",
+      "select": {
+        "actor": "Enemy_Skulltula_Gold"
+      },
+      "label": {
+        "actor": true
+      },
+      "notes": {
+        "params": {
+          "Enemy_Skulltula_Gold_Nocturnal": "night",
+          "Enemy_Skulltula_Gold_IsMagicBeanSoil": "bean soil"
+        },
+        "era": true
+      },
+      "done": {
+        "placement": true
+      }
+    },
+    {
+      "type": "heartPiece",
+      "select": {
+        "actor": "Obj_Heart_Piece"
+      },
+      "label": {
+        "actor": true
+      },
+      "done": {
+        "placement": true
+      }
+    }
+  ]
+}

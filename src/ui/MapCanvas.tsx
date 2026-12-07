@@ -36,7 +36,9 @@ export function placePins(info: MapInfo, r: AreaResult, map: string, debug?: (li
   const area = areaOf(info, map);
   const capture = area?.capture;
   if (!picture || !area || !capture) return null;
-  const on = r.pins.filter((p) => p.pin.at && (p.pin.maps ?? (p.pin.map ? [p.pin.map] : [])).includes(map));
+  // (an era's alternative map, Kakariko's or Zora's Domain's later state, is drawn on that era's picture)
+  const onMap = (m: string) => m === map || m === `${map}_Alternative`;
+  const on = r.pins.filter((p) => p.pin.at && (p.pin.maps ?? (p.pin.map ? [p.pin.map] : [])).some(onMap));
   const pins = on.map(({ pin, state }) => {
     const { u, v } = project(capture, pin.at![0], pin.at![2]);
     return { id: pin.id, label: pin.label, state, x: u * W, y: v * H };

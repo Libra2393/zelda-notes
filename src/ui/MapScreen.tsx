@@ -1,15 +1,15 @@
-// The Map screen: one tab per area (L and R switch them), each with its completion, a tally per pin type, and every
-// pin with its state. Skeleton look: the phone app's layout and art come in the polish pass (Mark's rule 1), on top of
+// The Map screen: a list of every area with its completion, and each area with a tally per pin type and every pin
+// with its state. Skeleton look: the phone app's layout and art come in the polish pass (Mark's rule 1), on top of
 // this data path.
 
-import { Text, Window, styles, useGame, useState, useSyncExternalStore } from "longshot/ui";
+import { Text, styles, useGame, useState, useSyncExternalStore } from "longshot/ui";
 import { Button, Card, Column, Divider, Grid, PageBody, Progress, Row } from "longshot/ui/kit";
 import type { AreaSpec, ShippedSpec } from "../core/spec.ts";
 import { evaluateArea, type AreaResult, type PinState } from "../core/evaluate.ts";
 import { gameReader } from "../core/gameReader.ts";
 import { areaStore, shown } from "../core/areas.ts";
 
-const s = styles({
+export const s = styles({
   body: { padding: "$space.4", gap: "$space.3", background: "$surface", flexGrow: 1 },
   title: { fontSize: "$text.large", fontWeight: "bold" },
   percent: { fontSize: "$text.large", fontWeight: "bold" },
@@ -103,29 +103,20 @@ function AreaList(props: { areas: readonly ShippedSpec[]; focus: number; debug?:
   );
 }
 
-export function MapWindow(props: {
-  areas: readonly ShippedSpec[];
-  start: number;
-  debug?: (line: string) => void;
-  closeOn: string;
-  onClose: () => void;
-}) {
+/** The Map: the area Link is in as it opens (or the list of every area when he is in none); every area one press
+ *  away. */
+export function MapScreen(props: { areas: readonly ShippedSpec[]; start: number; debug?: (line: string) => void }) {
   // the area open (Link's, as the Map opens), or null for the list of every area
   const [open, setOpen] = useState<number | null>(props.start >= 0 ? props.start : null);
   const [last, setLast] = useState(Math.max(0, props.start));
   useSyncExternalStore(areaStore.subscribe, areaStore.version);
   const at = open === null ? null : Math.min(open, props.areas.length - 1);
   const current = at !== null && at >= 0 ? shown(props.areas[at], props.debug) : null;
-  return (
-    <Window title="Map" fullscreen closeOn={props.closeOn} onClose={props.onClose}>
-      {props.areas.length === 0 ? (
-        <Text>Reading the areas…</Text>
-      ) : current !== null && at !== null ? (
-        <AreaView key={props.areas[at].id} area={current.area} loading={current.loading} failed={current.failed}
-          onBack={() => { setLast(at); setOpen(null); }} />
-      ) : (
-        <AreaList areas={props.areas} focus={last} debug={props.debug} onPick={(i) => { setLast(i); setOpen(i); }} />
-      )}
-    </Window>
+  if (props.areas.length === 0) return <Text>Reading the areas…</Text>;
+  return current !== null && at !== null ? (
+    <AreaView key={props.areas[at].id} area={current.area} loading={current.loading} failed={current.failed}
+      onBack={() => { setLast(at); setOpen(null); }} />
+  ) : (
+    <AreaList areas={props.areas} focus={last} debug={props.debug} onPick={(i) => { setLast(i); setOpen(i); }} />
   );
 }

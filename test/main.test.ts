@@ -5,6 +5,7 @@ import type { Tests } from "longshot/testing";
 import { evaluateArea, type FlagReader } from "../src/core/evaluate.ts";
 import type { AreaSpec, RuleSpec } from "../src/core/spec.ts";
 import { resolveArea, type ContentReader } from "../src/core/resolve.ts";
+import { evaluatePlayData, type PlayDataSpec } from "../src/core/playdata.ts";
 
 const spec: AreaSpec = {
   id: "Test", name: "Test Area", source: "test", pins: [
@@ -153,5 +154,44 @@ export default {
       groups: [{ type: "chest", select: { actorPrefix: "Obj_Box_" }, done: { unreadable: "test" } }] }, reader,
       undefined, async () => { await game.frames(1); });
     assert.equal(area.pins.length, 10);
+  } },
+
+  // made-up flags and families: the engine's rules, the unreadable ones shown rather than counted as 0, the medals
+  "play data: sums, counts, single flags, rules and medals from the save": { fake: true, run: async (game, assert) => {
+    const save: Record<string, number> = { "Kill.A": 3, "Kill.B": 0, "Kill.C": 12, "Met.X": 1, "Met.Y": 0, "Rupees": 250 };
+    const big = Array.from({ length: 3000 }, (_, i) => `Seen.${i}`);
+    for (let i = 0; i < 3000; i += 3) save[`Seen.${i}`] = 1;
+    const read = {
+      flag: (n: string) => (n in save ? save[n] : n.startsWith("Seen.") ? 0 : null),
+      exp: (n: string) => (n === "Done_Exp" ? true : null),
+      enumValue: () => null, enumValues: () => [], placement: () => null,
+    };
+    const spec: PlayDataSpec = {
+      source: "test", stats: [
+        { id: "kills", label: "Kills", section: "Battle", rule: { sum: "kills" } },
+        { id: "kinds", label: "Kinds", section: "Battle", rule: { countSet: "kills" } },
+        { id: "met", label: "Met", section: "People", rule: { countSet: "met" } },
+        { id: "seen", label: "Seen", section: "Story", rule: { countSet: "seen" } },
+        { id: "rupees", label: "Rupees", section: "Items", rule: { flag: "Rupees" } },
+        { id: "done", label: "Done", section: "Story", rule: { exp: "Done_Exp" } },
+        { id: "lost", label: "Lost", section: "Story", rule: { sum: "no-such-family" } },
+      ],
+      medals: [
+        { id: "m1", label: "Ten kills", stat: "kills", atLeast: 10 },
+        { id: "m2", label: "Two met", stat: "met", atLeast: 2 },
+        { id: "m3", label: "Lost", stat: "lost", atLeast: 1 },
+      ],
+    };
+    const families = { kills: ["Kill.A", "Kill.B", "Kill.C", "Kill.Gone"], met: ["Met.X", "Met.Y"], seen: big };
+    const d = await evaluatePlayData(spec, families, read, async () => { await game.frames(1); });
+    const v = Object.fromEntries(d.stats.map((x) => [x.spec.id, [x.value, x.unreadable]]));
+    assert.deepEqual(v.kills, [15, 1], "Kill.Gone can't be read: left out and counted as unreadable");
+    assert.deepEqual(v.kinds, [2, 1]);
+    assert.deepEqual(v.met, [1, 0]);
+    assert.deepEqual(v.seen, [1000, 0]);
+    assert.deepEqual(v.rupees, [250, 0]);
+    assert.deepEqual(v.done, [1, 0]);
+    assert.equal(v.lost[0], null);
+    assert.deepEqual(d.medals.map((m) => m.earned), [true, false, null]);
   } },
 } satisfies Tests;

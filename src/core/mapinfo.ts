@@ -13,12 +13,16 @@ const FIELD = "UI/CustomTex/Map/Field/";
 /** A field picture's width over its height (2000 x 1440: Kokiri's; the mod never sees a texture's size). */
 export const FIELD_ASPECT = 2000 / 1440;
 
-/** One of the game's field maps: its maps in each era and its picture in each. */
-export interface MenuArea { location: string; maps: (string | undefined)[]; textures: (string | undefined)[] }
 /** A picture's camera: looking straight down from (x, z), `height` world units from its top edge to its bottom. */
 export interface Capture { x: number; z: number; height: number }
+/** One of the game's map screen areas: its maps and picture in each era, and the camera its pictures were made with
+ *  (the capture at the same place in MapCaptureInfo's list as the area in MapMenuInfo's: the game pairs them by
+ *  order, which the files bear out: Kokiri's capture lights by a Kokiri event, the Graveyard's by the royal tomb,
+ *  the dungeons' are the ones marked as dungeons). */
+export interface MenuArea { location: string; maps: (string | undefined)[]; textures: (string | undefined)[];
+  capture: Capture | null }
 
-export interface MapInfo { areas: MenuArea[]; captures: Capture[] }
+export interface MapInfo { areas: MenuArea[] }
 
 /** How the map data is read: content.read.param in the game, a fake in tests. */
 export type ParamReader = (path: string) => Promise<unknown>;
@@ -46,21 +50,25 @@ export async function loadMapInfo(param: ParamReader = gameParam): Promise<MapIn
   const menu = (await param(MENU)) as { MapMenuParamArray?: unknown } | null;
   const cap = (await param(CAPTURE)) as { MapCaptureParamArray?: unknown } | null;
   if (!menu || !cap) return null;
-  const areas: MenuArea[] = [];
-  for (const e of arr(menu.MapMenuParamArray)) {
-    const o = e as Record<string, unknown>;
-    const location = str(o.LocationName);
-    const maps = arr(o.BancName).map(str);
-    if (!location || !maps.some(Boolean)) continue;   // (an entry with no map gives nothing to look up)
-    areas.push({ location, maps, textures: arr(o.TextureName).map(str) });
-  }
-  const captures: Capture[] = [];
-  for (const e of arr(cap.MapCaptureParamArray)) {
+  const captures = arr(cap.MapCaptureParamArray).map((e): Capture | null => {
     const o = e as { CameraPos?: { X?: unknown; Z?: unknown }; Height?: unknown };
-    const x = num(o.CameraPos?.X), z = num(o.CameraPos?.Z), height = num(o.Height);
-    if (x !== null && z !== null && height !== null && height > 0) captures.push({ x, z, height });
-  }
-  return { areas, captures };
+    const x = num(o?.CameraPos?.X), z = num(o?.CameraPos?.Z), height = num(o?.Height);
+    return x !== null && z !== null && height !== null && height > 0 ? { x, z, height } : null;
+  });
+  const areas: MenuArea[] = [];
+  arr(menu.MapMenuParamArray).forEach((e, i) => {
+    const o = e as Record<string, unknown>;
+    const location = str(o?.LocationName);
+    const maps = arr(o?.BancName).map(str);
+    if (!location || !maps.some(Boolean)) return;   // (an entry with no map gives nothing to look up)
+    areas.push({ location, maps, textures: arr(o.TextureName).map(str), capture: captures[i] ?? null });
+  });
+  return { areas };
+}
+
+/** The game's map screen area a map is in (both eras' maps are one area, one camera). */
+export function areaOf(info: MapInfo, map: string): MenuArea | null {
+  return info.areas.find((a) => a.maps.includes(map)) ?? null;
 }
 
 /** The picture of one of the area's maps (an era's), as <Image game> / a Canvas's "game:" src take it. */
@@ -78,27 +86,4 @@ export function pictureOf(info: MapInfo, map: string): string | null {
 export function project(c: Capture, x: number, z: number, aspect = FIELD_ASPECT): { u: number; v: number } {
   const width = c.height * aspect;
   return { u: (x - c.x) / width + 0.5, v: (z - c.z) / c.height + 0.5 };
-}
-
-/** The capture a map's picture was made with: among the captures whose picture holds the most of the points (all of
- *  them, or all but one in ten), the smallest (a field-sized capture holds a village's pins too, but it is not the
- *  village's picture); the nearest centre breaks a tie. The captures aren't labelled in the game's file. */
-export function captureFor(info: MapInfo, points: readonly [number, number, number][]): Capture | null {
-  if (!points.length) return null;
-  const cx = points.reduce((s, p) => s + p[0], 0) / points.length;
-  const cz = points.reduce((s, p) => s + p[2], 0) / points.length;
-  const counted = info.captures.map((c) => {
-    let inside = 0;
-    for (const p of points) {
-      const { u, v } = project(c, p[0], p[2]);
-      if (u >= 0 && u <= 1 && v >= 0 && v <= 1) inside++;
-    }
-    return { c, inside, d: (c.x - cx) ** 2 + (c.z - cz) ** 2 };
-  });
-  const most = Math.max(0, ...counted.map((k) => k.inside));
-  if (most === 0) return null;
-  const enough = most - Math.floor(most / 10);
-  const fits = counted.filter((k) => k.inside >= enough);
-  fits.sort((a, b) => a.c.height - b.c.height || a.d - b.d);
-  return fits[0].c;
 }

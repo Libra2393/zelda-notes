@@ -20,8 +20,10 @@ export const s = styles({
   list: { flexGrow: 1, minSize: { height: 0 } },
   // a row in a list keeps its height: one whose text wraps (a narrow window, a long reason) grows, never overlaps
   item: { flexShrink: 0 },
+  // a pin's line is one line: it never wraps (a wrapped line was given one line's height and overdrew the next)
+  line: { flexShrink: 0 },
   split: { gap: "$space.4", flexGrow: 1, minSize: { height: 0 } },
-  side: { flexGrow: 1, minSize: { height: 0, width: 0 } },
+  side: { flexGrow: 1, minSize: { height: 0, width: 360 } },
   title: { fontSize: "$text.large", fontWeight: "bold" },
   percent: { fontSize: "$text.large", fontWeight: "bold" },
   draft: { color: "$warn" },
@@ -103,7 +105,8 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
       </Column>
       {placed ? (
         <Row style={s.split}>
-          <MapCanvas picture={placed.picture} pins={placed.pins} selected={selected} onSelect={setSelected} />
+          <MapCanvas picture={placed.picture} pins={placed.pins} selected={selected} onSelect={setSelected}
+            debug={props.debug} />
           <Column style={s.side}>
             <PinCard r={r} id={selected} />
             {pinList}
@@ -141,8 +144,8 @@ function PinList(props: { r: AreaResult; onSelect: (id: string) => void }) {
         {r.pins.map(({ pin, state }) => (
           <Pressable key={pin.id} focusRow style={s.item} onFocus={() => props.onSelect(pin.id)}>
             <Row gap="$space.2">
-              <Text>{MARK[state]}</Text>
-              <Text style={state === "done" ? s.dim : undefined}>{pin.label}</Text>
+              <Text style={s.line}>{MARK[state]}</Text>
+              <Text style={state === "done" ? [s.line, s.dim] : s.line}>{pin.label}</Text>
             </Row>
           </Pressable>
         ))}

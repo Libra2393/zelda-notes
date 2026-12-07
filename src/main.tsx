@@ -12,6 +12,7 @@ import log from "longshot/log";
 import type { ShippedSpec } from "./core/spec.ts";
 import { areaOfMap, loadAreas, retryFailed } from "./core/areas.ts";
 import { NotesWindow } from "./ui/NotesWindow.tsx";
+import { clearRightStick, noteRightStick } from "./ui/stick.ts";
 import { loadPlayData, type PlayDataFiles } from "./core/playdataFiles.ts";
 
 let areas: ShippedSpec[] = [];
@@ -38,7 +39,10 @@ let capture: { off(): void } | null = null;
 function takeController(): void {
   if (capture) return;
   try {
-    capture = pad.intercept((draft) => draft.cancel(), { exclusive: true });
+    capture = pad.intercept((draft) => {
+      noteRightStick(draft.right.x, draft.right.y);   // (the map's pin walk reads it from here)
+      draft.cancel();
+    }, { exclusive: true });
   } catch (e) {
     log.warn(`the controller stays the game's while Zelda Notes is open (${String(e)})`);
   }

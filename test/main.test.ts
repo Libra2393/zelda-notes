@@ -6,7 +6,7 @@ import { evaluateArea, type FlagReader } from "../src/core/evaluate.ts";
 import type { AreaSpec, RuleSpec } from "../src/core/spec.ts";
 import { resolveArea, type ContentReader } from "../src/core/resolve.ts";
 import { evaluatePlayData, type PlayDataSpec } from "../src/core/playdata.ts";
-import { captureFor, loadMapInfo, pictureOf, project } from "../src/core/mapinfo.ts";
+import { areaOf, loadMapInfo, pictureOf, project } from "../src/core/mapinfo.ts";
 import { nextPin } from "../src/ui/MapCanvas.tsx";
 
 const spec: AreaSpec = {
@@ -268,32 +268,31 @@ export default {
   } },
 
   // made-up map files: the menu's areas and pictures, the captures, a point projected, the capture a map's pins fit
-  "map info: pictures by map, the projection, the capture that fits": { fake: true, run: async (_game, assert) => {
+  "map info: pictures by map, each area's own camera, the projection": { fake: true, run: async (_game, assert) => {
     const files: Record<string, unknown> = {
       "Game/MapMenuInfo/MapMenuInfo.game__ui__MapMenuInfo.bgyml": { MapMenuParamArray: [
         { LocationName: "TestWood", BancName: ["TestWood_Child", "TestWood_Adult"], TextureName: ["TestWood_Child_00", "TestWood_Adult_00", ""] },
         { LocationName: "Broken" },
+        { LocationName: "NoCamera", BancName: ["NoCamera_Child"], TextureName: ["NoCamera_Child_00"] },
       ] },
       "Game/MapCaptureInfo/MapCaptureInfo.game__MapCaptureInfo.bgyml": { MapCaptureParamArray: [
-        { CameraPos: { X: 1000, Y: 0, Z: 1000 }, Height: 100 },
         { CameraPos: { X: 0, Y: 50, Z: 0 }, Height: 300 },
+        { CameraPos: { X: 1000, Y: 0, Z: 1000 }, Height: 100 },
         { CameraPos: { X: 5 }, Height: 10 },
       ] },
     };
     const info = await loadMapInfo(async (p) => files[p] ?? null);
     assert.ok(info !== null);
-    assert.equal(info!.areas.length, 1);
-    assert.equal(info!.captures.length, 2, "a capture without a whole position is left out");
+    assert.equal(info!.areas.length, 2, "an entry with no map is left out");
     assert.equal(pictureOf(info!, "TestWood_Adult"), "UI/CustomTex/Map/Field/TestWood_Adult_00");
     assert.equal(pictureOf(info!, "Nowhere"), null);
-    const c = info!.captures[1];
+    const c = areaOf(info!, "TestWood_Adult")!.capture!;
+    assert.deepEqual(c, { x: 0, z: 0, height: 300 }, "the capture at the area's own place in the list");
+    assert.equal(areaOf(info!, "TestWood_Child")!.capture, c, "both eras: one camera");
+    assert.equal(areaOf(info!, "NoCamera_Child")!.capture, null, "a capture without a whole position: no camera");
+    assert.equal(areaOf(info!, "Nowhere"), null);
     assert.deepEqual(project(c, 0, 0, 2), { u: 0.5, v: 0.5 }, "the camera's centre is the picture's");
     assert.deepEqual(project(c, 300, 150, 2), { u: 1, v: 1 }, "half the width right, half the height down: the corner");
-    assert.equal(captureFor(info!, [[10, 0, -20], [-50, 0, 40]]), c, "the capture whose picture holds the pins");
-    // a field-sized capture holds a village's pins too: the village's own (the smaller) is its picture
-    const big = { ...info!, captures: [{ x: 0, z: 0, height: 5000 }, { x: 5, z: 5, height: 200 }] };
-    assert.equal(captureFor(big, [[10, 0, -20], [-50, 0, 40]])!.height, 200, "the smallest that holds them");
-    assert.equal(captureFor(info!, []), null);
     assert.equal(await loadMapInfo(async () => null), null, "no files: no map");
   } },
 

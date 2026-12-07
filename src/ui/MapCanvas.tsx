@@ -4,9 +4,9 @@
 // ringed; the mouse over a pin selects it too.
 
 import { Box, Canvas, Pressable, styles, useFrame, useRef } from "longshot/ui";
-import { pad } from "longshot/input";
+import { rightStick } from "./stick.ts";
 import type { AreaResult, PinState } from "../core/evaluate.ts";
-import { captureFor, pictureOf, project, FIELD_ASPECT, type MapInfo } from "../core/mapinfo.ts";
+import { areaOf, pictureOf, project, FIELD_ASPECT, type MapInfo } from "../core/mapinfo.ts";
 
 const HIT = 28;
 const s = styles({
@@ -26,22 +26,25 @@ const MARK: Record<PinState, string> = { done: "✓", open: "", unknown: "?" };
 
 export interface Placed { id: string; label: string; state: PinState; x: number; y: number }
 
-/** The pins of `map` placed on its picture: null when the game has no picture of it or no capture fits its pins. */
+/** The area's pins placed on `map`'s picture: every pin found on a map of the same map screen area (child or adult:
+ *  one place, one camera; a pin found in both eras is kept once, under the first). Null when the game has no picture
+ *  or no camera for it. */
 const logged = new Set<string>();
 
 export function placePins(info: MapInfo, r: AreaResult, map: string, debug?: (line: string) => void):
   { picture: string; pins: Placed[] } | null {
   const picture = pictureOf(info, map);
-  const on = r.pins.filter((p) => p.pin.map === map && p.pin.at);
-  const capture = captureFor(info, on.map((p) => p.pin.at!));
-  if (!picture || !capture) return null;
+  const area = areaOf(info, map);
+  const capture = area?.capture;
+  if (!picture || !area || !capture) return null;
+  const on = r.pins.filter((p) => p.pin.at && p.pin.map && area.maps.includes(p.pin.map));
   const pins = on.map(({ pin, state }) => {
     const { u, v } = project(capture, pin.at![0], pin.at![2]);
     return { id: pin.id, label: pin.label, state, x: u * W, y: v * H };
   });
   if (debug && !logged.has(map)) {   // (once a map a run: what the projection made of it, for a check by eye)
     logged.add(map);
-    debug(`map ${map}: picture ${picture}, capture #${info.captures.indexOf(capture)} at (${capture.x}, ${capture.z}) `
+    debug(`map ${map}: picture ${picture}, capture of ${area.location} at (${capture.x}, ${capture.z}) `
       + `height ${capture.height}; ${pins.length} pins`);
     for (const p of on.slice(0, 12)) {
       const { u, v } = project(capture, p.pin.at![0], p.pin.at![2]);
@@ -81,19 +84,25 @@ export function nextPin(pins: readonly Placed[], from: Placed | null, dx: number
 
 /** The right stick walks the pins (as it will on the game's own map, where the left stick pans): a push past half
  *  moves to the next pin that way, held it moves again every quarter second. */
-function useStickWalk(pins: readonly Placed[], selected: string | null, onSelect: (id: string) => void) {
-  const held = useRef({ on: false, wait: 0 });
+function useStickWalk(pins: readonly Placed[], selected: string | null, onSelect: (id: string) => void,
+  debug?: (line: string) => void) {
+  const held = useRef({ on: false, wait: 0, told: 0 });
   useFrame((f) => {
-    let s;
-    try { s = pad.state(); } catch { return; }
-    if (!s.connected) return;
-    const x = s.right.x, y = -s.right.y;   // (the stick's up is positive; the screen's down is)
-    if (Math.hypot(x, y) <= 0.5) { held.current.on = false; return; }
+    const st = rightStick();
+    if (!st) return;
+    const x = st.x, y = -st.y;   // (the stick's up is positive; the screen's down is)
+    const far = Math.hypot(x, y) > 0.5;
+    if (debug && far && Date.now() - held.current.told > 1000) {   // (dev: what the walk sees, once a second at most)
+      held.current.told = Date.now();
+      debug(`stick walk: right (${st.x.toFixed(2)}, ${st.y.toFixed(2)}) from ${st.from}; ${pins.length} pins to walk`);
+    }
+    if (!far) { held.current.on = false; return; }
     if (held.current.on) {
       held.current.wait -= f.dt;
       if (held.current.wait > 0) return;
     }
-    held.current = { on: true, wait: 0.25 };
+    held.current.on = true;
+    held.current.wait = 0.25;
     const from = pins.find((p) => p.id === selected) ?? null;
     const next = nextPin(pins, from, x, y);
     if (next) onSelect(next.id);
@@ -101,9 +110,9 @@ function useStickWalk(pins: readonly Placed[], selected: string | null, onSelect
 }
 
 export function MapCanvas(props: { picture: string; pins: Placed[]; selected: string | null;
-  onSelect: (id: string | null) => void }) {
+  onSelect: (id: string | null) => void; debug?: (line: string) => void }) {
   const shown = props.pins.filter((p) => p.x >= 0 && p.x <= W && p.y >= 0 && p.y <= H);
-  useStickWalk(shown, props.selected, props.onSelect);
+  useStickWalk(shown, props.selected, props.onSelect, props.debug);
   return (
     <Box style={s.map}>
       <Canvas

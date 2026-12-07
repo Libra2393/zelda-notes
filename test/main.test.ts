@@ -95,6 +95,14 @@ export default {
     await game.frames(120);
     assert.match(game.ui.text(), /Enemies defeated/, "tab: " + game.ui.text().slice(0, 200));
     const win = game.ui.layout(game.ui.find({ kind: "Window" }));
+    // the header's lines keep their room, one below the other, above the list
+    const at = (q: string | RegExp) => game.ui.layout(game.ui.find({ kind: "Text", text: q }));
+    const title = at("My Play Data"), draft = at(/^Draft/), scroll = game.ui.layout(game.ui.findAll({ kind: "Scroll" })[0]);
+    assert.ok(title.y + title.height <= draft.y && draft.y + draft.height <= scroll.y,
+      `title ${JSON.stringify(title)} draft ${JSON.stringify(draft)} scroll ${JSON.stringify(scroll)}`);
+    assert.ok(title.width > 150, "the title on one line");
+    // the D-pad and the stick reach every row: the list scrolls by the focus
+    assert.ok(game.ui.reachable().reached.length >= 21 + 14, `rows reached: ${game.ui.reachable().reached.length}`);
     for (const n of game.ui.findAll({ kind: "Scroll" })) {
       const box = game.ui.layout(n);
       assert.ok(box.y + box.height <= win.y + win.height, `a scroll area ends inside the window: ${JSON.stringify(box)}`);

@@ -4,13 +4,17 @@
 
 import { Text, styles, useGame, useState, useSyncExternalStore } from "longshot/ui";
 import { Button, Card, Column, Divider, Grid, PageBody, Progress, Row } from "longshot/ui/kit";
+import { Pressable } from "longshot/ui";
 import type { AreaSpec, ShippedSpec } from "../core/spec.ts";
 import { evaluateArea, type AreaResult, type PinState } from "../core/evaluate.ts";
 import { gameReader } from "../core/gameReader.ts";
 import { areaStore, shown } from "../core/areas.ts";
 
 export const s = styles({
-  body: { padding: "$space.4", gap: "$space.3", background: "$surface", flexGrow: 1, minSize: { height: 0 } },
+  body: { padding: "$space.4", gap: "$space.3", background: "$surface", size: { height: "100%" } },
+  // the lines above a screen's list keep their height; the list (a scroll area) takes what's left
+  head: { gap: "$space.3", flexShrink: 0 },
+  list: { flexGrow: 1, minSize: { height: 0 } },
   title: { fontSize: "$text.large", fontWeight: "bold" },
   percent: { fontSize: "$text.large", fontWeight: "bold" },
   draft: { color: "$warn" },
@@ -40,6 +44,7 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
   const r = useGame(() => evaluateArea(props.area, gameReader), same);
   return (
     <Column style={s.body}>
+      <Column style={s.head}>
       <Row><Button onPress={props.onBack} autoFocus>◀ All areas</Button></Row>
       <Row justify="between">
         <Text style={s.title}>{r.name}</Text>
@@ -59,12 +64,15 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
         ))}
       </Card>
       <Divider />
-      <PageBody page="pins">
+      </Column>
+      <PageBody page="pins" style={s.list}>
         {r.pins.map(({ pin, state }) => (
-          <Row key={pin.id} gap="$space.2">
-            <Text>{MARK[state]}</Text>
-            <Text style={state === "done" ? s.dim : undefined}>{pin.label}</Text>
-          </Row>
+          <Pressable key={pin.id} focusRow>
+            <Row gap="$space.2">
+              <Text>{MARK[state]}</Text>
+              <Text style={state === "done" ? s.dim : undefined}>{pin.label}</Text>
+            </Row>
+          </Pressable>
         ))}
       </PageBody>
     </Column>
@@ -91,8 +99,8 @@ function AreaList(props: { areas: readonly ShippedSpec[]; focus: number; debug?:
   onPick: (i: number) => void }) {
   return (
     <Column style={s.body}>
-      <Text style={s.title}>Areas</Text>
-      <PageBody page="areas">
+      <Column style={s.head}><Text style={s.title}>Areas</Text></Column>
+      <PageBody page="areas" style={s.list}>
         <Grid columns={2} gap="$space.2">
           {props.areas.map((a, i) => (
             <AreaRow key={a.id} spec={a} focus={i === props.focus} debug={props.debug} onPress={() => props.onPick(i)} />

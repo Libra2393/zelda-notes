@@ -1,7 +1,7 @@
 // My Play Data: the save's numbers by section, and the medals they earn. Read from the save each time the screen opens
 // (thousands of flags: in chunks, a frame given back between them), never every frame.
 
-import { Text, styles, useEffect, useState } from "longshot/ui";
+import { Pressable, Text, styles, useEffect, useState } from "longshot/ui";
 import { Card, Column, PageBody, Row } from "longshot/ui/kit";
 import type { FlagReader } from "../core/evaluate.ts";
 import { evaluatePlayData, TIERS, type MedalValue, type PlayData } from "../core/playdata.ts";
@@ -48,24 +48,28 @@ export function PlayDataScreen(props: { files: PlayDataFiles | null; read: FlagR
   const earned = data.medals.filter((m) => (m.tier ?? 0) > 0).length;
   return (
     <Column style={base.body}>
-      <Row justify="between">
-        <Text style={base.title}>My Play Data</Text>
-        <Text style={base.percent}>{earned} / {data.medals.length} medals</Text>
-      </Row>
-      {data.draft ? <Text style={base.draft}>Draft — not checked against the app yet</Text> : null}
-      <PageBody page="playdata">
+      <Column style={base.head}>
+        <Row justify="between">
+          <Text style={base.title}>My Play Data</Text>
+          <Text style={base.percent}>{earned} / {data.medals.length} medals</Text>
+        </Row>
+        {data.draft ? <Text style={base.draft}>Draft — not checked against the app yet</Text> : null}
+      </Column>
+      <PageBody page="playdata" style={base.list}>
         {sections.map((sec) => (
           <Column key={sec} gap="$space.1">
             <Text style={s.section}>{sec}</Text>
             <Card>
               {data.stats.filter((st) => st.spec.section === sec).map((st) => (
-                <Row key={st.spec.id} justify="between" style={s.row}>
+                <Pressable key={st.spec.id} focusRow>
+                <Row justify="between" style={s.row}>
                   <Text>{st.spec.label}</Text>
                   <Text style={st.value === null ? base.dim : base.type}>
                     {st.value === null ? (st.why ?? "?")
                       : `${number(st.value)}${st.unreadable ? ` (+${st.unreadable} unreadable)` : ""}`}
                   </Text>
                 </Row>
+                </Pressable>
               ))}
             </Card>
           </Column>
@@ -73,10 +77,12 @@ export function PlayDataScreen(props: { files: PlayDataFiles | null; read: FlagR
         <Text style={s.section}>Medals</Text>
         <Card>
           {data.medals.map((m) => (
-            <Row key={m.spec.id} justify="between" style={s.row}>
-              <Text>{(m.tier ?? 0) > 0 ? "✓ " : ""}{m.spec.label}</Text>
-              <Text style={(m.tier ?? 0) > 0 ? base.type : base.dim}>{medalLine(m)}</Text>
-            </Row>
+            <Pressable key={m.spec.id} focusRow>
+              <Row justify="between" style={s.row}>
+                <Text>{(m.tier ?? 0) > 0 ? "✓ " : ""}{m.spec.label}</Text>
+                <Text style={(m.tier ?? 0) > 0 ? base.type : base.dim}>{medalLine(m)}</Text>
+              </Row>
+            </Pressable>
           ))}
         </Card>
       </PageBody>

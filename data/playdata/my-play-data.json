@@ -1,5 +1,5 @@
 {
-  "source": "Stats and medals from Mark's app recordings (Muse's play-data brief, 2026-12-07), labels and names in our own wording. Ready: enemies defeated and their kinds; places visited; people spoken to (the HaveTalked. family, event-scene talks not counted); Gold Skulltula tokens (each token is a Gold Skulltula defeated: that counter matches the pouch's count, 100 on the 100% save and 43 on Mark's console save). Pending, with the reason shown: the lifetime totals (not found in the save yet), events completed (the app counts a chosen set of story events; the raw event flags read 1,118 where the app said 10), chests (no readable flag yet), map completion. Medal thresholds are known only for map completion and chests; three medals whose stat isn't known are left out.",
+  "source": "Stats and medals from Mark's app recordings (Muse's play-data brief, 2026-12-07), labels and names in our own wording. Ready: enemies defeated and their kinds; places visited; people spoken to (the HaveTalked. family, event-scene talks not counted); Gold Skulltula tokens (the pouch's count of Item_Token_Gold: 100 on the 100% save, 43 on Mark's console save). Pending, with the reason shown: the lifetime totals (not found in the save yet), events completed (the app counts a chosen set of story events; the raw event flags read 1,118 where the app said 10), chests (no readable flag yet), map completion. Medal thresholds are known only for map completion and chests; three medals whose stat isn't known are left out.",
   "draft": true,
   "stats": [
     {
@@ -87,7 +87,7 @@
       "label": "Gold Skulltula tokens",
       "section": "Collecting",
       "rule": {
-        "flag": "DefeatedEnemyNum.Enemy_Skulltula_Gold"
+        "held": "Item_Token_Gold"
       }
     },
     {

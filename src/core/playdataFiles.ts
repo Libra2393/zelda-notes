@@ -9,15 +9,16 @@ export interface PlayDataFiles { spec: PlayDataSpec | null; families: Families }
 
 export async function loadPlayData(): Promise<PlayDataFiles> {
   const families: Families = {};
-  if (exists("data/names")) {
-    for (const path of list("data/names").filter((p) => p.endsWith(".json"))) {
-      try {
-        const f = (await json(path)) as { family?: unknown; names?: unknown };
-        if (typeof f.family === "string" && Array.isArray(f.names)) families[f.family] = f.names.filter((n): n is string => typeof n === "string");
-        else log.warn(`${path}: no family and names`);
-      } catch (e) {
-        log.warn(`${path}: ${String(e)}`);
-      }
+  // (no exists() gate: it answers for files, not folders, and a false there skipped every list without a word)
+  let paths: readonly string[] = [];
+  try { paths = list("data/names").filter((p) => p.endsWith(".json")); } catch (e) { log.warn(`data/names: ${String(e)}`); }
+  for (const path of paths) {
+    try {
+      const f = (await json(path)) as { family?: unknown; names?: unknown };
+      if (typeof f.family === "string" && Array.isArray(f.names)) families[f.family] = f.names.filter((n): n is string => typeof n === "string");
+      else log.warn(`${path}: no family and names`);
+    } catch (e) {
+      log.warn(`${path}: ${String(e)}`);
     }
   }
   let spec: PlayDataSpec | null = null;

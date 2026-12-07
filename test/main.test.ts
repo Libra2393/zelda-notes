@@ -67,6 +67,21 @@ export default {
     assert.match(game.ui.text(), /Areas/);
   } },
 
+  // the second tab: its files load (the shipped name lists and stats), and it draws its rows
+  "the My Play Data tab opens and draws its stats": { fake: true, run: async (game, assert) => {
+    game.enterMap("test-nowhere");
+    await game.frames(2);
+    game.input.tapKey("N");
+    await game.waitFor(() => /Areas/.test(game.ui.text()), 300);
+    game.ui.change(game.ui.find({ kind: "Tabs" }), 1);   // the player moves to the second tab (R)
+    await game.frames(120);
+    assert.match(game.ui.text(), /Enemies defeated/, "UI: " + game.ui.text().slice(0, 300) + " // " + game.logs.map((l) => l.text).slice(-6).join(" | "));
+    assert.match(game.ui.text(), /My Play Data/);
+    assert.match(game.ui.text(), /Places visited/);
+    assert.ok(game.logs.some((l) => /play data: \d+ stats, 3 name lists/.test(l.text)),
+      game.logs.map((l) => l.text).filter((t) => t.startsWith("play data")).join(" | "));
+  } },
+
   // made-up maps, actors and texts: tests hold no game data
   "rules: pins found, named and keyed from the game's own data": { fake: true, run: async (_game, assert) => {
     const maps: Record<string, unknown[]> = {

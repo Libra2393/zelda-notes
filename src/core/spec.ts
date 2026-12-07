@@ -43,6 +43,8 @@ export interface PinGroup {
 
 export interface RuleSpec {
   id: string;
+  /** Where the area comes in the Map's list (the app's order); areas without one come after, by name. */
+  order?: number;
   /** A fallback name; the game's own place name (read.mapName) is shown when it has one. */
   name: string;
   /** The game's maps the area is made of, as state().map names them (KokiriForest_Child, KokiriForest_Adult). */
@@ -58,6 +60,9 @@ export function isRuleSpec(s: ShippedSpec): s is RuleSpec {
 
 export interface AreaSpec {
   id: string;
+  order?: number;
+  /** The game's maps the area is made of: the Map opens on the area Link is in. */
+  maps?: string[];
   name: string;
   /** Where the pin list comes from (an app-observations reference); a draft spec says so on screen. */
   source: string;

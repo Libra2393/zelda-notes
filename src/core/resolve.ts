@@ -82,6 +82,7 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
   for (const map of spec.maps) {
     const got = (await read.placements(map)) as Omit<Placement, "map">[] | null;
     if (got) for (const p of got) placed.push({ ...p, map });
+    if (debug) debug(`${spec.id} ${map}: ${got ? got.length : "no such map"} placements${got?.length ? `, e.g. ${JSON.stringify(got[0])}` : ""}`);
   }
   const pins: Pin[] = [];
   const seen = new Set<string>();
@@ -95,7 +96,10 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
       if (seen.has(p.id)) continue;
       seen.add(p.id);
       n++;
-      const named = await name(p, g, read);
+      // a name the game can't give (no text archive for the language, a broken row) leaves the type's own label: a
+      // label never costs the area its pins
+      let named: string | null = null;
+      try { named = await name(p, g, read); } catch (e) { if (debug) debug(`${spec.id} ${g.type}: no label for ${p.id}: ${String(e)}`); }
       if (debug && n === 1)   // what the game gave for this group's first pin, as it gave it (dev runs only)
         debug(`${spec.id} ${g.type}: ${p.actor} name=${p.name ?? "-"} params=${JSON.stringify(p.params ?? {})} -> label ${JSON.stringify(named)}`);
       if (debug && named === null && g.label && "dropOf" in g.label) {
@@ -119,6 +123,6 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
       });
     }
   }
-  const place = spec.maps.length ? await read.mapName(spec.maps[0]) : null;
-  return { id: spec.id, name: place ?? spec.name, source: spec.source, draft: spec.draft, pins };
+  const place = spec.maps.length ? await read.mapName(spec.maps[0]).catch(() => null) : null;
+  return { id: spec.id, order: spec.order, maps: spec.maps, name: place ?? spec.name, source: spec.source, draft: spec.draft, pins };
 }

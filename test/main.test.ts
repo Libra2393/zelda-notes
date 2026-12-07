@@ -38,15 +38,17 @@ export default {
     assert.deepEqual(r.pins.map((p) => p.state), ["open", "done", "open", "unknown"]);
   } },
 
-  "the Map window shows Kokiri Forest from the game's flags": { fake: true, run: async (game, assert) => {
-    game.enterMap("test-field");
-    game.setFlag("IsVisitLocation.KokiriForest", 1).setFlag("HaveTalked.Npc_Kokiri_Mido_Child", 1);
-    await game.frames(2);
+  // the window's path: the Map opens on the area of Link's map and its read finishes. (The fake game's
+  // read.placements answers no map yet, whatever contentData gives it — reader.rs's ReadJob::Placements — so the pins
+  // themselves are the pure test's below.)
+  "the Map opens on the area Link is in and its read finishes": { fake: true, run: async (game, assert) => {
+    game.enterMap("KokiriForest_Child");
+    await game.frames(5);
     game.input.tapKey("N"); // the default "Open Zelda Notes" key
-    await game.frames(3);
-    const text = game.ui.text();
-    assert.match(text, /Kokiri Forest/);
-    assert.match(text, /\d+%/);
+    await game.waitFor(() => /\d+%/.test(game.ui.text()), 300);
+    assert.match(game.ui.text(), /Kokiri Forest/);
+    assert.equal(game.logs.filter((l) => l.text.startsWith("could not read")).length, 0);
+    assert.ok(game.logs.some((l) => l.text === "Kokiri Forest: 0 pins read from the game"));
   } },
 
   // made-up maps, actors and texts: tests hold no game data

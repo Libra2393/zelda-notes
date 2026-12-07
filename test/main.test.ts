@@ -82,6 +82,31 @@ export default {
       game.logs.map((l) => l.text).filter((t) => t.startsWith("play data")).join(" | "));
   } },
 
+  // a long screen scrolls inside the window instead of running off its bottom; the window opens again after a close.
+  // (The focus: a mount with focus asks for it, granted when the game paints the window, which the fake game does not
+  // do — game.ui.windows() has it 0 wide — so the game run checks it: the sticks and D-pad move in the window, not Link.)
+  "the screens fit in the window, and it opens again": { fake: true, run: async (game, assert) => {
+    game.enterMap("test-nowhere");
+    await game.frames(2);
+    game.input.tapKey("N");
+    await game.frames(60);
+    assert.match(game.ui.text(), /Areas/, "first open: " + game.ui.text().slice(0, 200));
+    game.ui.change(game.ui.find({ kind: "Tabs" }), 1);
+    await game.frames(120);
+    assert.match(game.ui.text(), /Enemies defeated/, "tab: " + game.ui.text().slice(0, 200));
+    const win = game.ui.layout(game.ui.find({ kind: "Window" }));
+    for (const n of game.ui.findAll({ kind: "Scroll" })) {
+      const box = game.ui.layout(n);
+      assert.ok(box.y + box.height <= win.y + win.height, `a scroll area ends inside the window: ${JSON.stringify(box)}`);
+    }
+    game.input.tapKey("N");
+    await game.waitFor(() => game.ui.windows().length === 0, 120);
+    await game.frames(2);
+    game.input.tapKey("N");
+    await game.frames(60);
+    assert.match(game.ui.text(), /Areas/, JSON.stringify(game.ui.windows()) + " // " + game.logs.map((l) => l.text).slice(-4).join(" | "));
+  } },
+
   // made-up maps, actors and texts: tests hold no game data
   "rules: pins found, named and keyed from the game's own data": { fake: true, run: async (_game, assert) => {
     const maps: Record<string, unknown[]> = {

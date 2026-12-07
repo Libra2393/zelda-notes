@@ -10,7 +10,7 @@ import { gameReader } from "../core/gameReader.ts";
 import { areaStore, shown } from "../core/areas.ts";
 
 export const s = styles({
-  body: { padding: "$space.4", gap: "$space.3", background: "$surface", flexGrow: 1 },
+  body: { padding: "$space.4", gap: "$space.3", background: "$surface", flexGrow: 1, minSize: { height: 0 } },
   title: { fontSize: "$text.large", fontWeight: "bold" },
   percent: { fontSize: "$text.large", fontWeight: "bold" },
   draft: { color: "$warn" },

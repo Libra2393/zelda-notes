@@ -1,6 +1,6 @@
 // The Zelda Notes window: its screens as tabs (L and R switch them), the Map first.
 
-import { Text, Window, useState } from "longshot/ui";
+import { Text, Window, styles, useState } from "longshot/ui";
 import { Tabs } from "longshot/ui/kit";
 import type { ShippedSpec } from "../core/spec.ts";
 import type { PlayDataFiles } from "../core/playdataFiles.ts";
@@ -11,6 +11,9 @@ import { PlayDataScreen } from "./PlayDataScreen.tsx";
 import { held } from "longshot/items";
 
 const SCREENS = ["Map", "My Play Data"];
+
+// the tabs fill the window and no more: their panel's scroll area then has the window's height to scroll in
+const s = styles({ tabs: { flexGrow: 1, minSize: { height: 0 } } });
 
 export function NotesWindow(props: {
   areas: readonly ShippedSpec[];
@@ -23,7 +26,7 @@ export function NotesWindow(props: {
   const [screen, setScreen] = useState(0);
   return (
     <Window title="Zelda Notes" fullscreen closeOn={props.closeOn} onClose={props.onClose}>
-      <Tabs titles={SCREENS} selected={screen} onChange={setScreen}>
+      <Tabs titles={SCREENS} selected={screen} onChange={setScreen} style={s.tabs}>
         {/* one child per tab, always: an empty fragment is dropped, and the tabs after it would find no panel */}
         {screen === 0 ? <MapScreen areas={props.areas} start={props.start} debug={props.debug} /> : <Text key="map"> </Text>}
         {screen === 1 ? <PlayDataScreen files={props.playData} read={gameReader} pause={nextFrame} held={held} />

@@ -7,7 +7,7 @@ import dev from "longshot/dev";
 import { pauseMenu, state } from "longshot/game";
 import { action } from "longshot/input";
 import { checked } from "longshot/items";
-import { mount } from "longshot/ui";
+import { mount, type Mounted } from "longshot/ui";
 import log from "longshot/log";
 import type { ShippedSpec } from "./core/spec.ts";
 import { areaOfMap, loadAreas, retryFailed } from "./core/areas.ts";
@@ -22,30 +22,33 @@ const debug = dev.enabled() ? (l: string) => log.info(`read: ${l}`) : undefined;
 function view() {
   const start = areaOfMap(areas, state().map);   // -1: Link is in no area the Map knows, so it opens on the list
   // a new key each time it opens: the Map starts again on the area Link is in
-  return <NotesWindow key={opens} areas={areas} start={start} playData={playData} debug={debug} closeOn="open" onClose={() => {}} />;
+  return <NotesWindow key={opens} areas={areas} start={start} playData={playData} debug={debug} closeOn="open"
+    onClose={() => { win?.unmount(); win = null; }} />;
 }
 
-const win = mount(view(), { focus: true });
+// Mounted at each open, with the focus (a window has the input only while it has the focus, and only a mount can give
+// it), unmounted at each close.
+let win: Mounted | null = null;
 
 function toggle(): void {
-  if (win.isOpen) { win.close(); return; }
+  if (win?.isOpen) { win.unmount(); win = null; return; }
   opens++;
   retryFailed();
-  win.update(view());
-  win.open();
+  win?.unmount();
+  win = mount(view(), { focus: true, open: true });
 }
 
 loadAreas().then(
   (a) => {
     areas = a;
     log.info(`${a.length} area(s): ${a.map((x) => x.id).join(", ")}`);
-    if (win.isOpen) win.update(view());   // opened before the areas were read: show them now
+    if (win?.isOpen) win.update(view());   // opened before the areas were read: show them now
   },
   (e) => log.warn(`no areas: ${String(e)}`),
 );
 
 loadPlayData().then(
-  (p) => { playData = p; log.info(`play data: ${p.spec ? p.spec.stats.length : 0} stats, ${Object.keys(p.families).length} name lists`); if (win.isOpen) win.update(view()); },
+  (p) => { playData = p; log.info(`play data: ${p.spec ? p.spec.stats.length : 0} stats, ${Object.keys(p.families).length} name lists`); if (win?.isOpen) win.update(view()); },
   (e) => log.warn(`no play data: ${String(e)}`),
 );
 

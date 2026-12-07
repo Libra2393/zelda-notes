@@ -286,6 +286,8 @@ export default {
     assert.equal(info!.areas.length, 2, "an entry with no map is left out");
     assert.equal(pictureOf(info!, "TestWood_Adult"), "UI/CustomTex/Map/Field/TestWood_Adult_00");
     assert.equal(pictureOf(info!, "Nowhere"), null);
+    assert.equal(pictureOf({ areas: [{ location: "Dungeon", maps: ["Dungeon"], textures: ["Dungeon"], capture: null }] }, "Dungeon"),
+      null, "a dungeon's entry: no field picture");
     const c = areaOf(info!, "TestWood_Adult")!.capture!;
     assert.deepEqual(c, { x: 0, z: 0, height: 300 }, "the capture at the area's own place in the list");
     assert.equal(areaOf(info!, "TestWood_Child")!.capture, c, "both eras: one camera");

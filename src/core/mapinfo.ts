@@ -76,7 +76,9 @@ export function pictureOf(info: MapInfo, map: string): string | null {
   for (const a of info.areas) {
     const i = a.maps.indexOf(map);
     const t = i >= 0 ? a.textures[i] : undefined;
-    if (t) return FIELD + t;
+    // (a field map's picture is <Name>_NN; a dungeon's entry names no picture of the field kind: its floors are
+    // layered pictures of their own, not drawn here yet)
+    if (t && /_\d\d$/.test(t)) return FIELD + t;
   }
   return null;
 }

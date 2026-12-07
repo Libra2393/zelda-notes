@@ -154,11 +154,13 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
   debug?: (line: string) => void, pause: () => Promise<void> = nextFrame): Promise<AreaSpec> {
   const placed: Placement[] = [];
   const wanted = actorsWanted(spec);
+  const existing: string[] = [];   // (the spec's maps the game has: Gerudo's Fortress has no child map)
   for (const map of spec.maps) {
     let found = 0;
     for (const actor of wanted ?? [undefined]) {
       const got = (await read.placements(map, actor)) as Omit<Placement, "map">[] | null;
       if (!got) continue;
+      if (!existing.includes(map)) existing.push(map);
       found += got.length;
       for (let i = 0; i < got.length; i++) {
         placed.push({ ...got[i], map });
@@ -223,5 +225,5 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
     ? await read.text("LocationMsg/Location.msbt", spec.zone.in).catch(() => null)
     : null;
   const place = zoneName ?? (spec.maps.length ? await read.mapName(spec.maps[0]).catch(() => null) : null);
-  return { id: spec.id, order: spec.order, maps: spec.maps, name: place ?? spec.name, source: spec.source, draft: spec.draft, pins };
+  return { id: spec.id, order: spec.order, maps: existing.length ? existing : spec.maps, name: place ?? spec.name, source: spec.source, draft: spec.draft, pins };
 }

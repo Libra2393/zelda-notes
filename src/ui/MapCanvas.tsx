@@ -26,9 +26,8 @@ const MARK: Record<PinState, string> = { done: "✓", open: "", unknown: "?" };
 
 export interface Placed { id: string; label: string; state: PinState; x: number; y: number }
 
-/** The area's pins placed on `map`'s picture: every pin found on a map of the same map screen area (child or adult:
- *  one place, one camera; a pin found in both eras is kept once, under the first). Null when the game has no picture
- *  or no camera for it. */
+/** The area's pins placed on `map`'s picture: the pins found on that map (an era's: a pin in both eras is on both),
+ *  as the app's map shows each era's own. Null when the game has no picture or no camera for it. */
 const logged = new Set<string>();
 
 export function placePins(info: MapInfo, r: AreaResult, map: string, debug?: (line: string) => void):
@@ -37,7 +36,7 @@ export function placePins(info: MapInfo, r: AreaResult, map: string, debug?: (li
   const area = areaOf(info, map);
   const capture = area?.capture;
   if (!picture || !area || !capture) return null;
-  const on = r.pins.filter((p) => p.pin.at && p.pin.map && area.maps.includes(p.pin.map));
+  const on = r.pins.filter((p) => p.pin.at && (p.pin.maps ?? (p.pin.map ? [p.pin.map] : [])).includes(map));
   const pins = on.map(({ pin, state }) => {
     const { u, v } = project(capture, pin.at![0], pin.at![2]);
     return { id: pin.id, label: pin.label, state, x: u * W, y: v * H };

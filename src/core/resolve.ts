@@ -180,7 +180,11 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
       if (g.select.actors && !g.select.actors.includes(p.actor)) continue;
       if (g.select.actorPrefix && !p.actor.startsWith(g.select.actorPrefix)) continue;
       if (g.select.param && !(p.params && g.select.param in p.params)) continue;
-      if (seen.has(p.id)) continue;
+      if (seen.has(p.id)) {   // (found again on another era's map: the same pin, there too)
+        const again = pins.find((q) => q.id === p.id);
+        if (again?.maps && !again.maps.includes(p.map)) again.maps.push(p.map);
+        continue;
+      }
       seen.add(p.id);
       n++;
       // a name the game can't give (no text archive for the language, a broken row) leaves the type's own label: a
@@ -209,6 +213,7 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
         ...("unreadable" in g.done ? { why: g.done.unreadable } : {}),
         ...(p.position ? { at: p.position } : {}),
         map: p.map,
+        maps: [p.map],
       });
     }
   }

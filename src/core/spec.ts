@@ -20,6 +20,8 @@ export interface Pin {
   /** Where it is in the world, and the game's map it is on (KokiriForest_Child): where the Map draws it. */
   at?: [number, number, number];
   map?: string;
+  /** Every map it was found on (the same placement in both eras' maps: one pin, found in each). */
+  maps?: string[];
 }
 
 /** A spec as the mod ships it: rules for finding an area's pins in the player's own game (a RuleSpec), or pins already

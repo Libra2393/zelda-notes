@@ -3,7 +3,8 @@
 // stick walk the map from pin to pin (the UI's focus moves to the nearest control in that direction), the selected one
 // ringed; the mouse over a pin selects it too.
 
-import { Box, Canvas, Pressable, styles } from "longshot/ui";
+import { Box, Canvas, Pressable, styles, useFrame, useRef } from "longshot/ui";
+import { pad } from "longshot/input";
 import type { AreaResult, PinState } from "../core/evaluate.ts";
 import { captureFor, pictureOf, project, FIELD_ASPECT, type MapInfo } from "../core/mapinfo.ts";
 
@@ -38,9 +39,59 @@ export function placePins(info: MapInfo, r: AreaResult, map: string): { picture:
   return { picture, pins };
 }
 
+/** The pin a push of the stick goes to from `from` (none: from the map's middle): the nearest one within about 37
+ *  degrees of the push, else within 60 (so no pin is out of reach), nearness weighted against the angle so a pin
+ *  straight ahead beats a closer one off to the side. Null when there is none that way. `dx`, `dy` in screen terms
+ *  (right and down positive). */
+export function nextPin(pins: readonly Placed[], from: Placed | null, dx: number, dy: number,
+  w = W, h = H): Placed | null {
+  const len = Math.hypot(dx, dy);
+  if (len === 0) return null;
+  const ux = dx / len, uy = dy / len;
+  const ox = from ? from.x : w / 2, oy = from ? from.y : h / 2;
+  for (const cone of [0.8, 0.5]) {
+    let best: Placed | null = null;
+    let bestScore = Infinity;
+    for (const p of pins) {
+      if (from && p.id === from.id) continue;
+      const vx = p.x - ox, vy = p.y - oy;
+      const d = Math.hypot(vx, vy);
+      if (d === 0) continue;
+      const cos = (vx * ux + vy * uy) / d;
+      if (cos < cone) continue;
+      const score = d * (2 - cos);
+      if (score < bestScore) { best = p; bestScore = score; }
+    }
+    if (best) return best;
+  }
+  return null;
+}
+
+/** The right stick walks the pins (as it will on the game's own map, where the left stick pans): a push past half
+ *  moves to the next pin that way, held it moves again every quarter second. */
+function useStickWalk(pins: readonly Placed[], selected: string | null, onSelect: (id: string) => void) {
+  const held = useRef({ on: false, wait: 0 });
+  useFrame((f) => {
+    let s;
+    try { s = pad.state(); } catch { return; }
+    if (!s.connected) return;
+    const x = s.right.x, y = -s.right.y;   // (the stick's up is positive; the screen's down is)
+    if (Math.hypot(x, y) <= 0.5) { held.current.on = false; return; }
+    if (held.current.on) {
+      held.current.wait -= f.dt;
+      if (held.current.wait > 0) return;
+    }
+    held.current = { on: true, wait: 0.25 };
+    const from = pins.find((p) => p.id === selected) ?? null;
+    const next = nextPin(pins, from, x, y);
+    if (next) onSelect(next.id);
+  });
+}
+
 export function MapCanvas(props: { picture: string; pins: Placed[]; selected: string | null;
   onSelect: (id: string | null) => void }) {
   const shown = props.pins.filter((p) => p.x >= 0 && p.x <= W && p.y >= 0 && p.y <= H);
+  useStickWalk(shown, props.selected, props.onSelect);
   return (
     <Box style={s.map}>
       <Canvas

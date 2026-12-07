@@ -7,6 +7,7 @@ import type { AreaSpec, RuleSpec } from "../src/core/spec.ts";
 import { resolveArea, type ContentReader } from "../src/core/resolve.ts";
 import { evaluatePlayData, type PlayDataSpec } from "../src/core/playdata.ts";
 import { captureFor, loadMapInfo, pictureOf, project } from "../src/core/mapinfo.ts";
+import { nextPin } from "../src/ui/MapCanvas.tsx";
 
 const spec: AreaSpec = {
   id: "Test", name: "Test Area", source: "test", pins: [
@@ -276,5 +277,20 @@ export default {
     assert.equal(captureFor(info!, [[10, 0, -20], [-50, 0, 40]]), c, "the capture whose picture holds the pins");
     assert.equal(captureFor(info!, []), null);
     assert.equal(await loadMapInfo(async () => null), null, "no files: no map");
+  } },
+
+  // the right stick's walk: the nearest pin that way, straight ahead beating a closer one off to the side
+  "map: a push of the stick goes to the pin that way": { fake: true, run: async (_game, assert) => {
+    const pin = (id: string, x: number, y: number) => ({ id, label: id, state: "open" as const, x, y });
+    const a = pin("a", 100, 100), right = pin("right", 300, 105), up = pin("up", 105, 20), offside = pin("off", 160, 160);
+    const pins = [a, right, up, offside];
+    assert.equal(nextPin(pins, a, 1, 0)?.id, "right", "straight right beats the closer pin down-right");
+    assert.equal(nextPin(pins, a, 0, -1)?.id, "up");
+    assert.equal(nextPin(pins, a, 1, 1)?.id, "off", "diagonal: the one on the diagonal");
+    assert.equal(nextPin(pins, a, -1, 0), null, "nothing to the left");
+    assert.equal(nextPin(pins, null, 1, 0, 200, 200)?.id, "right", "with none selected: from the middle");
+    const lone = pin("lone", 150, 150);
+    assert.equal(nextPin([a, lone], a, 1, 0.3)?.id, "lone", "only off to the side (about 45 degrees): still reached");
+    assert.equal(nextPin(pins, a, 0, 0), null);
   } },
 } satisfies Tests;

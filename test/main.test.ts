@@ -292,7 +292,7 @@ export default {
     assert.equal(areaOf(info!, "NoCamera_Child")!.capture, null, "a capture without a whole position: no camera");
     assert.equal(areaOf(info!, "Nowhere"), null);
     assert.deepEqual(project(c, 0, 0, 2), { u: 0.5, v: 0.5 }, "the camera's centre is the picture's");
-    assert.deepEqual(project(c, 300, 150, 2), { u: 1, v: 1 }, "half the width right, half the height down: the corner");
+    assert.deepEqual(project(c, 150, 75, 2), { u: 1, v: 1 }, "the capture's span across, over the aspect down: half of each is the corner");
     assert.equal(await loadMapInfo(async () => null), null, "no files: no map");
   } },
 

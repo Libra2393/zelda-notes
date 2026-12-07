@@ -13,7 +13,7 @@ const FIELD = "UI/CustomTex/Map/Field/";
 /** A field picture's width over its height (2000 x 1440: Kokiri's; the mod never sees a texture's size). */
 export const FIELD_ASPECT = 2000 / 1440;
 
-/** A picture's camera: looking straight down from (x, z), `height` world units from its top edge to its bottom. */
+/** A picture's camera: looking straight down from (x, z); `height` world units across the picture (see project). */
 export interface Capture { x: number; z: number; height: number }
 /** One of the game's map screen areas: its maps and picture in each era, and the camera its pictures were made with
  *  (the capture at the same place in MapCaptureInfo's list as the area in MapMenuInfo's: the game pairs them by
@@ -82,8 +82,11 @@ export function pictureOf(info: MapInfo, map: string): string | null {
 }
 
 /** Where a world point falls on a capture's picture, from 0 to 1 across and down (outside: off the picture). The
- *  picture looks straight down: x to the right, z down the picture (north up). */
+ *  picture looks straight down: x to the right, z down the picture (north up). The capture's `height` is the world
+ *  span the picture's WIDTH covers (its height covers that over the aspect): measured on Kokiri, whose art spans
+ *  about 290 world units across against a capture of 300, centred on the capture's point, where the other reading
+ *  (300 top to bottom) put every pin a quarter too close to the middle. */
 export function project(c: Capture, x: number, z: number, aspect = FIELD_ASPECT): { u: number; v: number } {
-  const width = c.height * aspect;
-  return { u: (x - c.x) / width + 0.5, v: (z - c.z) / c.height + 0.5 };
+  const across = c.height, down = c.height / aspect;
+  return { u: (x - c.x) / across + 0.5, v: (z - c.z) / down + 0.5 };
 }

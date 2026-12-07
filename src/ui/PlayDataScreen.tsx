@@ -4,7 +4,7 @@
 import { Text, styles, useEffect, useState } from "longshot/ui";
 import { Card, Column, PageBody, Row } from "longshot/ui/kit";
 import type { FlagReader } from "../core/evaluate.ts";
-import { evaluatePlayData, type PlayData } from "../core/playdata.ts";
+import { evaluatePlayData, TIERS, type MedalValue, type PlayData } from "../core/playdata.ts";
 import type { PlayDataFiles } from "../core/playdataFiles.ts";
 import { s as base } from "./MapScreen.tsx";
 
@@ -17,14 +17,21 @@ function number(v: number | null): string {
   return v === null ? "?" : v.toLocaleString("en-US");
 }
 
-export function PlayDataScreen(props: { files: PlayDataFiles | null; read: FlagReader; pause: () => Promise<void> }) {
+function medalLine(m: MedalValue): string {
+  if (m.tier === null) return m.spec.tiers?.length ? "—" : "thresholds not known yet";
+  const at = m.tier === 0 ? "not yet" : TIERS[m.tier - 1];
+  return m.next === null ? at : `${at} · ${number(m.value)} / ${number(m.next)}`;
+}
+
+export function PlayDataScreen(props: { files: PlayDataFiles | null; read: FlagReader; pause: () => Promise<void>;
+  held: (item: string) => number | null }) {
   const [data, setData] = useState<PlayData | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     const spec = props.files?.spec;
     if (!spec) return;
     let live = true;
-    evaluatePlayData(spec, props.files!.families, props.read, props.pause).then(
+    evaluatePlayData(spec, props.files!.families, props.read, props.pause, props.held).then(
       (d) => { if (live) setData(d); },
       (e) => { if (live) setError(String(e)); },
     );
@@ -38,7 +45,7 @@ export function PlayDataScreen(props: { files: PlayDataFiles | null; read: FlagR
 
   const sections: string[] = [];
   for (const st of data.stats) if (!sections.includes(st.spec.section)) sections.push(st.spec.section);
-  const earned = data.medals.filter((m) => m.earned).length;
+  const earned = data.medals.filter((m) => (m.tier ?? 0) > 0).length;
   return (
     <Column style={base.body}>
       <Row justify="between">
@@ -54,8 +61,9 @@ export function PlayDataScreen(props: { files: PlayDataFiles | null; read: FlagR
               {data.stats.filter((st) => st.spec.section === sec).map((st) => (
                 <Row key={st.spec.id} justify="between" style={s.row}>
                   <Text>{st.spec.label}</Text>
-                  <Text style={base.type}>
-                    {number(st.value)}{st.unreadable && st.value !== null ? ` (+${st.unreadable} unreadable)` : ""}
+                  <Text style={st.value === null ? base.dim : base.type}>
+                    {st.value === null ? (st.why ?? "?")
+                      : `${number(st.value)}${st.unreadable ? ` (+${st.unreadable} unreadable)` : ""}`}
                   </Text>
                 </Row>
               ))}
@@ -65,9 +73,9 @@ export function PlayDataScreen(props: { files: PlayDataFiles | null; read: FlagR
         <Text style={s.section}>Medals</Text>
         <Card>
           {data.medals.map((m) => (
-            <Row key={m.spec.id} gap="$space.2">
-              <Text>{m.earned === null ? "?" : m.earned ? "✓" : "○"}</Text>
-              <Text style={m.earned ? base.dim : undefined}>{m.spec.label}</Text>
+            <Row key={m.spec.id} justify="between" style={s.row}>
+              <Text>{(m.tier ?? 0) > 0 ? "✓ " : ""}{m.spec.label}</Text>
+              <Text style={(m.tier ?? 0) > 0 ? base.type : base.dim}>{medalLine(m)}</Text>
             </Row>
           ))}
         </Card>

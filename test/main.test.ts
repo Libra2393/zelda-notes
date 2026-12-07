@@ -175,15 +175,19 @@ export default {
         { id: "rupees", label: "Rupees", section: "Items", rule: { flag: "Rupees" } },
         { id: "done", label: "Done", section: "Story", rule: { exp: "Done_Exp" } },
         { id: "lost", label: "Lost", section: "Story", rule: { sum: "no-such-family" } },
+        { id: "bag", label: "Bag", section: "Items", rule: { held: "Item_Bag" } },
+        { id: "later", label: "Later", section: "Items", rule: { pending: "not found in the save yet" } },
       ],
       medals: [
-        { id: "m1", label: "Ten kills", stat: "kills", atLeast: 10 },
-        { id: "m2", label: "Two met", stat: "met", atLeast: 2 },
-        { id: "m3", label: "Lost", stat: "lost", atLeast: 1 },
+        { id: "m1", label: "Kills", stat: "kills", tiers: [5, 10, 20, null] },
+        { id: "m2", label: "Met", stat: "met", tiers: [2, 4, 6, 8] },
+        { id: "m3", label: "Lost", stat: "lost", tiers: [1] },
+        { id: "m4", label: "Unknown", stat: "kills" },
       ],
     };
     const families = { kills: ["Kill.A", "Kill.B", "Kill.C", "Kill.Gone"], met: ["Met.X", "Met.Y"], seen: big };
-    const d = await evaluatePlayData(spec, families, read, async () => { await game.frames(1); });
+    const d = await evaluatePlayData(spec, families, read, async () => { await game.frames(1); },
+      (item) => (item === "Item_Bag" ? 4 : null));
     const v = Object.fromEntries(d.stats.map((x) => [x.spec.id, [x.value, x.unreadable]]));
     assert.deepEqual(v.kills, [15, 1], "Kill.Gone can't be read: left out and counted as unreadable");
     assert.deepEqual(v.kinds, [2, 1]);
@@ -192,6 +196,9 @@ export default {
     assert.deepEqual(v.rupees, [250, 0]);
     assert.deepEqual(v.done, [1, 0]);
     assert.equal(v.lost[0], null);
-    assert.deepEqual(d.medals.map((m) => m.earned), [true, false, null]);
+    assert.deepEqual(v.bag, [4, 0]);
+    assert.equal(v.later[0], null);
+    assert.equal(d.stats.find((x) => x.spec.id === "later")!.why, "not found in the save yet");
+    assert.deepEqual(d.medals.map((m) => [m.tier, m.next]), [[2, 20], [0, 2], [null, null], [null, null]]);
   } },
 } satisfies Tests;

@@ -8,6 +8,7 @@ import { gameReader } from "../core/gameReader.ts";
 import { nextFrame } from "../core/resolve.ts";
 import { MapScreen } from "./MapScreen.tsx";
 import { PlayDataScreen } from "./PlayDataScreen.tsx";
+import { held } from "longshot/items";
 
 const SCREENS = ["Map", "My Play Data"];
 
@@ -24,7 +25,7 @@ export function NotesWindow(props: {
     <Window title="Zelda Notes" fullscreen closeOn={props.closeOn} onClose={props.onClose}>
       <Tabs titles={SCREENS} selected={screen} onChange={setScreen}>
         {screen === 0 ? <MapScreen areas={props.areas} start={props.start} debug={props.debug} /> : <></>}
-        {screen === 1 ? <PlayDataScreen files={props.playData} read={gameReader} pause={nextFrame} /> : <></>}
+        {screen === 1 ? <PlayDataScreen files={props.playData} read={gameReader} pause={nextFrame} held={held} /> : <></>}
       </Tabs>
     </Window>
   );

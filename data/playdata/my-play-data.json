@@ -1,0 +1,258 @@
+{
+  "source": "Stats and medals from Mark's app recordings (Muse's play-data brief, 2026-12-07), labels and names in our own wording. Ready: enemies (sum and kinds), places visited, people spoken to (the HaveTalked. family; event-scene talks are not counted). Pending, with the reason shown: the lifetime totals (not found in the save yet), events completed (the app's chosen set), chests (no readable flag yet), map completion, tokens (item name to confirm). Medal thresholds known only for map completion and chests; three medals whose stat isn't known are left out.",
+  "draft": true,
+  "stats": [
+    {
+      "id": "enemies",
+      "label": "Enemies defeated",
+      "section": "Battle",
+      "rule": {
+        "sum": "enemies"
+      }
+    },
+    {
+      "id": "enemyKinds",
+      "label": "Kinds of enemies defeated",
+      "section": "Battle",
+      "rule": {
+        "countSet": "enemies"
+      }
+    },
+    {
+      "id": "gameOvers",
+      "label": "Game overs",
+      "section": "Battle",
+      "rule": {
+        "pending": "where the save keeps this isn't known yet"
+      }
+    },
+    {
+      "id": "heartsLost",
+      "label": "Hearts lost",
+      "section": "Battle",
+      "rule": {
+        "pending": "where the save keeps this isn't known yet"
+      }
+    },
+    {
+      "id": "hallBattles",
+      "label": "Hall of Fallen Foes battles",
+      "section": "Battle",
+      "rule": {
+        "pending": "where the save keeps this isn't known yet"
+      }
+    },
+    {
+      "id": "places",
+      "label": "Places visited",
+      "section": "Journey",
+      "rule": {
+        "countSet": "places"
+      }
+    },
+    {
+      "id": "people",
+      "label": "People spoken to",
+      "section": "Journey",
+      "rule": {
+        "countSet": "talked"
+      }
+    },
+    {
+      "id": "events",
+      "label": "Events completed",
+      "section": "Journey",
+      "rule": {
+        "pending": "the app counts a chosen set of story events, not yet defined"
+      }
+    },
+    {
+      "id": "mapCompletion",
+      "label": "Map completion",
+      "section": "Journey",
+      "rule": {
+        "pending": "needs the Map's full pin lists"
+      }
+    },
+    {
+      "id": "chests",
+      "label": "Treasure chests opened",
+      "section": "Collecting",
+      "rule": {
+        "pending": "a chest's open state has no readable flag yet"
+      }
+    },
+    {
+      "id": "tokens",
+      "label": "Gold Skulltula tokens",
+      "section": "Collecting",
+      "rule": {
+        "pending": "the token's item name is still to be confirmed"
+      }
+    },
+    {
+      "id": "rupees",
+      "label": "Rupees earned",
+      "section": "Everyday",
+      "rule": {
+        "pending": "where the save keeps this isn't known yet"
+      }
+    },
+    {
+      "id": "distance",
+      "label": "Distance traveled",
+      "section": "Everyday",
+      "rule": {
+        "pending": "where the save keeps this isn't known yet"
+      }
+    },
+    {
+      "id": "itemsUsed",
+      "label": "Items used",
+      "section": "Everyday",
+      "rule": {
+        "pending": "where the save keeps this isn't known yet"
+      }
+    },
+    {
+      "id": "magicUsed",
+      "label": "Magic used",
+      "section": "Everyday",
+      "rule": {
+        "pending": "where the save keeps this isn't known yet"
+      }
+    },
+    {
+      "id": "minigames",
+      "label": "Minigames played",
+      "section": "Everyday",
+      "rule": {
+        "pending": "which minigame counters make it up isn't decided yet"
+      }
+    },
+    {
+      "id": "fish",
+      "label": "Fish caught",
+      "section": "Everyday",
+      "rule": {
+        "pending": "where the save keeps this isn't known yet"
+      }
+    },
+    {
+      "id": "grass",
+      "label": "Grass cut",
+      "section": "Everyday",
+      "rule": {
+        "pending": "where the save keeps this isn't known yet"
+      }
+    },
+    {
+      "id": "pots",
+      "label": "Pots broken",
+      "section": "Everyday",
+      "rule": {
+        "pending": "where the save keeps this isn't known yet"
+      }
+    },
+    {
+      "id": "ocarina",
+      "label": "Ocarina performances",
+      "section": "Everyday",
+      "rule": {
+        "pending": "where the save keeps this isn't known yet"
+      }
+    },
+    {
+      "id": "clearTime",
+      "label": "Play time",
+      "section": "Everyday",
+      "rule": {
+        "pending": "where the save keeps this isn't known yet"
+      }
+    }
+  ],
+  "medals": [
+    {
+      "id": "explorer",
+      "label": "Explorer — map completion",
+      "stat": "mapCompletion",
+      "tiers": [
+        25,
+        50,
+        75,
+        100
+      ]
+    },
+    {
+      "id": "treasure",
+      "label": "Treasure hunter — chests opened",
+      "stat": "chests",
+      "tiers": [
+        50,
+        100,
+        150,
+        null
+      ]
+    },
+    {
+      "id": "monsters",
+      "label": "Monster hunter — enemies defeated",
+      "stat": "enemies"
+    },
+    {
+      "id": "traveler",
+      "label": "Traveler — places visited",
+      "stat": "places"
+    },
+    {
+      "id": "social",
+      "label": "Friend to all — people spoken to",
+      "stat": "people"
+    },
+    {
+      "id": "quests",
+      "label": "Questing — events completed",
+      "stat": "events"
+    },
+    {
+      "id": "tokens",
+      "label": "Token collector — Gold Skulltula tokens",
+      "stat": "tokens"
+    },
+    {
+      "id": "wealth",
+      "label": "Wealth — rupees earned",
+      "stat": "rupees"
+    },
+    {
+      "id": "distance",
+      "label": "Long walker — distance traveled",
+      "stat": "distance"
+    },
+    {
+      "id": "magic",
+      "label": "Magic — magic used",
+      "stat": "magicUsed"
+    },
+    {
+      "id": "games",
+      "label": "Player — minigames played",
+      "stat": "minigames"
+    },
+    {
+      "id": "grass",
+      "label": "Grass cutter — grass cut",
+      "stat": "grass"
+    },
+    {
+      "id": "pots",
+      "label": "Pot breaker — pots broken",
+      "stat": "pots"
+    },
+    {
+      "id": "music",
+      "label": "Musician — ocarina performances",
+      "stat": "ocarina"
+    }
+  ]
+}

@@ -14,7 +14,9 @@ import { gameReader } from "../core/gameReader.ts";
 import { areaStore, shown } from "../core/areas.ts";
 
 export const s = styles({
-  body: { padding: "$space.4", gap: "$space.3", background: "$surface", size: { width: "100%", height: "100%" } },
+  // rounded as the game's own panels are
+  body: { padding: "$space.4", gap: "$space.3", background: "$surface", borderRadius: "$radius.card",
+    size: { width: "100%", height: "100%" } },
   // the lines above a screen's list keep their height; the list (a scroll area) takes what's left
   head: { gap: "$space.3", flexShrink: 0 },
   list: { flexGrow: 1, minSize: { height: 0 } },
@@ -63,11 +65,32 @@ function useMapInfo(): MapInfo | null {
   return info;
 }
 
-/** The area's map for the era Link is in (else its other era's), with its pins on it; null when there is none. */
-function eraMap(area: AreaSpec, age: string | null): string | undefined {
+type Era = "child" | "adult";
+
+/** The area's map for an era (else its other era's); undefined when it has none. */
+function eraMap(area: AreaSpec, era: Era): string | undefined {
   const maps = area.maps ?? [];
-  const want = age === "adult" ? "_Adult" : "_Child";
+  const want = era === "adult" ? "_Adult" : "_Child";
   return maps.find((m) => m.endsWith(want)) ?? maps[0];
+}
+
+/** Whether the area has a map in both eras (the switch shows only then). */
+function bothEras(area: AreaSpec): boolean {
+  const maps = area.maps ?? [];
+  return maps.some((m) => m.endsWith("_Child")) && maps.some((m) => m.endsWith("_Adult"));
+}
+
+/** Child / Adult: which era's picture the map shows. It opens on Link's own; the one shown is marked. */
+function EraSwitch(props: { era: Era; onChange: (era: Era) => void }) {
+  return (
+    <Row gap="$space.2">
+      {(["child", "adult"] as const).map((e) => (
+        <Button key={e} onPress={() => props.onChange(e)}>
+          {`${props.era === e ? "● " : ""}${e === "child" ? "Child" : "Adult"}`}
+        </Button>
+      ))}
+    </Row>
+  );
 }
 
 function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; onBack: () => void;
@@ -76,14 +99,19 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
   const [show] = useSetting("mapArt");
   const info = useMapInfo();
   const age = useGame(() => state().age);
+  const [picked, setPicked] = useState<Era | null>(null);   // (null: Link's own era)
+  const era: Era = picked ?? (age === "adult" ? "adult" : "child");
   const [selected, setSelected] = useState<string | null>(null);
-  const map = eraMap(props.area, age);
+  const map = eraMap(props.area, era);
   const placed = show && info && map ? placePins(info, r, map, props.debug) : null;
   const pinList = <PinList r={r} onSelect={setSelected} />;
   return (
     <Column style={s.body}>
       <Column style={s.head}>
-      <Row><Button onPress={props.onBack} autoFocus>◀ All areas</Button></Row>
+      <Row justify="between">
+        <Button onPress={props.onBack} autoFocus>◀ All areas</Button>
+        {placed && bothEras(props.area) ? <EraSwitch era={era} onChange={setPicked} /> : null}
+      </Row>
       <Row justify="between">
         <Text style={s.title}>{r.name}</Text>
         <Text style={s.percent}>{props.loading ? "…" : `${r.percent}%`}</Text>

@@ -5,7 +5,7 @@
 import longshot from "longshot";
 import dev from "longshot/dev";
 import { pauseMenu, state } from "longshot/game";
-import { action } from "longshot/input";
+import { action, pad } from "longshot/input";
 import { checked } from "longshot/items";
 import { mount, type Mounted } from "longshot/ui";
 import log from "longshot/log";
@@ -23,19 +23,45 @@ function view() {
   const start = areaOfMap(areas, state().map);   // -1: Link is in no area the Map knows, so it opens on the list
   // a new key each time it opens: the Map starts again on the area Link is in
   return <NotesWindow key={opens} areas={areas} start={start} playData={playData} debug={debug} closeOn="open"
-    onClose={() => { win?.unmount(); win = null; }} />;
+    onClose={close} />;
 }
 
 // Mounted at each open, with the focus (a window has the input only while it has the focus, and only a mount can give
 // it), unmounted at each close.
 let win: Mounted | null = null;
 
+// While the window is open the game reads a controller at rest: the player's controller is the window's (the right
+// stick walking the map's pins reads it before this filter). Live check, 2026-12-07: without it the pad kept driving
+// the game under the window.
+let capture: { off(): void } | null = null;
+
+function takeController(): void {
+  if (capture) return;
+  try {
+    capture = pad.intercept((draft) => draft.cancel(), { exclusive: true });
+  } catch (e) {
+    log.warn(`the controller stays the game's while Zelda Notes is open (${String(e)})`);
+  }
+}
+
+function giveControllerBack(): void {
+  capture?.off();
+  capture = null;
+}
+
+function close(): void {
+  win?.unmount();
+  win = null;
+  giveControllerBack();
+}
+
 function toggle(): void {
-  if (win?.isOpen) { win.unmount(); win = null; return; }
+  if (win?.isOpen) { close(); return; }
   opens++;
   retryFailed();
   win?.unmount();
   win = mount(view(), { focus: true, open: true });
+  takeController();
 }
 
 loadAreas().then(

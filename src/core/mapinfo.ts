@@ -80,27 +80,25 @@ export function project(c: Capture, x: number, z: number, aspect = FIELD_ASPECT)
   return { u: (x - c.x) / width + 0.5, v: (z - c.z) / c.height + 0.5 };
 }
 
-/** The capture a map's picture was made with: the one whose picture holds the most of the points (its pins), the
- *  nearest centre breaking a tie. The captures aren't labelled in the game's file. */
+/** The capture a map's picture was made with: among the captures whose picture holds the most of the points (all of
+ *  them, or all but one in ten), the smallest (a field-sized capture holds a village's pins too, but it is not the
+ *  village's picture); the nearest centre breaks a tie. The captures aren't labelled in the game's file. */
 export function captureFor(info: MapInfo, points: readonly [number, number, number][]): Capture | null {
   if (!points.length) return null;
   const cx = points.reduce((s, p) => s + p[0], 0) / points.length;
   const cz = points.reduce((s, p) => s + p[2], 0) / points.length;
-  let best: Capture | null = null;
-  let bestIn = -1;
-  let bestD = Infinity;
-  for (const c of info.captures) {
+  const counted = info.captures.map((c) => {
     let inside = 0;
     for (const p of points) {
       const { u, v } = project(c, p[0], p[2]);
       if (u >= 0 && u <= 1 && v >= 0 && v <= 1) inside++;
     }
-    const d = (c.x - cx) ** 2 + (c.z - cz) ** 2;
-    if (inside > bestIn || (inside === bestIn && d < bestD)) {
-      best = c;
-      bestIn = inside;
-      bestD = d;
-    }
-  }
-  return bestIn > 0 ? best : null;
+    return { c, inside, d: (c.x - cx) ** 2 + (c.z - cz) ** 2 };
+  });
+  const most = Math.max(0, ...counted.map((k) => k.inside));
+  if (most === 0) return null;
+  const enough = most - Math.floor(most / 10);
+  const fits = counted.filter((k) => k.inside >= enough);
+  fits.sort((a, b) => a.c.height - b.c.height || a.d - b.d);
+  return fits[0].c;
 }

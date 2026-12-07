@@ -117,6 +117,21 @@ export default {
     assert.match(game.ui.text(), /Areas/, JSON.stringify(game.ui.windows()) + " // " + game.logs.map((l) => l.text).slice(-4).join(" | "));
   } },
 
+  // the window takes the controller: while it's open the game reads it at rest, after it closes the game has it again
+  "while the window is open the game reads no controller": { fake: true, run: async (game, assert) => {
+    game.enterMap("test-nowhere");
+    game.input.setPad({ buttons: { a: true }, left: { x: 1, y: 0 } });
+    await game.frames(3);
+    assert.equal(game.input.gameReads.buttons.a, true, "closed: the game has A");
+    game.input.tapKey("N");
+    await game.frames(5);
+    assert.equal(game.input.gameReads.buttons.a, false, "open: the game reads no A");
+    assert.equal(game.input.gameReads.left.x, 0, "open: the stick at rest");
+    game.input.tapKey("N");
+    await game.frames(5);
+    assert.equal(game.input.gameReads.buttons.a, true, "closed again: the game has A back");
+  } },
+
   // made-up maps, actors and texts: tests hold no game data
   "rules: pins found, named and keyed from the game's own data": { fake: true, run: async (_game, assert) => {
     const maps: Record<string, unknown[]> = {
@@ -275,6 +290,9 @@ export default {
     assert.deepEqual(project(c, 0, 0, 2), { u: 0.5, v: 0.5 }, "the camera's centre is the picture's");
     assert.deepEqual(project(c, 300, 150, 2), { u: 1, v: 1 }, "half the width right, half the height down: the corner");
     assert.equal(captureFor(info!, [[10, 0, -20], [-50, 0, 40]]), c, "the capture whose picture holds the pins");
+    // a field-sized capture holds a village's pins too: the village's own (the smaller) is its picture
+    const big = { ...info!, captures: [{ x: 0, z: 0, height: 5000 }, { x: 5, z: 5, height: 200 }] };
+    assert.equal(captureFor(big, [[10, 0, -20], [-50, 0, 40]])!.height, 200, "the smallest that holds them");
     assert.equal(captureFor(info!, []), null);
     assert.equal(await loadMapInfo(async () => null), null, "no files: no map");
   } },

@@ -27,7 +27,10 @@ const MARK: Record<PinState, string> = { done: "✓", open: "", unknown: "?" };
 export interface Placed { id: string; label: string; state: PinState; x: number; y: number }
 
 /** The pins of `map` placed on its picture: null when the game has no picture of it or no capture fits its pins. */
-export function placePins(info: MapInfo, r: AreaResult, map: string): { picture: string; pins: Placed[] } | null {
+const logged = new Set<string>();
+
+export function placePins(info: MapInfo, r: AreaResult, map: string, debug?: (line: string) => void):
+  { picture: string; pins: Placed[] } | null {
   const picture = pictureOf(info, map);
   const on = r.pins.filter((p) => p.pin.map === map && p.pin.at);
   const capture = captureFor(info, on.map((p) => p.pin.at!));
@@ -36,6 +39,15 @@ export function placePins(info: MapInfo, r: AreaResult, map: string): { picture:
     const { u, v } = project(capture, pin.at![0], pin.at![2]);
     return { id: pin.id, label: pin.label, state, x: u * W, y: v * H };
   });
+  if (debug && !logged.has(map)) {   // (once a map a run: what the projection made of it, for a check by eye)
+    logged.add(map);
+    debug(`map ${map}: picture ${picture}, capture #${info.captures.indexOf(capture)} at (${capture.x}, ${capture.z}) `
+      + `height ${capture.height}; ${pins.length} pins`);
+    for (const p of on.slice(0, 12)) {
+      const { u, v } = project(capture, p.pin.at![0], p.pin.at![2]);
+      debug(`  ${p.pin.label}: world (${p.pin.at![0].toFixed(1)}, ${p.pin.at![2].toFixed(1)}) -> u ${u.toFixed(3)} v ${v.toFixed(3)}`);
+    }
+  }
   return { picture, pins };
 }
 

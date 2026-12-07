@@ -68,14 +68,15 @@ function eraMap(area: AreaSpec, age: string | null): string | undefined {
   return maps.find((m) => m.endsWith(want)) ?? maps[0];
 }
 
-function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; onBack: () => void }) {
+function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; onBack: () => void;
+  debug?: (line: string) => void }) {
   const r = useGame(() => evaluateArea(props.area, gameReader), same);
   const [show] = useSetting("mapArt");
   const info = useMapInfo();
   const age = useGame(() => state().age);
   const [selected, setSelected] = useState<string | null>(null);
   const map = eraMap(props.area, age);
-  const placed = show && info && map ? placePins(info, r, map) : null;
+  const placed = show && info && map ? placePins(info, r, map, props.debug) : null;
   const pinList = <PinList r={r} onSelect={setSelected} />;
   return (
     <Column style={s.body}>
@@ -193,6 +194,7 @@ export function MapScreen(props: { areas: readonly ShippedSpec[]; start: number;
   if (props.areas.length === 0) return <Text>Reading the areas…</Text>;
   return current !== null && at !== null ? (
     <AreaView key={props.areas[at].id} area={current.area} loading={current.loading} failed={current.failed}
+      debug={props.debug}
       onBack={() => { setLast(at); setOpen(null); }} />
   ) : (
     <AreaList areas={props.areas} focus={last} debug={props.debug} onPick={(i) => { setLast(i); setOpen(i); }} />

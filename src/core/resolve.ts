@@ -210,6 +210,11 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
       });
     }
   }
-  const place = spec.maps.length ? await read.mapName(spec.maps[0]).catch(() => null) : null;
+  // the place's name as the game shows it: a zone's own (its Location's label in the game's place names, as
+  // read.mapName finds a map's), else the map's
+  const zoneName = spec.zone && "in" in spec.zone
+    ? await read.text("LocationMsg/Location.msbt", spec.zone.in).catch(() => null)
+    : null;
+  const place = zoneName ?? (spec.maps.length ? await read.mapName(spec.maps[0]).catch(() => null) : null);
   return { id: spec.id, order: spec.order, maps: spec.maps, name: place ?? spec.name, source: spec.source, draft: spec.draft, pins };
 }

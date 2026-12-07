@@ -120,13 +120,19 @@ export default {
     ];
     const reader: ContentReader = {
       placements: async (m, a) => (m === "Field_Child" ? field.filter((p) => !a || p.actor === a) : null),
-      actorName: async () => null, text: async () => null, mapName: async () => null, row: async () => null,
+      actorName: async () => null, row: async () => null,
+      text: async (f, l) => (f === "LocationMsg/Location.msbt" && l === "Farm" ? "The Farm" : null),
+      mapName: async (m) => (m === "Field_Child" ? "The Field" : null),
     };
     const base = { name: "x", maps: ["Field_Child"], source: "test",
       groups: [{ type: "skulltula", select: { actor: "Enemy_Gold" }, done: { placement: true as const } }] };
     const ids = async (zone: RuleSpec["zone"]) =>
       (await resolveArea({ ...base, id: "t", zone }, reader)).pins.map((p) => p.id.slice(-2));
     assert.deepEqual(await ids({ in: "Farm" }), ["a1"]);
+    const named = async (zone: RuleSpec["zone"]) => (await resolveArea({ ...base, id: "t", zone }, reader)).name;
+    assert.equal(await named({ in: "Farm" }), "The Farm", "a zone area is titled by its zone's own name");
+    assert.equal(await named({ in: "Lake" }), "The Field", "no name for the zone: the map's");
+    assert.equal(await named({ notIn: ["Farm"] }), "The Field");
     assert.deepEqual(await ids({ in: "Lake" }), ["a2"]);
     assert.deepEqual(await ids({ notIn: ["Farm", "Lake"] }), ["a3", "a4"]);
     let failed = "";

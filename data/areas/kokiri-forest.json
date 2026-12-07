@@ -1,0 +1,22 @@
+{
+  "id": "KokiriForest",
+  "name": "Kokiri Forest",
+  "maps": ["KokiriForest_Child", "KokiriForest_Adult"],
+  "source": "Rules: pins are found in the player's own game when the Map opens (read.placements). Chests and Gold Skulltulas only for now; people, story and Gossip pins wait for the app recordings. Chests show ? until their open-flag can be read (save-side hash, no name; needs a by-hash read in Longshot).",
+  "draft": true,
+  "groups": [
+    {
+      "type": "chest",
+      "select": { "actorPrefix": "Obj_TBox_", "param": "Drop__DropActor" },
+      "label": { "dropOf": "Drop__DropActor" },
+      "done": { "unreadable": "a chest's open state has no readable flag yet" }
+    },
+    {
+      "type": "skulltula",
+      "select": { "actor": "Enemy_Skulltula_Gold" },
+      "label": { "actor": true },
+      "notes": { "params": { "Enemy_Skulltula_Gold_Nocturnal": "night", "Enemy_Skulltula_Gold_IsMagicBeanSoil": "bean soil" }, "era": true },
+      "done": { "placement": true }
+    }
+  ]
+}

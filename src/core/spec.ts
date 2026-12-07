@@ -1,0 +1,66 @@
+// The area spec: what the Map screen shows for one area and what completes each pin. Data, not code: the specs in
+// data/areas/ are written from the phone app's own Required lists (app-observations), never guessed from flag families.
+
+/** One condition a pin needs. A pin is done when every one of its requirements is met. */
+export type Requirement =
+  | { flag: string }                                   // a stored switch is 1 (or a counter is above 0)
+  | { counterAtLeast: { flag: string; value: number } } // a stored counter has reached value
+  | { exp: string }                                    // one of the game's BoolExp rules is true
+  | { enumAtLeast: { flag: string; value: string } }    // an Enum flag (a quest's step) is at value or past it
+  | { placement: string };                             // a map placement is done (chest, heart piece), by its id
+
+export interface Pin {
+  id: string;
+  /** The app's pin type (chest, skulltula, heartPiece, gossipStone, …): the Map screen groups and draws by it. */
+  type: string;
+  label: string;
+  requires: Requirement[];
+  /** Why the pin can't be read, when its rule knows (shown instead of a generic note). */
+  why?: string;
+}
+
+/** A spec as the mod ships it: rules for finding an area's pins in the player's own game (a RuleSpec), or pins already
+ *  resolved (an AreaSpec, what the Map screen draws). The shipped specs hold no game data: no texts, no id tables. */
+export type ShippedSpec = RuleSpec | AreaSpec;
+
+/** How one group of pins is found and named at run time, from the player's own game (longshot/content's read). */
+export interface PinGroup {
+  /** The app's pin type, as Pin.type. */
+  type: string;
+  /** Which placements of the area's maps are these pins: by actor (its Gyaml), by the start of the actor's name (a
+   *  family: Obj_TBox_A_01, Obj_TBox_A_02...), by a parameter key; every one given must match. */
+  select: { actor?: string; actorPrefix?: string; param?: string };
+  /** What a pin is called, in the player's language: the actor its parameter names (a chest's drop), the actor
+   *  itself, or a message of the game's labelled by the placement's Name (a Gossip Stone's rumor). Left to the type and
+   *  a number when the game names nothing. */
+  label?: { dropOf: string } | { actor: true } | { message: string };
+  /** Words added to the label in brackets, the mod's own: for each true parameter of the placement (Nocturnal:
+   *  "night"), and the era when the area has both (its map's _Child or _Adult). */
+  notes?: { params?: Record<string, string>; era?: boolean };
+  /** What completes one: its placement flag, or nothing readable yet (the pin shows as "?", saying why). */
+  done: { placement: true } | { unreadable: string };
+}
+
+export interface RuleSpec {
+  id: string;
+  /** A fallback name; the game's own place name (read.mapName) is shown when it has one. */
+  name: string;
+  /** The game's maps the area is made of, as state().map names them (KokiriForest_Child, KokiriForest_Adult). */
+  maps: string[];
+  source: string;
+  draft?: boolean;
+  groups: PinGroup[];
+}
+
+export function isRuleSpec(s: ShippedSpec): s is RuleSpec {
+  return "groups" in s;
+}
+
+export interface AreaSpec {
+  id: string;
+  name: string;
+  /** Where the pin list comes from (an app-observations reference); a draft spec says so on screen. */
+  source: string;
+  draft?: boolean;
+  pins: Pin[];
+}

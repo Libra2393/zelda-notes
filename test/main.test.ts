@@ -1,0 +1,92 @@
+// Zelda Notes's tests: `Longshot mod test` runs them headless over a fake game. The pure core is tested with a reader
+// of its own; the window over the fake game's flags.
+
+import type { Tests } from "longshot/testing";
+import { evaluateArea, type FlagReader } from "../src/core/evaluate.ts";
+import type { AreaSpec, RuleSpec } from "../src/core/spec.ts";
+import { resolveArea, type ContentReader } from "../src/core/resolve.ts";
+
+const spec: AreaSpec = {
+  id: "Test", name: "Test Area", source: "test", pins: [
+    { id: "a", type: "chest", label: "A", requires: [{ flag: "A" }] },
+    { id: "b", type: "chest", label: "B", requires: [{ counterAtLeast: { flag: "N", value: 3 } }] },
+    { id: "c", type: "story", label: "C", requires: [{ enumAtLeast: { flag: "Step", value: "Two" } }] },
+    { id: "d", type: "story", label: "D", requires: [{ flag: "NotInThisBuild" }] },
+  ],
+};
+
+function reader(flags: Record<string, number>, step: string): FlagReader {
+  return {
+    flag: (n) => (n in flags ? flags[n] : null),
+    exp: () => null,
+    enumValue: (n) => (n === "Step" ? step : null),
+    enumValues: (n) => (n === "Step" ? ["One", "Two", "Three"] : []),
+    placement: () => null,
+  };
+}
+
+export default {
+  "the core: done, open and unknown, never a guess": { fake: true, run: async (_game, assert) => {
+    const r = evaluateArea(spec, reader({ A: 1, N: 2 }, "Three"));
+    assert.deepEqual(r.pins.map((p) => p.state), ["done", "open", "done", "unknown"]);
+    assert.deepEqual([r.done, r.unknown, r.total, r.percent], [2, 1, 4, 50]);
+    assert.deepEqual(r.byType, [{ type: "chest", done: 1, total: 2 }, { type: "story", done: 1, total: 2 }]);
+  } },
+
+  "the core: a counter reaching its value completes the pin": { fake: true, run: async (_game, assert) => {
+    const r = evaluateArea(spec, reader({ A: 0, N: 3 }, "One"));
+    assert.deepEqual(r.pins.map((p) => p.state), ["open", "done", "open", "unknown"]);
+  } },
+
+  "the Map window shows Kokiri Forest from the game's flags": { fake: true, run: async (game, assert) => {
+    game.enterMap("test-field");
+    game.setFlag("IsVisitLocation.KokiriForest", 1).setFlag("HaveTalked.Npc_Kokiri_Mido_Child", 1);
+    await game.frames(2);
+    game.input.tapKey("N"); // the default "Open Zelda Notes" key
+    await game.frames(3);
+    const text = game.ui.text();
+    assert.match(text, /Kokiri Forest/);
+    assert.match(text, /\d+%/);
+  } },
+
+  // made-up maps, actors and texts: tests hold no game data
+  "rules: pins found, named and keyed from the game's own data": { fake: true, run: async (_game, assert) => {
+    const maps: Record<string, unknown[]> = {
+      TestWood_Child: [
+        { id: "00000000000000a1", actor: "Obj_Box", params: { Drop: "Item_Sword" } },
+        { id: "00000000000000a2", actor: "Obj_Box_Big", params: { Drop: "Item_Rupee" } },
+        { id: "00000000000000a3", actor: "Obj_Box", params: { Drop: "Box_Gem" } },
+        { id: "00000000000000b1", actor: "Enemy_Gold", params: { Enemy_Gold_Night: true, Enemy_Gold_Soil: false } },
+        { id: "00000000000000e1", actor: "Obj_Boxy_Lid", params: {} },
+        { id: "00000000000000c1", actor: "Obj_Stone", name: "Rumor_01" },
+        { id: "00000000000000d1", actor: "Obj_Tree" },
+      ],
+      TestWood_Adult: [{ id: "00000000000000b2", actor: "Enemy_Gold" }, { id: "00000000000000a1", actor: "Obj_Box" }],
+    };
+    const names: Record<string, string> = { Item_Sword: "Sword", Item_Rupee: "Rupee", Item_Gem: "Gem" };
+    const fake: ContentReader = {
+      placements: async (m) => maps[m] ?? null,
+      actorName: async (a) => names[a] ?? null,
+      text: async (f, l) => (f === "Msg/Stone.msbt" && l === "Rumor_01" ? "A rumor." : null),
+      mapName: async (m) => (m === "TestWood_Child" ? "The Test Wood" : null),
+      row: async (t, k) => (t === "ActorInfo" && k === "Box_Gem" ? { ActorName: "Item_Gem" } : null),
+    };
+    const rules: RuleSpec = {
+      id: "TestWood", name: "Test Wood", maps: ["TestWood_Child", "TestWood_Adult", "NoSuchMap"], source: "test",
+      groups: [
+        { type: "chest", select: { actorPrefix: "Obj_Box", param: "Drop" }, label: { dropOf: "Drop" }, done: { unreadable: "test" } },
+        { type: "skulltula", select: { actor: "Enemy_Gold" }, notes: { params: { Night: "night", Soil: "soil" }, era: true }, done: { placement: true } },
+        { type: "gossipStone", select: { actor: "Obj_Stone" }, label: { message: "Msg/Stone.msbt" }, done: { placement: true } },
+      ],
+    };
+    const area = await resolveArea(rules, fake);
+    assert.equal(area.name, "The Test Wood");
+    assert.deepEqual(area.pins.map((p) => [p.type, p.id, p.label]), [
+      ["chest", "00000000000000a1", "Sword"], ["chest", "00000000000000a2", "Rupee"], ["chest", "00000000000000a3", "Gem"],
+      ["skulltula", "00000000000000b1", "skulltula 1 (night, child)"], ["skulltula", "00000000000000b2", "skulltula 2 (adult)"],
+      ["gossipStone", "00000000000000c1", "A rumor."],
+    ]);
+    assert.deepEqual(area.pins[0].requires, [], "an unreadable pin has no requirement: it shows as ?");
+    assert.deepEqual(area.pins[3].requires, [{ placement: "00000000000000b1" }]);
+  } },
+} satisfies Tests;

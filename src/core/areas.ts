@@ -8,16 +8,18 @@ import { resolveArea, gameContent } from "./resolve.ts";
 
 /** Every area spec the mod ships, in the Map's order. A file that is not a spec is logged and left out. */
 export async function loadAreas(): Promise<ShippedSpec[]> {
-  const out: ShippedSpec[] = [];
-  for (const path of list("data/areas").filter((p) => p.endsWith(".json"))) {
+  const paths = list("data/areas").filter((p) => p.endsWith(".json"));
+  const read = await Promise.all(paths.map(async (path) => {
     try {
       const spec = (await json(path)) as ShippedSpec;
-      if (spec && typeof spec.id === "string") out.push(spec);
-      else log.warn(`${path}: no area spec (no id)`);
+      if (spec && typeof spec.id === "string") return spec;
+      log.warn(`${path}: no area spec (no id)`);
     } catch (e) {
       log.warn(`${path}: ${String(e)}`);
     }
-  }
+    return null;
+  }));
+  const out = read.filter((s): s is ShippedSpec => s !== null);
   return out.sort((a, b) => (a.order ?? 1e9) - (b.order ?? 1e9) || a.name.localeCompare(b.name));
 }
 

@@ -11,11 +11,12 @@ read live from your own save. Work in progress: the Map screen is first.
 
 ## Status
 
-| Area | Pins | Notes |
-|---|---|---|
-| Kokiri Forest | 7 chests, 3 Gold Skulltulas | Chests show `?`: their open state has no readable flag yet |
-
-People, story and Gossip Stone pins wait on the app's own lists. Draft areas say so on screen.
+20 of the app's 22 Map areas, all drafts: chests, Gold Skulltulas and placed heart pieces, found by rules in the
+player's own game (Gold Skulltula rules find all 100 across the game). Chests show `?`: their open state has no
+readable flag yet. Lon Lon Ranch and Lake Hylia wait in `data/areas-pending/` (their ground is Hyrule Field's maps, so
+they need a way to split the field first); Hyrule Field's tab holds their pins meanwhile. Heart pieces earned from
+events and minigames aren't placements, so they aren't counted yet. People, story and Gossip Stone pins wait on the
+app's own lists.
 
 ## Layout
 

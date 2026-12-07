@@ -43,8 +43,8 @@ export default {
   // themselves are the pure test's below.)
   "the Map opens on the area Link is in and its read finishes": { fake: true, run: async (game, assert) => {
     game.enterMap("KokiriForest_Child");
-    await game.frames(5);
-    game.input.tapKey("N"); // the default "Open Zelda Notes" key
+    await game.frames(2); // the mod's first frames: its key is bound
+    game.input.tapKey("N"); // the default "Open Zelda Notes" key, likely before the areas are read: the window catches up
     await game.waitFor(() => /\d+%/.test(game.ui.text()), 300);
     assert.match(game.ui.text(), /Kokiri Forest/);
     assert.equal(game.logs.filter((l) => l.text.startsWith("could not read")).length, 0);

@@ -34,7 +34,11 @@ function toggle(): void {
 }
 
 loadAreas().then(
-  (a) => { areas = a; log.info(`${a.length} area(s): ${a.map((x) => x.id).join(", ")}`); },
+  (a) => {
+    areas = a;
+    log.info(`${a.length} area(s): ${a.map((x) => x.id).join(", ")}`);
+    if (win.isOpen) win.update(view());   // opened before the areas were read: show them now
+  },
   (e) => log.warn(`no areas: ${String(e)}`),
 );
 

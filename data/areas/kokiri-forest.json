@@ -1,6 +1,7 @@
 {
   "id": "KokiriForest",
   "name": "Kokiri Forest",
+  "order": 1,
   "maps": ["KokiriForest_Child", "KokiriForest_Adult"],
   "source": "Rules: pins are found in the player's own game when the Map opens (read.placements). Chests and Gold Skulltulas only for now; people, story and Gossip pins wait for the app recordings. Chests show ? until their open-flag can be read (save-side hash, no name; needs a by-hash read in Longshot).",
   "draft": true,

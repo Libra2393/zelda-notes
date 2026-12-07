@@ -49,6 +49,10 @@ export interface RuleSpec {
   name: string;
   /** The game's maps the area is made of, as state().map names them (KokiriForest_Child, KokiriForest_Adult). */
   maps: string[];
+  /** Only the pins in one of the game's zones of these maps, or only those in none of the zones named: for areas that
+   *  share a map (Hyrule Field, Lake Hylia and Lon Lon Ranch are one field). The zones are the game's own
+   *  LocationArea placements (their Location names them), read with the pins. */
+  zone?: { in: string } | { notIn: string[] };
   source: string;
   draft?: boolean;
   groups: PinGroup[];

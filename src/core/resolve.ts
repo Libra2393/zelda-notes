@@ -26,6 +26,9 @@ export const gameContent: ContentReader = {
 interface Placement {
   id: string;
   map: string;
+  position?: [number, number, number];
+  scale?: [number, number, number];
+  rotation?: [number, number, number];
   actor: string;
   name?: string;
   params?: Record<string, unknown>;
@@ -74,6 +77,60 @@ function withNotes(label: string, p: Placement, g: PinGroup): string {
   return words.length ? `${label} (${words.join(", ")})` : label;
 }
 
+/** One of the game's zones (a LocationArea placement): its name, where it is and its volume. */
+interface Zone {
+  name: string;
+  shape: number;
+  at: [number, number, number];
+  size: [number, number, number];
+  turn: number;
+}
+
+/** The zones of the maps: LocationArea placements with a Location name and a volume. A Longshot whose read.placements
+ *  gives no scale has none, and an area that needs one fails saying so. */
+function zonesOf(placed: Placement[]): Zone[] {
+  const out: Zone[] = [];
+  for (const p of placed) {
+    if (p.actor !== "LocationArea") continue;
+    const name = p.params?.Location;
+    if (typeof name !== "string" || !p.position || !p.scale) continue;
+    const shape = typeof p.params?.RigidBodyShapeType === "number" ? p.params.RigidBodyShapeType : 1;
+    out.push({ name, shape, at: p.position, size: p.scale, turn: p.rotation?.[1] ?? 0 });
+  }
+  return out;
+}
+
+/** Whether a point is in a zone: shape 1 (the actor's default) a box whose scale is its half-size, turned about Y
+ *  (radians); shape 3 a cylinder about Y of radius scale.x, its height not tested (the lake's: as a sphere or a short
+ *  cylinder it misses the pins about the lake, as a column it holds them). Another shape: null, not known. */
+function inZone(z: Zone, pos: [number, number, number]): boolean | null {
+  const dx = pos[0] - z.at[0], dy = pos[1] - z.at[1], dz = pos[2] - z.at[2];
+  if (z.shape === 3) return dx * dx + dz * dz <= z.size[0] * z.size[0];
+  if (z.shape !== 1) return null;
+  const c = Math.cos(-z.turn), s = Math.sin(-z.turn);
+  const lx = c * dx + s * dz, lz = -s * dx + c * dz;
+  return Math.abs(lx) <= z.size[0] && Math.abs(dy) <= z.size[1] && Math.abs(lz) <= z.size[2];
+}
+
+/** The placements of the spec's zone (all of them when it has none). A zone it names that the game does not have, or
+ *  of a shape not known, fails the area: an honest error, never pins from the wrong zone. */
+function inSpecZone(spec: RuleSpec, placed: Placement[]): Placement[] {
+  if (!spec.zone) return placed;
+  const zones = zonesOf(placed);
+  const want = "in" in spec.zone ? [spec.zone.in] : spec.zone.notIn;
+  const named = want.map((n) => {
+    const z = zones.find((x) => x.name === n);
+    if (!z) throw new Error(`no zone ${n} in ${spec.maps.join(", ")} (it needs a Longshot whose read.placements gives scale)`);
+    if (inZone(z, z.at) === null) throw new Error(`zone ${n} has a shape not known (${z.shape})`);
+    return z;
+  });
+  return placed.filter((p) => {
+    if (!p.position) return false;
+    const hits = named.map((z) => inZone(z, p.position!) === true);
+    return "in" in spec.zone! ? hits[0] : !hits.some(Boolean);
+  });
+}
+
 /** The area's pins from the player's game. A map the game does not have is left out; a group that finds nothing
  *  gives no pins (the source note says what was expected). */
 export async function resolveArea(spec: RuleSpec, read: ContentReader = gameContent,
@@ -84,12 +141,13 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
     if (got) for (const p of got) placed.push({ ...p, map });
     if (debug) debug(`${spec.id} ${map}: ${got ? got.length : "no such map"} placements${got?.length ? `, e.g. ${JSON.stringify(got[0])}` : ""}`);
   }
+  const inArea = inSpecZone(spec, placed);
   const pins: Pin[] = [];
   const seen = new Set<string>();
   const looked = new Set<string>();
   for (const g of spec.groups) {
     let n = 0;
-    for (const p of placed) {
+    for (const p of inArea) {
       if (g.select.actor && p.actor !== g.select.actor) continue;
       if (g.select.actorPrefix && !p.actor.startsWith(g.select.actorPrefix)) continue;
       if (g.select.param && !(p.params && g.select.param in p.params)) continue;

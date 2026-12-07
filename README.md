@@ -11,12 +11,13 @@ read live from your own save. Work in progress: the Map screen is first.
 
 ## Status
 
-20 of the app's 22 Map areas, all drafts: chests, Gold Skulltulas and placed heart pieces, found by rules in the
-player's own game (Gold Skulltula rules find all 100 across the game). Chests show `?`: their open state has no
-readable flag yet. Lon Lon Ranch and Lake Hylia wait in `data/areas-pending/` (their ground is Hyrule Field's maps, so
-they need a way to split the field first); Hyrule Field's tab holds their pins meanwhile. Heart pieces earned from
-events and minigames aren't placements, so they aren't counted yet. People, story and Gossip Stone pins wait on the
-app's own lists.
+All 22 of the app's Map areas, as drafts: chests, Gold Skulltulas and placed heart pieces, found by rules in the
+player's own game (the Gold Skulltula rule finds all 100 across the game). Chests show `?`: their open state has no
+readable flag yet. Hyrule Field, Lake Hylia and Lon Lon Ranch share one map and are split by the game's own zones
+(LocationArea placements), which needs a Longshot whose `read.placements` gives each placement's scale (Longshot
+branch `feat/placements-scale`); without it those three areas say they can't be read. Heart pieces earned from events
+and minigames aren't placements, so they aren't counted yet. People, story and Gossip Stone pins wait on the app's
+own lists.
 
 ## Layout
 

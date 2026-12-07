@@ -106,4 +106,31 @@ export default {
     assert.deepEqual(area.pins[0].requires, [], "an unreadable pin has no requirement: it shows as ?");
     assert.deepEqual(area.pins[3].requires, [{ placement: "00000000000000b1" }]);
   } },
+
+  // made-up zones: a box (shape 1, scale its half-size) and a column (shape 3); a field area holds what is in neither
+  "rules: zones split one map between areas": { fake: true, run: async (_game, assert) => {
+    const field = [
+      { id: "0000000000000001", actor: "LocationArea", position: [0, 0, 0], scale: [500, 100, 500], params: { Location: "Field" } },
+      { id: "0000000000000002", actor: "LocationArea", position: [100, 0, 0], scale: [10, 10, 10], params: { Location: "Farm" } },
+      { id: "0000000000000003", actor: "LocationArea", position: [-200, -50, 0], scale: [50, 50, 50], params: { Location: "Lake", RigidBodyShapeType: 3 } },
+      { id: "00000000000000a1", actor: "Enemy_Gold", position: [105, 5, -8] },     // in the farm's box
+      { id: "00000000000000a2", actor: "Enemy_Gold", position: [-210, 120, 20] },  // over the lake: the column holds it
+      { id: "00000000000000a3", actor: "Enemy_Gold", position: [0, 0, 300] },      // the field
+      { id: "00000000000000a4", actor: "Enemy_Gold", position: [115, 0, 0] },      // just past the farm's box
+    ];
+    const reader: ContentReader = {
+      placements: async (m) => (m === "Field_Child" ? field : null),
+      actorName: async () => null, text: async () => null, mapName: async () => null, row: async () => null,
+    };
+    const base = { name: "x", maps: ["Field_Child"], source: "test",
+      groups: [{ type: "skulltula", select: { actor: "Enemy_Gold" }, done: { placement: true as const } }] };
+    const ids = async (zone: RuleSpec["zone"]) =>
+      (await resolveArea({ ...base, id: "t", zone }, reader)).pins.map((p) => p.id.slice(-2));
+    assert.deepEqual(await ids({ in: "Farm" }), ["a1"]);
+    assert.deepEqual(await ids({ in: "Lake" }), ["a2"]);
+    assert.deepEqual(await ids({ notIn: ["Farm", "Lake"] }), ["a3", "a4"]);
+    let failed = "";
+    try { await ids({ in: "Nowhere" }); } catch (e) { failed = String(e); }
+    assert.match(failed, /no zone Nowhere/);
+  } },
 } satisfies Tests;

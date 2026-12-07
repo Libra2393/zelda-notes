@@ -1,19 +1,21 @@
 {
-  "id": "LakeHylia",
-  "name": "Lake Hylia",
-  "order": 8,
+  "id": "LonLonRanch",
+  "name": "Lon Lon Ranch",
+  "order": 7,
   "maps": [
     "HyruleField_Child",
     "HyruleField_Adult"
   ],
-  "source": "Rules: pins are found in the player's own game when the Map opens (read.placements). Counts verified against Muse's Banc parse 2026-12-07 (~/handoffs/zelda-notes/area-specs-notes.md). Chests show ? until their open-flag can be read (save-side hash, no name; needs a by-hash read in Longshot). Heart pieces cover Obj_Heart_Piece placements only; pieces earned from events/minigames are not placements and are not covered yet. AMBIGUITY: this app area has no Banc maps of its own; it shares Hyrule Field's maps, so its pins cannot yet be separated from Hyrule Field's by map alone (see area-specs-notes.md).",
+  "zone": {
+    "in": "LonLonRanch"
+  },
+  "source": "Rules: pins are found in the player's own game when the Map opens (read.placements). Counts verified against Muse's Banc parse 2026-12-07 (~/handoffs/zelda-notes/area-specs-notes.md). Chests show ? until their open-flag can be read (save-side hash, no name; needs a by-hash read in Longshot). Heart pieces cover Obj_Heart_Piece placements only; pieces earned from events/minigames are not placements and are not covered yet. Its pins are the field's inside the game's LonLonRanch zone (a LocationArea placement of Hyrule Field's maps).",
   "draft": true,
   "groups": [
     {
       "type": "chest",
       "select": {
-        "actorPrefix": "Obj_TBox_",
-        "param": "Drop__DropActor"
+        "actorPrefix": "Obj_TBox_"
       },
       "label": {
         "dropOf": "Drop__DropActor"

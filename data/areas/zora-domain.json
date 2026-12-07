@@ -13,8 +13,7 @@
     {
       "type": "chest",
       "select": {
-        "actorPrefix": "Obj_TBox_",
-        "param": "Drop__DropActor"
+        "actorPrefix": "Obj_TBox_"
       },
       "label": {
         "dropOf": "Drop__DropActor"

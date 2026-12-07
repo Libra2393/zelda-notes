@@ -1,9 +1,6 @@
 {
   "id": "KokiriForest",
   "name": "Kokiri Forest",
-  "art": {
-    "child": "UI/CustomTex/Map/Field/KokiriForest_Child_00"
-  },
   "order": 1,
   "maps": [
     "KokiriForest_Child",

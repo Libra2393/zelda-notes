@@ -72,7 +72,7 @@ export function shown(spec: ShippedSpec, debug?: (line: string) => void): Shown 
     ));
   }
   return {
-    area: { id: spec.id, art: spec.art, order: spec.order, maps: spec.maps, name: spec.name, source: spec.source, draft: spec.draft, pins: [] },
+    area: { id: spec.id, order: spec.order, maps: spec.maps, name: spec.name, source: spec.source, draft: spec.draft, pins: [] },
     loading: asked.has(spec.id) && !failed.has(spec.id),
     failed: failed.get(spec.id),
   };

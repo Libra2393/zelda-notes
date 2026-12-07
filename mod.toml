@@ -22,5 +22,5 @@ pad = "minus+rs"
 [[settings]]
 id = "mapArt"
 type = "toggle"
-label = "Show the game's map pictures (needs a Longshot with <Image game>)"
-default = false
+label = "Show the game's map in each area (needs a Longshot with content.read.param and <Image game>)"
+default = true

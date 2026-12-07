@@ -2,7 +2,9 @@
 // with its state. Skeleton look: the phone app's layout and art come in the polish pass (Mark's rule 1), on top of
 // this data path.
 
-import { Image, Text, styles, useGame, useSetting, useState, useSyncExternalStore } from "longshot/ui";
+import { Text, styles, useEffect, useGame, useSetting, useState, useSyncExternalStore } from "longshot/ui";
+import { MapCanvas, placePins } from "./MapCanvas.tsx";
+import { hasParam, loadMapInfo, type MapInfo } from "../core/mapinfo.ts";
 import { state } from "longshot/game";
 import { Button, Card, Column, Divider, Grid, PageBody, Progress, Row } from "longshot/ui/kit";
 import { Pressable } from "longshot/ui";
@@ -18,7 +20,8 @@ export const s = styles({
   list: { flexGrow: 1, minSize: { height: 0 } },
   // a row in a list keeps its height: one whose text wraps (a narrow window, a long reason) grows, never overlaps
   item: { flexShrink: 0 },
-  art: { size: { width: "100%", height: 420 }, flexShrink: 0 },
+  split: { gap: "$space.4", flexGrow: 1, minSize: { height: 0 } },
+  side: { flexGrow: 1, minSize: { height: 0, width: 0 } },
   title: { fontSize: "$text.large", fontWeight: "bold" },
   percent: { fontSize: "$text.large", fontWeight: "bold" },
   draft: { color: "$warn" },
@@ -44,19 +47,36 @@ function same(a: AreaResult, b: AreaResult): boolean {
   return a.id === b.id && a.key === b.key && a.name === b.name;
 }
 
-/** The area's own map picture for the era Link is in (else the other era's), from the player's game. */
-function AreaArtView(props: { area: AreaSpec }) {
-  // (opt-in: a Longshot without <Image game> refuses the prop, which would stop the window drawing)
-  const [on] = useSetting("mapArt");
-  const age = useGame(() => state().age);
-  if (!on) return null;
-  const art = props.area.art;
-  const path = art ? (age === "adult" ? art.adult ?? art.child : art.child ?? art.adult) : undefined;
-  return path ? <Image game={path} fit="contain" style={s.art} /> : null;
+// the game's map data, read once (null: this Longshot can't, or the files aren't as expected)
+let mapInfo: Promise<MapInfo | null> | null = null;
+function useMapInfo(): MapInfo | null {
+  const [info, setInfo] = useState<MapInfo | null>(null);
+  useEffect(() => {
+    if (!hasParam()) return;
+    mapInfo ??= loadMapInfo().catch(() => null);
+    let live = true;
+    mapInfo.then((i) => { if (live) setInfo(i); });
+    return () => { live = false; };
+  }, []);
+  return info;
+}
+
+/** The area's map for the era Link is in (else its other era's), with its pins on it; null when there is none. */
+function eraMap(area: AreaSpec, age: string | null): string | undefined {
+  const maps = area.maps ?? [];
+  const want = age === "adult" ? "_Adult" : "_Child";
+  return maps.find((m) => m.endsWith(want)) ?? maps[0];
 }
 
 function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; onBack: () => void }) {
   const r = useGame(() => evaluateArea(props.area, gameReader), same);
+  const [show] = useSetting("mapArt");
+  const info = useMapInfo();
+  const age = useGame(() => state().age);
+  const [selected, setSelected] = useState<string | null>(null);
+  const map = eraMap(props.area, age);
+  const placed = show && info && map ? placePins(info, r, map) : null;
+  const pinList = <PinList r={r} onSelect={setSelected} />;
   return (
     <Column style={s.body}>
       <Column style={s.head}>
@@ -66,7 +86,6 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
         <Text style={s.percent}>{props.loading ? "…" : `${r.percent}%`}</Text>
       </Row>
       <Progress value={r.done} max={Math.max(1, r.total)} />
-      <AreaArtView area={props.area} />
       {props.loading ? <Text style={s.dim}>Reading this area from your game…</Text> : null}
       {props.failed ? <Text style={s.draft}>Couldn't read this area from your game (it's tried again next time the Map opens): {props.failed}</Text> : null}
       {r.draft ? <Text style={s.draft}>Draft pin list — not the app's yet</Text> : null}
@@ -81,9 +100,22 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
       </Card>
       <Divider />
       </Column>
+      {placed ? (
+        <Row style={s.split}>
+          <MapCanvas picture={placed.picture} pins={placed.pins} selected={selected} onHover={setSelected} />
+          <Column style={s.side}>{pinList}</Column>
+        </Row>
+      ) : pinList}
+    </Column>
+  );
+}
+
+function PinList(props: { r: AreaResult; onSelect: (id: string) => void }) {
+  const r = props.r;
+  return (
       <PageBody page="pins" style={s.list}>
         {r.pins.map(({ pin, state }) => (
-          <Pressable key={pin.id} focusRow style={s.item}>
+          <Pressable key={pin.id} focusRow style={s.item} onFocus={() => props.onSelect(pin.id)}>
             <Row gap="$space.2">
               <Text>{MARK[state]}</Text>
               <Text style={state === "done" ? s.dim : undefined}>{pin.label}</Text>
@@ -91,7 +123,6 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
           </Pressable>
         ))}
       </PageBody>
-    </Column>
   );
 }
 

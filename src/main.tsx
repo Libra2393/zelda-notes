@@ -12,6 +12,7 @@ import log from "longshot/log";
 import type { ShippedSpec } from "./core/spec.ts";
 import { areaOfMap, loadAreas, retryFailed } from "./core/areas.ts";
 import { NotesWindow } from "./ui/NotesWindow.tsx";
+import { forgetPlacements, placementChanged } from "./core/gameReader.ts";
 import { clearRightStick, noteRightStick } from "./ui/stick.ts";
 import { loadPlayData, type PlayDataFiles } from "./core/playdataFiles.ts";
 
@@ -63,6 +64,7 @@ function toggle(): void {
   if (win?.isOpen) { close(); return; }
   opens++;
   retryFailed();
+  forgetPlacements();   // (read again: the save may be another one now)
   win?.unmount();
   win = mount(view(), { focus: true, open: true });
   takeController();
@@ -96,6 +98,7 @@ if (longshot.has("game.pauseMenu.addButton")) {
 // shows up the first time it is taken.
 if (longshot.has("items.checked")) {
   checked.on((e) => {
+    placementChanged(e.id);
     if (e.resets) return;
     log.info(`checked ${e.location}`);
   });

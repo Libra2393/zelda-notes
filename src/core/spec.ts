@@ -44,8 +44,10 @@ export interface PinGroup {
   /** Words added to the label in brackets, the mod's own: for each true parameter of the placement (Nocturnal:
    *  "night"), and the era when the area has both (its map's _Child or _Adult). */
   notes?: { params?: Record<string, string>; era?: boolean };
-  /** What completes one: its placement flag, or nothing readable yet (the pin shows as "?", saying why). */
-  done: { placement: true } | { unreadable: string };
+  /** What completes one: its placement flag; a flag named by the placement's id (`IsTreasureBoxOpen.` + the id in
+   *  decimal, as Longshot's flag names document a chest's; `why` is shown while this Longshot can't read it); or
+   *  nothing readable yet (the pin shows as "?", saying why). */
+  done: { placement: true } | { flagOfId: string; why?: string } | { unreadable: string };
 }
 
 export interface RuleSpec {

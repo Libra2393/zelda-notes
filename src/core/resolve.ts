@@ -150,6 +150,11 @@ function actorsWanted(spec: RuleSpec): string[] | null {
   return [...out];
 }
 
+/** A placement's id (16 hex digits, "0x" or not) in decimal, as the game's flags name a placement. */
+export function idDecimal(id: string): string {
+  return BigInt(id.startsWith("0x") ? id : "0x" + id).toString();
+}
+
 export async function resolveArea(spec: RuleSpec, read: ContentReader = gameContent,
   debug?: (line: string) => void, pause: () => Promise<void> = nextFrame): Promise<AreaSpec> {
   const placed: Placement[] = [];
@@ -211,8 +216,10 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
         id: p.id,
         type: g.type,
         label,
-        requires: "placement" in g.done ? [{ placement: p.id }] : [],
-        ...("unreadable" in g.done ? { why: g.done.unreadable } : {}),
+        requires: "placement" in g.done ? [{ placement: p.id }]
+          : "flagOfId" in g.done ? [{ flag: g.done.flagOfId + idDecimal(p.id) }] : [],
+        ...("unreadable" in g.done ? { why: g.done.unreadable }
+          : "flagOfId" in g.done && g.done.why ? { why: g.done.why } : {}),
         ...(p.position ? { at: p.position } : {}),
         map: p.map,
         maps: [p.map],

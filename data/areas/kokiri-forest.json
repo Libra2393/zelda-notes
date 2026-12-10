@@ -6,7 +6,7 @@
     "KokiriForest_Child",
     "KokiriForest_Adult"
   ],
-  "source": "Rules: pins are found in the player's own game when the Map opens (read.placements). Chests and Gold Skulltulas only for now; people, story and Gossip pins wait for the app recordings. Chests show ? until their open-flag can be read (save-side hash, no name; needs a by-hash read in Longshot).",
+  "source": "Rules: pins are found in the player's own game when the Map opens (read.placements). Chests and Gold Skulltulas only for now; people, story and Gossip pins wait for the app recordings. Chests are read by their flag IsTreasureBoxOpen.<placement id in decimal> (Longshot's flag names, upstream #3601).",
   "draft": true,
   "groups": [
     {
@@ -30,7 +30,8 @@
         "dropOf": "Drop__DropActor"
       },
       "done": {
-        "unreadable": "a chest's open state has no readable flag yet"
+        "flagOfId": "IsTreasureBoxOpen.",
+        "why": "this Longshot can't read a chest's flag by name yet (it needs a build with the game's flag names)"
       }
     },
     {

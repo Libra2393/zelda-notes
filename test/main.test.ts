@@ -4,7 +4,7 @@
 import type { Tests } from "longshot/testing";
 import { evaluateArea, type FlagReader } from "../src/core/evaluate.ts";
 import type { AreaSpec, RuleSpec } from "../src/core/spec.ts";
-import { resolveArea, type ContentReader } from "../src/core/resolve.ts";
+import { idDecimal, resolveArea, type ContentReader } from "../src/core/resolve.ts";
 import { evaluatePlayData, type PlayDataSpec } from "../src/core/playdata.ts";
 import { areaOf, loadMapInfo, pictureOf, project } from "../src/core/mapinfo.ts";
 import { nextPin } from "../src/ui/MapCanvas.tsx";
@@ -171,6 +171,10 @@ export default {
     ]);
     assert.deepEqual(area.pins[0].requires, [], "an unreadable pin has no requirement: it shows as ?");
     assert.deepEqual(area.pins[3].requires, [{ placement: "00000000000000b1" }]);
+    // a chest read by its flag's name: the prefix and the placement's id in decimal (0xa1 = 161)
+    const byName = await resolveArea({ ...rules, groups: [{ ...rules.groups[0], done: { flagOfId: "IsTreasureBoxOpen.", why: "w" } }] }, fake);
+    assert.deepEqual(byName.pins[0].requires, [{ flag: "IsTreasureBoxOpen.161" }]);
+    assert.equal(idDecimal("0xffffffffffffffff"), "18446744073709551615", "the whole 64 bits");
   } },
 
   // made-up zones: a box (shape 1, scale its half-size) and a column (shape 3); a field area holds what is in neither

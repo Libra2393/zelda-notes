@@ -6,7 +6,7 @@
     "ZoraFountain_Child",
     "ZoraFountain_Adult"
   ],
-  "source": "Rules: pins are found in the player's own game when the Map opens (read.placements). Counts verified against Muse's Banc parse 2026-12-07 (~/handoffs/zelda-notes/area-specs-notes.md). Chests show ? until their open-flag can be read (save-side hash, no name; needs a by-hash read in Longshot). Heart pieces cover Obj_Heart_Piece placements only; pieces earned from events/minigames are not placements and are not covered yet.",
+  "source": "Rules: pins are found in the player's own game when the Map opens (read.placements). Counts verified against Muse's Banc parse 2026-12-07 (~/handoffs/zelda-notes/area-specs-notes.md). Chests are read by their flag IsTreasureBoxOpen.<placement id in decimal> (Longshot's flag names, upstream #3601). Heart pieces cover Obj_Heart_Piece placements only; pieces earned from events/minigames are not placements and are not covered yet.",
   "draft": true,
   "groups": [
     {
@@ -30,7 +30,8 @@
         "dropOf": "Drop__DropActor"
       },
       "done": {
-        "unreadable": "a chest's open state has no readable flag yet"
+        "flagOfId": "IsTreasureBoxOpen.",
+        "why": "this Longshot can't read a chest's flag by name yet (it needs a build with the game's flag names)"
       }
     },
     {

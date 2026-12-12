@@ -3,6 +3,7 @@
 
 import { flags } from "longshot/game";
 import type { FlagReader } from "./evaluate.ts";
+import { lineState } from "./progressGame.ts";
 
 function safe<T>(read: () => T, none: T): T {
   try {
@@ -54,4 +55,5 @@ export const gameReader: FlagReader = {
   enumValue: (name) => safe<string | null>(() => flags.enumValue(name), null),
   enumValues: (name) => safe<readonly string[]>(() => flags.enumValues(name), []),
   placement,
+  line: lineState,
 };

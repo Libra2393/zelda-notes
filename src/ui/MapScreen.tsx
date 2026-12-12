@@ -128,7 +128,7 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
       <Card>
         {r.byType.map((t) => (
           <Row key={t.type} justify="between">
-            <Text style={s.type}>{t.type}</Text>
+            <Text style={s.type}>{t.label ?? t.type}</Text>
             <Text>{t.done} / {t.total}</Text>
           </Row>
         ))}
@@ -150,6 +150,8 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
 }
 
 const STATE_TEXT: Record<PinState, string> = { done: "Collected", open: "Not collected yet", unknown: "Can't be read yet" };
+// (the catalogue's word on an open pin: whether everything it takes is in hand)
+const LINE_TEXT: Record<"available" | "locked" | "done", string> = { available: "you can get it now", locked: "not yet", done: "" };
 
 /** The selected pin: what it is and whether it's done (the app's tap on a pin). */
 function PinCard(props: { r: AreaResult; id: string | null }) {
@@ -159,8 +161,11 @@ function PinCard(props: { r: AreaResult; id: string | null }) {
       {it ? (
         <Column gap="$space.1">
           <Text style={s.title}>{it.pin.label}</Text>
-          <Text>{MARK[it.state]} {STATE_TEXT[it.state]}{it.state === "unknown" && it.pin.why ? ` — ${it.pin.why}` : ""}</Text>
-          <Text style={s.dim}>{it.pin.type}</Text>
+          <Text>{MARK[it.state]} {STATE_TEXT[it.state]}{it.state === "open" && it.line ? ` — ${LINE_TEXT[it.line]}` : ""}{it.state === "unknown" && it.pin.why ? ` — ${it.pin.why}` : ""}</Text>
+          {it.pin.reward ? <Text>Gives: {it.pin.reward}</Text> : null}
+          {it.pin.needs ? <Text>Needs: {it.pin.needs}</Text> : null}
+          {it.pin.detail ? <Text style={s.dim}>{it.pin.detail}</Text> : null}
+          <Text style={s.dim}>{it.pin.typeLabel ?? it.pin.type}</Text>
         </Column>
       ) : (
         <Text style={s.dim}>Move to a pin on the map to see what it is.</Text>

@@ -9,7 +9,7 @@
   "zone": {
     "in": "LonLonRanch"
   },
-  "source": "Rules: pins are found in the player's own game when the Map opens (read.placements). Counts verified against Muse's Banc parse 2026-12-07 (~/handoffs/zelda-notes/area-specs-notes.md). Chests are read by their flag IsTreasureBoxOpen.<placement id in decimal> (Longshot's flag names, upstream #3601). Heart pieces cover Obj_Heart_Piece placements only; pieces earned from events/minigames are not placements and are not covered yet. Its pins are the field's inside the game's LonLonRanch zone (a LocationArea placement of Hyrule Field's maps).",
+  "source": "Pins: Longshot's Progress catalogue (longshot/progress), its lines for this area. The groups below only find where each is on the map (read.placements, in the player's own game).",
   "draft": true,
   "groups": [
     {
@@ -59,7 +59,11 @@
     {
       "type": "heartPiece",
       "select": {
-        "actor": "Obj_Heart_Piece"
+        "actors": [
+          "Obj_Heart_Piece",
+          "Obj_Heart_Container",
+          "Obj_GerudoValley_Heart_Piece"
+        ]
       },
       "label": {
         "actor": true
@@ -67,6 +71,26 @@
       "done": {
         "placement": true
       }
+    },
+    {
+      "type": "bean",
+      "select": {
+        "actors": [
+          "Obj_SmallFarm_A_01",
+          "Obj_SmallFarm_A_02"
+        ]
+      },
+      "label": {
+        "actor": true
+      },
+      "done": {
+        "unreadable": "a bean spot is read from Longshot's Progress catalogue"
+      }
     }
-  ]
+  ],
+  "catalogue": {
+    "places": [
+      "LonLonRanch"
+    ]
+  }
 }

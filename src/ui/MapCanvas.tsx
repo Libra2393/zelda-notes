@@ -22,9 +22,10 @@ const W = 960;
 const H = 960 / FIELD_ASPECT;
 
 const FILL: Record<PinState, string> = { done: "$good", open: "#ffffff", unknown: "$muted" };
+const LOCKED = "#b8ad99";
 const MARK: Record<PinState, string> = { done: "✓", open: "", unknown: "?" };
 
-export interface Placed { id: string; label: string; state: PinState; x: number; y: number }
+export interface Placed { id: string; label: string; state: PinState; x: number; y: number; locked?: boolean }
 
 /** The area's pins placed on `map`'s picture: the pins found on that map (an era's: a pin in both eras is on both),
  *  as the app's map shows each era's own. Null when the game has no picture or no camera for it. */
@@ -39,9 +40,9 @@ export function placePins(info: MapInfo, r: AreaResult, map: string, debug?: (li
   // (an era's alternative map, Kakariko's or Zora's Domain's later state, is drawn on that era's picture)
   const onMap = (m: string) => m === map || m === `${map}_Alternative`;
   const on = r.pins.filter((p) => p.pin.at && (p.pin.maps ?? (p.pin.map ? [p.pin.map] : [])).some(onMap));
-  const pins = on.map(({ pin, state }) => {
+  const pins = on.map(({ pin, state, line }) => {
     const { u, v } = project(capture, pin.at![0], pin.at![2]);
-    return { id: pin.id, label: pin.label, state, x: u * W, y: v * H };
+    return { id: pin.id, label: pin.label, state, x: u * W, y: v * H, ...(line === "locked" ? { locked: true } : {}) };
   });
   if (debug && !logged.has(map)) {   // (once a map a run: what the projection made of it, for a check by eye)
     logged.add(map);
@@ -123,7 +124,8 @@ export function MapCanvas(props: { picture: string; pins: Placed[]; selected: st
           for (const p of shown) {
             if (p.id === props.selected) d.circle({ x: p.x, y: p.y, r: 17, fill: "$accent" });
             d.circle({ x: p.x, y: p.y, r: 11, fill: "#3a2a1a" });
-            d.circle({ x: p.x, y: p.y, r: 9, fill: FILL[p.state] });
+            // (an open pin the save can't get yet: a dimmer white, as the app greys what is out of reach)
+            d.circle({ x: p.x, y: p.y, r: 9, fill: p.locked && p.state === "open" ? LOCKED : FILL[p.state] });
             if (MARK[p.state]) d.text(MARK[p.state], { x: p.x, y: p.y - 9, size: 14, color: "#1a1208", align: "center" });
           }
         }}

@@ -2,6 +2,7 @@
 // code runs in the game, in the fake game and over a save fixture.
 
 import type { AreaSpec, Pin, Requirement } from "./spec.ts";
+import type { LineState } from "./catalogue.ts";
 
 /** How the core reads the game. Each read answers null when it cannot tell (a name the build does not know, no game
  *  data yet): the core then says "unknown", never a guessed done or not done. */
@@ -11,17 +12,20 @@ export interface FlagReader {
   enumValue(name: string): string | null;
   enumValues(name: string): readonly string[];
   placement(id: string): boolean | null;
+  /** A line of the Progress catalogue: its state, null when not known (no catalogue, no save). */
+  line?(index: number): LineState | null;
 }
 
 export type PinState = "done" | "open" | "unknown";
 
-export interface TypeTally { type: string; done: number; total: number }
+export interface TypeTally { type: string; label?: string; done: number; total: number }
 
 export interface AreaResult {
   id: string;
   name: string;
   draft: boolean;
-  pins: { pin: Pin; state: PinState }[];
+  /** Each pin and its state; `line` the catalogue's state for a catalogue pin (an open one available now or not). */
+  pins: { pin: Pin; state: PinState; line?: LineState }[];
   done: number;
   unknown: number;
   total: number;
@@ -43,6 +47,10 @@ function requirement(r: Requirement, read: FlagReader): boolean | null {
   }
   if ("exp" in r) return read.exp(r.exp);
   if ("placement" in r) return read.placement(r.placement);
+  if ("line" in r) {
+    const st = read.line ? read.line(r.line) : null;
+    return st === null ? null : st === "done";
+  }
   if ("flagOrPlacement" in r) {
     const v = read.flag(r.flagOrPlacement.flag);
     return v !== null ? v > 0 : read.placement(r.flagOrPlacement.id);
@@ -66,12 +74,17 @@ export function pinState(pin: Pin, read: FlagReader): PinState {
 }
 
 export function evaluateArea(spec: AreaSpec, read: FlagReader): AreaResult {
-  const pins = spec.pins.map((pin) => ({ pin, state: pinState(pin, read) }));
+  const pins = spec.pins.map((pin) => {
+    const state = pinState(pin, read);
+    const r = pin.requires[0];
+    const line = r && "line" in r && read.line ? read.line(r.line) : null;
+    return line ? { pin, state, line } : { pin, state };
+  });
   const types = new Map<string, TypeTally>();
   let done = 0;
   let unknown = 0;
   for (const { pin, state } of pins) {
-    const t = types.get(pin.type) ?? { type: pin.type, done: 0, total: 0 };
+    const t = types.get(pin.type) ?? { type: pin.type, ...(pin.typeLabel ? { label: pin.typeLabel } : {}), done: 0, total: 0 };
     t.total++;
     if (state === "done") { t.done++; done++; }
     if (state === "unknown") unknown++;
@@ -88,6 +101,6 @@ export function evaluateArea(spec: AreaSpec, read: FlagReader): AreaResult {
     total,
     percent: total ? Math.floor((done * 100) / total) : 0,
     byType: [...types.values()],
-    key: pins.map((p) => p.state[0]).join(""),
+    key: pins.map((p) => p.state[0] + (p.line?.[0] ?? "")).join(""),
   };
 }

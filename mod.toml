@@ -7,7 +7,7 @@ api = "0.1"
 runtime = "js"
 entry = "src/main.tsx"
 permissions = ["state.read", "content.read", "items.read", "input.read", "input.write", "ui.window", "ui.pausemenu"]
-requires = ["game.flags.get"]
+requires = ["game.flags.get", "progress.catalogue", "progress.states"]
 
 [game]
 builds = ["*"]

@@ -5,6 +5,7 @@
 import { read } from "longshot/content";
 import { after } from "longshot/game";
 import type { AreaSpec, Pin, PinGroup, RuleSpec } from "./spec.ts";
+import { cataloguePins, type CatalogueReader } from "./catalogue.ts";
 
 /** How the resolver reads the game: longshot/content's read in the game (gameContent), a fake of its own in tests. */
 export interface ContentReader {
@@ -156,7 +157,8 @@ export function idDecimal(id: string): string {
 }
 
 export async function resolveArea(spec: RuleSpec, read: ContentReader = gameContent,
-  debug?: (line: string) => void, pause: () => Promise<void> = nextFrame): Promise<AreaSpec> {
+  debug?: (line: string) => void, pause: () => Promise<void> = nextFrame,
+  catalogue?: CatalogueReader | null): Promise<AreaSpec> {
   const placed: Placement[] = [];
   const wanted = actorsWanted(spec);
   const existing: string[] = [];   // (the spec's maps the game has: Gerudo's Fortress has no child map)
@@ -232,5 +234,17 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
     ? await read.text("LocationMsg/Location.msbt", spec.zone.in).catch(() => null)
     : null;
   const place = zoneName ?? (spec.maps.length ? await read.mapName(spec.maps[0]).catch(() => null) : null);
-  return { id: spec.id, order: spec.order, maps: existing.length ? existing : spec.maps, name: place ?? spec.name, source: spec.source, draft: spec.draft, pins };
+  const maps = existing.length ? existing : spec.maps;
+  // with Longshot's Progress catalogue, the area's pins are its lines: the catalogue's names, needs and states, and
+  // nothing it leaves out (a chest nobody can reach); the rules' placements give them their places on the map
+  const lines = catalogue && spec.catalogue ? await catalogue.lines().catch(() => null) : null;
+  if (lines && spec.catalogue) {
+    const byPlacement = new Map(pins.map((p) => [p.id, p.label]));
+    const fromCatalogue = cataloguePins(lines, spec.catalogue.places, placed, (k) => catalogue!.text(k),
+      (id) => byPlacement.get(id));
+    if (debug) debug(`${spec.id}: ${fromCatalogue.length} catalogue lines (${fromCatalogue.filter((p) => p.at).length} on the map); the rules found ${pins.length}`);
+    return { id: spec.id, order: spec.order, maps, name: place ?? spec.name,
+      source: "Longshot's Progress catalogue", draft: false, pins: fromCatalogue };
+  }
+  return { id: spec.id, order: spec.order, maps, name: place ?? spec.name, source: spec.source, draft: spec.draft, pins };
 }

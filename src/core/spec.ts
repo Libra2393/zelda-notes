@@ -8,8 +8,9 @@ export type Requirement =
   | { exp: string }                                    // one of the game's BoolExp rules is true
   | { enumAtLeast: { flag: string; value: string } }    // an Enum flag (a quest's step) is at value or past it
   | { placement: string }                              // a map placement is done (chest, heart piece), by its id
-  | { flagOrPlacement: { flag: string; id: string } }; // a flag by name, or where the save has no such flag, the
+  | { flagOrPlacement: { flag: string; id: string } }  // a flag by name, or where the save has no such flag, the
                                                        // placement's own key (a chest the game keeps that way)
+  | { line: number };                                  // a line of Longshot's Progress catalogue is done, by its index
 
 export interface Pin {
   id: string;
@@ -24,6 +25,12 @@ export interface Pin {
   map?: string;
   /** Every map it was found on (the same placement in both eras' maps: one pin, found in each). */
   maps?: string[];
+  /** From the Progress catalogue, in the player's language: what it gives, what it takes, how to get it, and its
+   *  kind's name. */
+  reward?: string;
+  needs?: string;
+  detail?: string;
+  typeLabel?: string;
 }
 
 /** A spec as the mod ships it: rules for finding an area's pins in the player's own game (a RuleSpec), or pins already
@@ -67,6 +74,9 @@ export interface RuleSpec {
   source: string;
   draft?: boolean;
   groups: PinGroup[];
+  /** The area in Longshot's Progress catalogue (its place keys: `KokiriForest`, `LostWood`): where this Longshot has
+   *  the catalogue, the area's pins are its lines, and the groups only find where they are on the map. */
+  catalogue?: { places: string[] };
 }
 
 export function isRuleSpec(s: ShippedSpec): s is RuleSpec {

@@ -8,6 +8,7 @@ import { idDecimal, resolveArea, type ContentReader } from "../src/core/resolve.
 import { evaluatePlayData, type PlayDataSpec } from "../src/core/playdata.ts";
 import { areaOf, loadMapInfo, pictureOf, project } from "../src/core/mapinfo.ts";
 import { nextPin } from "../src/ui/MapCanvas.tsx";
+import { cataloguePins, type CatalogueLine } from "../src/core/catalogue.ts";
 
 const spec: AreaSpec = {
   id: "Test", name: "Test Area", source: "test", pins: [
@@ -223,6 +224,38 @@ export default {
       groups: [{ type: "chest", select: { actorPrefix: "Obj_Box_" }, done: { unreadable: "test" } }] }, reader,
       undefined, async () => { await game.frames(1); });
     assert.equal(area.pins.length, 10);
+  } },
+
+  // a made-up catalogue: an area's lines as pins, placed where the rules found their placements, a line with none
+  // listed without a place, lines of other areas and kinds left out; their states from the catalogue
+  "catalogue: an area's lines are its pins": { fake: true, run: async (_game, assert) => {
+    const lines: CatalogueLine[] = [
+      { id: "chest.wood.big", kind: "chest", area: "Wood", place: "Wood", placements: ["00000000000000a1"] },
+      { id: "story.wood.talk", kind: "story", area: "Wood", place: "Story", placements: [] },
+      { id: "poe.wood.ghost", kind: "poe", area: "Wood", place: "Wood", placements: [] },
+      { id: "chest.lake.far", kind: "chest", area: "Lake", place: "Lake", placements: ["00000000000000b1"] },
+      { id: "skulltula.wood.tree", kind: "skulltula", area: "Wood", place: "Wood", placements: ["00000000000000c1"] },
+    ];
+    const placed = [
+      { id: "00000000000000a1", map: "Wood_Child", position: [1, 2, 3] as [number, number, number] },
+      { id: "00000000000000a1", map: "Wood_Adult", position: [1, 2, 3] as [number, number, number] },
+      { id: "00000000000000ee", map: "Wood_Child", position: [9, 9, 9] as [number, number, number] },
+    ];
+    const texts: Record<string, string> = { "chest.wood.big": "Big Chest", "chest.wood.big.needs": "Bombs", "kind.chest": "Chests" };
+    const pins = cataloguePins(lines, ["Wood"], placed, (k) => texts[k] ?? null, (id) => (id === "00000000000000c1" ? "Gold Skulltula" : undefined));
+    assert.deepEqual(pins.map((p) => [p.id, p.label, p.requires]), [
+      ["chest.wood.big", "Big Chest", [{ line: 0 }]],
+      ["poe.wood.ghost", "poe", [{ line: 2 }]],
+      ["skulltula.wood.tree", "Gold Skulltula", [{ line: 4 }]],
+    ], "the area's pin kinds, in order; a placement the catalogue lacks (ee) is no pin");
+    assert.deepEqual([pins[0].at, pins[0].map, pins[0].maps], [[1, 2, 3], "Wood_Child", ["Wood_Child", "Wood_Adult"]]);
+    assert.equal(pins[0].needs, "Bombs");
+    assert.equal(pins[0].typeLabel, "Chests");
+    assert.equal(pins[1].at, undefined, "a line with no placement: listed, not on the map");
+    const r = evaluateArea({ id: "Wood", name: "Wood", source: "t", pins }, {
+      ...reader({}, "One"), line: (i) => (["done", "locked", "available", "done", null] as const)[i] ?? null,
+    });
+    assert.deepEqual(r.pins.map((p) => [p.state, p.line]), [["done", "done"], ["open", "available"], ["unknown", undefined]]);
   } },
 
   // made-up flags and families: the engine's rules, the unreadable ones shown rather than counted as 0, the medals

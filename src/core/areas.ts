@@ -4,7 +4,8 @@
 import { json, list } from "longshot/files";
 import log from "longshot/log";
 import { isRuleSpec, type AreaSpec, type ShippedSpec } from "./spec.ts";
-import { resolveArea, gameContent } from "./resolve.ts";
+import { nextFrame, resolveArea, gameContent } from "./resolve.ts";
+import { gameCatalogue } from "./progressGame.ts";
 
 /** Every area spec the mod ships, in the Map's order. A file that is not a spec is logged and left out. */
 export async function loadAreas(): Promise<ShippedSpec[]> {
@@ -66,7 +67,7 @@ export function shown(spec: ShippedSpec, debug?: (line: string) => void): Shown 
   if (!asked.has(spec.id)) {
     asked.add(spec.id);
     // one area read at a time: the list asks for all of them at once
-    queue = queue.then(() => resolveArea(spec, gameContent, debug).then(
+    queue = queue.then(() => resolveArea(spec, gameContent, debug, nextFrame, gameCatalogue).then(
       (a) => { read.set(spec.id, a); log.info(`${a.name}: ${a.pins.length} pins read from the game`); changed(); },
       (e) => { failed.set(spec.id, String(e)); log.warn(`could not read ${spec.id} from the game: ${String(e)}`); changed(); },
     ));

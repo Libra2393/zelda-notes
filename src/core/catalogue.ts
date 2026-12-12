@@ -29,6 +29,16 @@ export interface CatalogueReader {
 /** The kinds of line that are pins: things to get at a place. Story steps, quests, trades and minigames are not. */
 export const PIN_KINDS: readonly string[] = ["chest", "heart", "skulltula", "bean", "poe", "fairy"];
 
+/** The Poe Collector's counter: 100 points for each Big Poe sold. This version of the game keeps a sold Poe there
+ *  (with the quest step), not in the HyruleField_Defeat_BigPoe_NN flags the catalogue tests, which stay 0 on a save
+ *  that sold all ten (Muse read it, Dec 12). So the n-th Big Poe of an area is also done once the counter reaches
+ *  n x 100: which Poe was sold is not kept, only how many. */
+export const POE_COUNTER = "GhostShop_CouponNum";
+
+function capital(t: string): string {
+  return t ? t[0].toUpperCase() + t.slice(1) : t;
+}
+
 /** Where a placement the rules read is: its map and its position there. */
 export interface Placed {
   id: string;
@@ -50,6 +60,9 @@ export function cataloguePins(lines: readonly CatalogueLine[], places: readonly 
     else byId.set(p.id, [p]);
   }
   const pins: Pin[] = [];
+  let poes = 0;
+  // the era word a needs text ends with ("Hookshot · as an adult"), as Mark reads it: "Hookshot - Adult Link"
+  const ages: [string | null, string][] = [[text("needs.adult"), "Adult Link"], [text("needs.child"), "Child Link"]];
   lines.forEach((line, index) => {
     if (!PIN_KINDS.includes(line.kind)) return;
     if (!places.includes(line.place) && !places.includes(line.area)) return;
@@ -59,16 +72,22 @@ export function cataloguePins(lines: readonly CatalogueLine[], places: readonly 
     const inside = line.placements.map(fallback).find(Boolean);   // (what the game says the chest holds: its drop)
     const label = own(line.id) ?? inside ?? own(`kind.${line.kind}`) ?? line.kind;
     // what it gives: the catalogue's word, else the game's own name for what is in it (a chest's drop)
-    const reward = own(`${line.id}.reward`) ?? (inside && inside !== label ? inside : undefined);
+    const rewardText = own(`${line.id}.reward`) ?? (inside && inside !== label ? inside : undefined);
+    const reward = rewardText ? capital(rewardText) : undefined;
+    let needs = own(`${line.id}.needs`);
+    for (const [word, who] of ages) if (needs && word) needs = needs.split(` · ${word}`).join(` - ${who}`);
+    const requires: Pin["requires"] = line.kind === "poe"
+      ? [{ anyOf: [{ line: index }, { counterAtLeast: { flag: POE_COUNTER, value: ++poes * 100 } }] }]
+      : [{ line: index }];
     const maps = [...new Set(found.map((p) => p.map))];
     pins.push({
       id: line.id,
       type: line.kind,
       label,
-      requires: [{ line: index }],
+      requires,
       ...(first ? { at: first.position, map: first.map, maps } : {}),
       ...(reward ? { reward } : {}),
-      ...(own(`${line.id}.needs`) ? { needs: own(`${line.id}.needs`) } : {}),
+      ...(needs ? { needs } : {}),
       ...(own(`${line.id}.detail`) ? { detail: own(`${line.id}.detail`) } : {}),
       ...(own(`kind.${line.kind}`) ? { typeLabel: own(`kind.${line.kind}`) } : {}),
     });

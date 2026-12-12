@@ -24,6 +24,7 @@ export const s = styles({
   item: { flexShrink: 0 },
   // a pin's line is one line: it never wraps (a wrapped line was given one line's height and overdrew the next)
   line: { flexShrink: 0 },
+  small: { fontSize: "$text.small" },
   split: { gap: "$space.4", flexGrow: 1, minSize: { height: 0 } },
   side: { flexGrow: 1, minSize: { height: 0, width: 360 } },
   title: { fontSize: "$text.large", fontWeight: "bold" },
@@ -144,7 +145,13 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
             {pinList}
           </Column>
         </Row>
-      ) : pinList}
+      ) : (
+        // (no picture: the card above the list, so a pin chosen in the list still says what it is)
+        <Column style={s.split}>
+          <PinCard r={r} id={selected} />
+          {pinList}
+        </Column>
+      )}
     </Column>
   );
 }
@@ -180,10 +187,14 @@ function PinList(props: { r: AreaResult; onSelect: (id: string) => void }) {
       <PageBody page="pins" style={s.list}>
         {r.pins.map(({ pin, state }) => (
           <Pressable key={pin.id} focusRow style={s.item} onFocus={() => props.onSelect(pin.id)}>
+            {/* (the name on its line and what it holds on the next, each one line: a row grows by lines, never wraps
+                 one over the next) */}
             <Row gap="$space.2">
               <Text style={s.line}>{MARK[state]}</Text>
-              <Text style={state === "done" ? [s.line, s.dim] : s.line}>{pin.label}</Text>
-              {pin.reward ? <Text style={[s.line, s.dim]}>· {pin.reward}</Text> : null}
+              <Column>
+                <Text style={state === "done" ? [s.line, s.dim] : s.line}>{pin.label}</Text>
+                {pin.reward ? <Text style={[s.line, s.dim, s.small]}>{pin.reward}</Text> : null}
+              </Column>
             </Row>
           </Pressable>
         ))}

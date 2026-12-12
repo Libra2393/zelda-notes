@@ -243,24 +243,29 @@ export default {
       { id: "00000000000000a1", map: "Wood_Adult", position: [1, 2, 3] as [number, number, number] },
       { id: "00000000000000ee", map: "Wood_Child", position: [9, 9, 9] as [number, number, number] },
     ];
-    const texts: Record<string, string> = { "chest.wood.big": "Big Chest", "chest.wood.big.needs": "Bombs", "kind.chest": "Chests" };
+    const texts: Record<string, string> = { "chest.wood.big": "Big Chest", "chest.wood.big.needs": "Bombs · as an adult", "kind.chest": "Chests", "needs.adult": "as an adult" };
     const pins = cataloguePins(lines, ["Wood"], placed, (k) => texts[k] ?? null, (id) => (id === "00000000000000c1" ? "Gold Skulltula" : undefined));
     assert.deepEqual(pins.map((p) => [p.id, p.label, p.requires]), [
       ["chest.wood.big", "Big Chest", [{ line: 0 }]],
-      ["poe.wood.ghost", "poe", [{ line: 2 }]],
+      ["poe.wood.ghost", "poe", [{ anyOf: [{ line: 2 }, { counterAtLeast: { flag: "GhostShop_CouponNum", value: 100 } }] }]],
       ["skulltula.wood.tree", "Gold Skulltula", [{ line: 4 }]],
     ], "the area's pin kinds, in order; a placement the catalogue lacks (ee) is no pin");
     assert.deepEqual([pins[0].at, pins[0].map, pins[0].maps], [[1, 2, 3], "Wood_Child", ["Wood_Child", "Wood_Adult"]]);
-    assert.equal(pins[0].needs, "Bombs");
+    assert.equal(pins[0].needs, "Bombs - Adult Link");
     assert.equal(pins[0].reward, undefined, "no reward text and no drop name: none");
     const withDrop = cataloguePins(lines, ["Wood"], placed, (k) => texts[k] ?? null, (id) => (id === "00000000000000a1" ? "Ice Arrow" : undefined));
     assert.equal(withDrop[0].reward, "Ice Arrow", "what the chest holds, from the game's drop name");
     assert.equal(pins[0].typeLabel, "Chests");
     assert.equal(pins[1].at, undefined, "a line with no placement: listed, not on the map");
     const r = evaluateArea({ id: "Wood", name: "Wood", source: "t", pins }, {
-      ...reader({}, "One"), line: (i) => (["done", "locked", "available", "done", null] as const)[i] ?? null,
+      ...reader({ GhostShop_CouponNum: 0 }, "One"), line: (i) => (["done", "locked", "available", "done", null] as const)[i] ?? null,
     });
     assert.deepEqual(r.pins.map((p) => [p.state, p.line]), [["done", "done"], ["open", "available"], ["unknown", undefined]]);
+    // a Big Poe sold: the Poe Collector's counter, as this game keeps it, though its line reads not done
+    const sold = evaluateArea({ id: "Wood", name: "Wood", source: "t", pins }, {
+      ...reader({ GhostShop_CouponNum: 100 }, "One"), line: (i) => (i === 2 ? "available" : "done"),
+    });
+    assert.equal(sold.pins[1].state, "done", "the first Big Poe: counter 100");
   } },
 
   // made-up flags and families: the engine's rules, the unreadable ones shown rather than counted as 0, the medals

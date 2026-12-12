@@ -10,7 +10,8 @@ export type Requirement =
   | { placement: string }                              // a map placement is done (chest, heart piece), by its id
   | { flagOrPlacement: { flag: string; id: string } }  // a flag by name, or where the save has no such flag, the
                                                        // placement's own key (a chest the game keeps that way)
-  | { line: number };                                  // a line of Longshot's Progress catalogue is done, by its index
+  | { line: number }                                   // a line of Longshot's Progress catalogue is done, by its index
+  | { anyOf: Requirement[] };                          // one of these is met
 
 export interface Pin {
   id: string;

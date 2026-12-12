@@ -8,3 +8,5 @@ types/mod.schema.json
 # Never commit anything made from the game (docs/modding/tools.md).
 *.skeleton.gltf
 _to_delete/
+# Local backups of scripts.
+*.bak-*

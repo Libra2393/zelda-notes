@@ -217,7 +217,7 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
         type: g.type,
         label,
         requires: "placement" in g.done ? [{ placement: p.id }]
-          : "flagOfId" in g.done ? [{ flag: g.done.flagOfId + idDecimal(p.id) }] : [],
+          : "flagOfId" in g.done ? [{ flagOrPlacement: { flag: g.done.flagOfId + idDecimal(p.id), id: p.id } }] : [],
         ...("unreadable" in g.done ? { why: g.done.unreadable }
           : "flagOfId" in g.done && g.done.why ? { why: g.done.why } : {}),
         ...(p.position ? { at: p.position } : {}),

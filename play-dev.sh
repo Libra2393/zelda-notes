@@ -3,7 +3,7 @@
 # about 2 seconds. A change to mod.toml still needs the game closed and this run again.
 #   ./play-dev.sh                 the console profile
 #   ./play-dev.sh <profile dir>   another profile (the PC one)
-# Uses the mark-build builder (Longshot with the Porter crash fix and placements' scale) and its source tree.
+# Uses the build-linux builder, built from local/mark-build (Porter crash fix, placements scale/rotation, merged upstream) and its source tree.
 here=$(cd "$(dirname "$0")" && pwd)
 profile=${1:-"$HOME/Games/LongshotProfile-console"}
 # A copy of this mod in the profile's own mods folder claims the same id, and then neither loads: say so and stop.
@@ -15,4 +15,4 @@ for copy in "$profile/mods/local~zelda-notes" "$profile/mods/zelda-notes"; do
   fi
 done
 export LONGSHOT_ROOT="$HOME/LongshotSetup/Longshot-src"
-exec "$HOME/LongshotSetup/builds/mark-build/Longshot" mod --profile "$profile" run "$here"
+exec "$HOME/LongshotSetup/Longshot-src/build-linux/longshot-builder" mod --profile "$profile" run "$here"

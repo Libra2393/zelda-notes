@@ -7,7 +7,9 @@ export type Requirement =
   | { counterAtLeast: { flag: string; value: number } } // a stored counter has reached value
   | { exp: string }                                    // one of the game's BoolExp rules is true
   | { enumAtLeast: { flag: string; value: string } }    // an Enum flag (a quest's step) is at value or past it
-  | { placement: string };                             // a map placement is done (chest, heart piece), by its id
+  | { placement: string }                              // a map placement is done (chest, heart piece), by its id
+  | { flagOrPlacement: { flag: string; id: string } }; // a flag by name, or where the save has no such flag, the
+                                                       // placement's own key (a chest the game keeps that way)
 
 export interface Pin {
   id: string;

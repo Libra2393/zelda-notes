@@ -43,6 +43,10 @@ function requirement(r: Requirement, read: FlagReader): boolean | null {
   }
   if ("exp" in r) return read.exp(r.exp);
   if ("placement" in r) return read.placement(r.placement);
+  if ("flagOrPlacement" in r) {
+    const v = read.flag(r.flagOrPlacement.flag);
+    return v !== null ? v > 0 : read.placement(r.flagOrPlacement.id);
+  }
   const now = read.enumValue(r.enumAtLeast.flag);
   const order = read.enumValues(r.enumAtLeast.flag);
   const want = order.indexOf(r.enumAtLeast.value);

@@ -252,6 +252,9 @@ export default {
     ], "the area's pin kinds, in order; a placement the catalogue lacks (ee) is no pin");
     assert.deepEqual([pins[0].at, pins[0].map, pins[0].maps], [[1, 2, 3], "Wood_Child", ["Wood_Child", "Wood_Adult"]]);
     assert.equal(pins[0].needs, "Bombs");
+    assert.equal(pins[0].reward, undefined, "no reward text and no drop name: none");
+    const withDrop = cataloguePins(lines, ["Wood"], placed, (k) => texts[k] ?? null, (id) => (id === "00000000000000a1" ? "Ice Arrow" : undefined));
+    assert.equal(withDrop[0].reward, "Ice Arrow", "what the chest holds, from the game's drop name");
     assert.equal(pins[0].typeLabel, "Chests");
     assert.equal(pins[1].at, undefined, "a line with no placement: listed, not on the map");
     const r = evaluateArea({ id: "Wood", name: "Wood", source: "t", pins }, {

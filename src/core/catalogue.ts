@@ -56,7 +56,10 @@ export function cataloguePins(lines: readonly CatalogueLine[], places: readonly 
     const found = line.placements.flatMap((id) => byId.get(id) ?? []);
     const first = found.find((p) => p.position);
     const own = (key: string) => text(key) ?? undefined;
-    const label = own(line.id) ?? line.placements.map(fallback).find(Boolean) ?? own(`kind.${line.kind}`) ?? line.kind;
+    const inside = line.placements.map(fallback).find(Boolean);   // (what the game says the chest holds: its drop)
+    const label = own(line.id) ?? inside ?? own(`kind.${line.kind}`) ?? line.kind;
+    // what it gives: the catalogue's word, else the game's own name for what is in it (a chest's drop)
+    const reward = own(`${line.id}.reward`) ?? (inside && inside !== label ? inside : undefined);
     const maps = [...new Set(found.map((p) => p.map))];
     pins.push({
       id: line.id,
@@ -64,7 +67,7 @@ export function cataloguePins(lines: readonly CatalogueLine[], places: readonly 
       label,
       requires: [{ line: index }],
       ...(first ? { at: first.position, map: first.map, maps } : {}),
-      ...(own(`${line.id}.reward`) ? { reward: own(`${line.id}.reward`) } : {}),
+      ...(reward ? { reward } : {}),
       ...(own(`${line.id}.needs`) ? { needs: own(`${line.id}.needs`) } : {}),
       ...(own(`${line.id}.detail`) ? { detail: own(`${line.id}.detail`) } : {}),
       ...(own(`kind.${line.kind}`) ? { typeLabel: own(`kind.${line.kind}`) } : {}),

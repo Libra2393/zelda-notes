@@ -183,6 +183,7 @@ function PinList(props: { r: AreaResult; onSelect: (id: string) => void }) {
             <Row gap="$space.2">
               <Text style={s.line}>{MARK[state]}</Text>
               <Text style={state === "done" ? [s.line, s.dim] : s.line}>{pin.label}</Text>
+              {pin.reward ? <Text style={[s.line, s.dim]}>· {pin.reward}</Text> : null}
             </Row>
           </Pressable>
         ))}

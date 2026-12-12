@@ -1,5 +1,5 @@
 #:schema ./types/mod.schema.json
-id = "local/zelda-notes"
+id = "libra2393/zelda-notes"
 name = "Zelda Notes"
 version = "0.1.0"
 license = "MIT"

@@ -191,7 +191,7 @@ function PinList(props: { r: AreaResult; onSelect: (id: string) => void }) {
                  one over the next) */}
             <Row gap="$space.2">
               <Text style={s.line}>{MARK[state]}</Text>
-              <Column>
+              <Column style={s.line}>
                 <Text style={state === "done" ? [s.line, s.dim] : s.line}>{pin.label}</Text>
                 {pin.reward ? <Text style={[s.line, s.dim, s.small]}>{pin.reward}</Text> : null}
               </Column>

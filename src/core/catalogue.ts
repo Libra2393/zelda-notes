@@ -35,6 +35,41 @@ export const PIN_KINDS: readonly string[] = ["chest", "heart", "skulltula", "bea
  *  n x 100: which Poe was sold is not kept, only how many. */
 export const POE_COUNTER = "GhostShop_CouponNum";
 
+/** The catalogue's words for an age ("as an adult", "adult"; its needs.adult / needs.child, | between them), each
+ *  with the name Mark reads them as: Adult Link, Child Link. */
+export function linkWords(text: (key: string) => string | null): [string, string][] {
+  const out: [string, string][] = [];
+  for (const [key, who, english] of [["needs.adult", "Adult Link", "as an adult"], ["needs.child", "Child Link", "as a child"]]) {
+    const words = (text(key) ?? english).split("|").map((w) => w.trim()).filter(Boolean);
+    if (!words.includes(english)) words.push(english);
+    // (the longest first: "as an adult" before "adult")
+    for (const w of words.sort((a, b) => b.length - a.length)) out.push([w, who]);
+  }
+  return out;
+}
+
+function escape(w: string): string {
+  return w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Every "as an adult" / "as a child" in a text as Mark asked: "Hookshot · as an adult" is "Hookshot - Adult Link",
+ *  "(as a child)" is "(Child Link)", "as an adult: bombs" is "Adult Link: bombs", and in a sentence "read the note
+ *  as an adult" is "read the note as Adult Link". */
+export function linked(t: string | undefined, ages: readonly [string, string][]): string | undefined {
+  if (!t) return t;
+  let out = t;
+  for (const [word, who] of ages) {
+    const w = escape(word);
+    const bare = !/^as /i.test(word);   // ("adult" alone: only where it stands as the era, never inside a sentence)
+    out = out.replace(new RegExp(` · ${w}\\b`, "gi"), ` - ${who}`);
+    out = out.replace(new RegExp(`\\(${w}\\)`, "gi"), `(${who})`);
+    if (bare) continue;
+    out = out.replace(new RegExp(`\\b${w}:`, "gi"), `${who}:`);
+    out = out.replace(new RegExp(`\\b${w}\\b`, "gi"), `as ${who}`);
+  }
+  return out;
+}
+
 function capital(t: string): string {
   return t ? t[0].toUpperCase() + t.slice(1) : t;
 }
@@ -61,8 +96,7 @@ export function cataloguePins(lines: readonly CatalogueLine[], places: readonly 
   }
   const pins: Pin[] = [];
   let poes = 0;
-  // the era word a needs text ends with ("Hookshot · as an adult"), as Mark reads it: "Hookshot - Adult Link"
-  const ages: [string | null, string][] = [[text("needs.adult"), "Adult Link"], [text("needs.child"), "Child Link"]];
+  const ages = linkWords(text);
   lines.forEach((line, index) => {
     if (!PIN_KINDS.includes(line.kind)) return;
     if (!places.includes(line.place) && !places.includes(line.area)) return;
@@ -70,12 +104,11 @@ export function cataloguePins(lines: readonly CatalogueLine[], places: readonly 
     const first = found.find((p) => p.position);
     const own = (key: string) => text(key) ?? undefined;
     const inside = line.placements.map(fallback).find(Boolean);   // (what the game says the chest holds: its drop)
-    const label = own(line.id) ?? inside ?? own(`kind.${line.kind}`) ?? line.kind;
+    const label = linked(own(line.id) ?? inside ?? own(`kind.${line.kind}`) ?? line.kind, ages)!;
     // what it gives: the catalogue's word, else the game's own name for what is in it (a chest's drop)
     const rewardText = own(`${line.id}.reward`) ?? (inside && inside !== label ? inside : undefined);
-    const reward = rewardText ? capital(rewardText) : undefined;
-    let needs = own(`${line.id}.needs`);
-    for (const [word, who] of ages) if (needs && word) needs = needs.split(` · ${word}`).join(` - ${who}`);
+    const reward = rewardText ? linked(capital(rewardText), ages) : undefined;
+    const needs = linked(own(`${line.id}.needs`), ages);
     const requires: Pin["requires"] = line.kind === "poe"
       ? [{ anyOf: [{ line: index }, { counterAtLeast: { flag: POE_COUNTER, value: ++poes * 100 } }] }]
       : [{ line: index }];
@@ -88,7 +121,7 @@ export function cataloguePins(lines: readonly CatalogueLine[], places: readonly 
       ...(first ? { at: first.position, map: first.map, maps } : {}),
       ...(reward ? { reward } : {}),
       ...(needs ? { needs } : {}),
-      ...(own(`${line.id}.detail`) ? { detail: own(`${line.id}.detail`) } : {}),
+      ...(own(`${line.id}.detail`) ? { detail: linked(own(`${line.id}.detail`), ages) } : {}),
       ...(own(`kind.${line.kind}`) ? { typeLabel: own(`kind.${line.kind}`) } : {}),
     });
   });

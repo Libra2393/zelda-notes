@@ -8,7 +8,7 @@ import { idDecimal, resolveArea, type ContentReader } from "../src/core/resolve.
 import { evaluatePlayData, type PlayDataSpec } from "../src/core/playdata.ts";
 import { areaOf, loadMapInfo, pictureOf, project } from "../src/core/mapinfo.ts";
 import { nextPin } from "../src/ui/MapCanvas.tsx";
-import { cataloguePins, type CatalogueLine } from "../src/core/catalogue.ts";
+import { cataloguePins, linked, linkWords, type CatalogueLine } from "../src/core/catalogue.ts";
 
 const spec: AreaSpec = {
   id: "Test", name: "Test Area", source: "test", pins: [
@@ -252,6 +252,12 @@ export default {
     ], "the area's pin kinds, in order; a placement the catalogue lacks (ee) is no pin");
     assert.deepEqual([pins[0].at, pins[0].map, pins[0].maps], [[1, 2, 3], "Wood_Child", ["Wood_Child", "Wood_Adult"]]);
     assert.equal(pins[0].needs, "Bombs - Adult Link");
+    const ages = linkWords((k) => ({ "needs.adult": "adult|as an adult", "needs.child": "child|as a child" } as Record<string, string>)[k] ?? null);
+    assert.equal(linked("Boomerang (as a child) or Hookshot (as an adult)", ages), "Boomerang (Child Link) or Hookshot (Adult Link)");
+    assert.equal(linked("as a child: bombs, Boomerang; or as an adult: bombs", ages), "Child Link: bombs, Boomerang; or Adult Link: bombs");
+    assert.equal(linked("read the note as an adult, then open the chest as a child", ages), "read the note as Adult Link, then open the chest as Child Link");
+    assert.equal(linked("Hookshot · adult", ages), "Hookshot - Adult Link");
+    assert.equal(linked("an adult tree", ages), "an adult tree", "a bare word inside a sentence stays");
     assert.equal(pins[0].reward, undefined, "no reward text and no drop name: none");
     const withDrop = cataloguePins(lines, ["Wood"], placed, (k) => texts[k] ?? null, (id) => (id === "00000000000000a1" ? "Ice Arrow" : undefined));
     assert.equal(withDrop[0].reward, "Ice Arrow", "what the chest holds, from the game's drop name");

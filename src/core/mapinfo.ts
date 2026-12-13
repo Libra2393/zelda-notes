@@ -57,3 +57,16 @@ export function fitPicture(f: MapFrame, w: number, h: number): { x: number; y: n
   const fw = pw * scale, fh = ph * scale;
   return { x: (w - dw * scale) / 2 - d.left * fw, y: (h - dh * scale) / 2 - d.top * fh, w: fw, h: fh };
 }
+
+/** A frame of our own for a map the game draws no picture of (Gerudo Training Ground, inside Ganondorf's castle): the
+ *  box round its pins' places, a tenth wider each way, north up, so the pins keep their places to each other on a
+ *  plain ground. Null with fewer than two places. */
+export function framePins(points: readonly (readonly [number, number, number])[]): MapFrame | null {
+  if (points.length < 2) return null;
+  const xs = points.map((p) => p[0]), zs = points.map((p) => p[2]);
+  let left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...zs), bottom = Math.max(...zs);
+  const span = Math.max(right - left, bottom - top, 10);
+  const padX = (span - (right - left)) / 2 + span / 10, padZ = (span - (bottom - top)) / 2 + span / 10;
+  left -= padX; right += padX; top -= padZ; bottom += padZ;
+  return { location: "", picture: null, left, right, top, bottom, drawn: { left: 0, top: 0, right: 1, bottom: 1 }, floors: [] };
+}

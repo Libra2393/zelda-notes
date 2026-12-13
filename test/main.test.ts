@@ -6,7 +6,7 @@ import { evaluateArea, type FlagReader } from "../src/core/evaluate.ts";
 import type { AreaSpec, RuleSpec } from "../src/core/spec.ts";
 import { idDecimal, resolveArea, type ContentReader } from "../src/core/resolve.ts";
 import { evaluatePlayData, type PlayDataSpec } from "../src/core/playdata.ts";
-import { fitPicture, project, type MapFrame } from "../src/core/mapinfo.ts";
+import { fitPicture, framePins, project, type MapFrame } from "../src/core/mapinfo.ts";
 import { iconSrc, nextPin } from "../src/ui/MapCanvas.tsx";
 import { cataloguePins, facilityOf, linked, linkWords, type CatalogueLine } from "../src/core/catalogue.ts";
 
@@ -350,6 +350,10 @@ export default {
     assert.equal(iconSrc("poe", "done", false), "mapIcon:MapIconGhostShop_00");
     assert.equal(iconSrc("chest", "unknown", false), null, "unknown: a dot, no icon");
     assert.equal(iconSrc("story", "open", false), null);
+    // a map with no picture: our own frame round its pins, square, a tenth wider each way
+    const own = framePins([[0, 0, 0], [100, 0, 50]])!;
+    assert.deepEqual([own.left, own.right, own.top, own.bottom], [-10, 110, -35, 85]);
+    assert.equal(framePins([[0, 0, 0]]), null, "one place: no frame");
   } },
 
   // the right stick's walk: the nearest pin that way, straight ahead beating a closer one off to the side

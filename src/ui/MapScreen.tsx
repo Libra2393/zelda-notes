@@ -4,7 +4,7 @@
 
 import { Text, styles, useEffect, useGame, useSetting, useState, useSyncExternalStore } from "longshot/ui";
 import { MapCanvas, onMap } from "./MapCanvas.tsx";
-import { gameFrame, hasMapFrame, type Floor, type MapFrame } from "../core/mapinfo.ts";
+import { framePins, gameFrame, hasMapFrame, type Floor, type MapFrame } from "../core/mapinfo.ts";
 import { state } from "longshot/game";
 import { Button, Card, Column, Divider, Grid, PageBody, Progress, Row } from "longshot/ui/kit";
 import { Pressable } from "longshot/ui";
@@ -127,7 +127,10 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
   const [floorIndex, setFloor] = useState(-1);   // (-1: the whole dungeon)
   const map = eraMap(props.area, era);
   const frame = useMapFrame(show ? map : undefined);
-  const drawable = frame && map && (frame.picture || frame.floors.some((f) => f.back || f.main)) ? frame : null;
+  const pictured = frame && map && (frame.picture || frame.floors.some((f) => f.back || f.main)) ? frame : null;
+  // (a map the game has no picture of: our own plain ground with the pins at their places to each other)
+  const drawable = pictured ?? (show && map && hasMapFrame()
+    ? framePins(r.pins.filter((p) => p.pin.at && onMap(p.pin, map)).map((p) => p.pin.at!)) : null);
   // (a dungeon the game has no whole picture of, Spirit Temple's: its first floor, and no "All")
   const shownFloor = drawable && !drawable.picture && floorIndex < 0 ? 0 : floorIndex;
   const floor = drawable && shownFloor >= 0 ? drawable.floors[shownFloor] ?? null : null;

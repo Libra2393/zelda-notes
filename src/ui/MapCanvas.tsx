@@ -158,6 +158,14 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
         onDraw={(d) => {
           d.clip({ x: 0, y: 0, w: size.w, h: size.h }, (c) => {
             const f = props.floor;
+            // (no picture of the game's: a plain parchment ground with a faint grid, the pins' places kept)
+            if (!props.frame.picture && !props.frame.floors.length) {
+              c.rect({ x: 0, y: 0, w: size.w, h: size.h, fill: "#e9dcb9" });
+              for (let i = 1; i < 8; i++) {
+                c.rect({ x: (size.w * i) / 8, y: 0, w: 1, h: size.h, fill: "#cdbb90" });
+                c.rect({ x: 0, y: (size.h * i) / 8, w: size.w, h: 1, fill: "#cdbb90" });
+              }
+            }
             // (a floor: the whole dungeon faint under it, then the floor's ground and rooms, as the game shows one)
             if (props.frame.picture) c.image(`map:${props.frame.picture}`, { ...fit, fit: "fill", ...(f ? { tint: "#ffffff40" } : {}) });
             if (f?.back) c.image(`map:${f.back}`, { ...fit, fit: "fill" });

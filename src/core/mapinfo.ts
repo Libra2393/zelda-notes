@@ -102,8 +102,11 @@ export function dungeonView(f: MapFrame, points: readonly (readonly [number, num
     if (u < -0.1 || u > 1.1 || v < -0.1 || v > 1.1) continue;
     left = Math.min(left, u); right = Math.max(right, u); top = Math.min(top, v); bottom = Math.max(bottom, v);
   }
-  if (left === d.left && right === d.right && top === d.top && bottom === d.bottom) return f;
-  const pu = (right - left) * 0.04, pv = (bottom - top) * 0.04;
+  // (with no whole picture (Spirit Temple) the game's box describes no drawing at all, and rooms with no pin reach past
+  //  the pins (Spirit 1F's entrance): a wider margin, an eighth each way)
+  const margin = f.picture ? 0.04 : 0.125;
+  if (f.picture && left === d.left && right === d.right && top === d.top && bottom === d.bottom) return f;
+  const pu = (right - left) * margin, pv = (bottom - top) * margin;
   return { ...f, drawn: { left: left - pu, right: right + pu, top: top - pv, bottom: bottom + pv } };
 }
 

@@ -469,9 +469,11 @@ export default {
   } },
   // a dungeon's view (made-up frame): the game's box widened to the pins near it, never narrowed, a far place left out
   "map frame: a dungeon's view takes in its pins": { fake: true, run: async (_game, assert) => {
-    const f: MapFrame = { location: "D", picture: null, left: 0, right: 100, top: 0, bottom: 100,
+    const f: MapFrame = { location: "D", picture: "D_all", left: 0, right: 100, top: 0, bottom: 100,
       drawn: { left: 0.35, top: 0.07, right: 0.64, bottom: 0.59 }, floors: [] };
     assert.equal(dungeonView(f, [[50, 0, 30]]), f, "every pin inside: the game's box as it is");
+    const none = dungeonView({ ...f, picture: null }, [[50, 0, 30]]).drawn;
+    assert.ok(none.bottom > 0.59 + 0.05 && none.left < 0.35 - 0.03, `no whole picture: a wider margin ${JSON.stringify(none)}`);
     const v = dungeonView(f, [[28, 0, 30], [71, 0, 64], [49, 0, -17.6]]).drawn;
     assert.ok(v.left < 0.28 && v.right > 0.71 && v.bottom > 0.64, `widened: ${JSON.stringify(v)}`);
     assert.ok(v.top > 0, "the arena far above (v -0.176) left out");

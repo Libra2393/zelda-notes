@@ -3,17 +3,19 @@
 // stick walk the map from pin to pin (the UI's focus moves to the nearest control in that direction), the selected one
 // ringed; the mouse over a pin selects it too.
 
-import { Box, Canvas, Pressable, styles, useFrame, useRef } from "longshot/ui";
+import { Box, Canvas, Pressable, styles, useFrame, useRef, useState } from "longshot/ui";
 import { rightStick } from "./stick.ts";
 import type { AreaResult, PinState } from "../core/evaluate.ts";
 import { fitPicture, project, type Floor, type MapFrame } from "../core/mapinfo.ts";
 
 const HIT = 32;
+// (the box the map is drawn in until it has been laid out: then the space the screen gives it)
 export const W = 960;
 export const H = 600;
 const ICON = 30;
 const s = styles({
-  map: { position: "relative", size: { width: W, height: H }, flexShrink: 0 },
+  // the map takes the space beside the list, whatever the window's size: the picture fits in it
+  map: { position: "relative", flexGrow: 1, flexShrink: 1, minSize: { width: 0, height: 0 } },
   art: { position: "absolute", inset: { left: 0, top: 0 }, size: { width: "100%", height: "100%" } },
   // a pin's control: an empty ring over its mark, lit when the cursor is on it
   hit: {
@@ -51,18 +53,28 @@ export interface Placed {
 
 /** The area's pins placed on a map's picture (or one of its dungeon's floors): the pins found on that map (an era's: a
  *  pin in both eras is on both; an era's _Alternative map is drawn on its picture), on the floor when one is chosen
- *  (the placements the game's map screen shows on it). In a box of W x H, the picture's drawn part filling it. */
-export function placePins(frame: MapFrame, r: AreaResult, map: string, floor: Floor | null): Placed[] {
-  const fit = fitPicture(frame, W, H);
-  const onMap = (m: string) => m === map || m === `${map}_Alternative`;
+ *  (the placements the game's map screen shows on it). In a box of w x h, the picture's drawn part filling it; a pin
+ *  whose place is outside the box (a grotto's chest under the map) is kept just inside its edge, so it can be seen and
+ *  chosen. */
+export function placePins(frame: MapFrame, r: AreaResult, map: string, floor: Floor | null, w: number, h: number):
+  Placed[] {
+  const fit = fitPicture(frame, w, h);
   const onFloor = (ids: readonly string[] | undefined) => !floor || (ids ?? []).some((id) => floor.places.includes(id));
+  const edge = ICON / 2 + 2;
+  const inside = (v: number, max: number) => Math.min(max - edge, Math.max(edge, v));
   return r.pins
-    .filter((p) => p.pin.at && (p.pin.maps ?? (p.pin.map ? [p.pin.map] : [])).some(onMap) && onFloor(p.pin.placements))
+    .filter((p) => p.pin.at && onMap(p.pin, map) && onFloor(p.pin.placements))
     .map(({ pin, state, line }) => {
       const { u, v } = project(frame, pin.at![0], pin.at![2]);
-      return { id: pin.id, label: pin.label, type: pin.type, state, x: fit.x + u * fit.w, y: fit.y + v * fit.h,
-        ...(line === "locked" ? { locked: true } : {}) };
+      return { id: pin.id, label: pin.label, type: pin.type, state,
+        x: inside(fit.x + u * fit.w, w), y: inside(fit.y + v * fit.h, h), ...(line === "locked" ? { locked: true } : {}) };
     });
+}
+
+/** Whether a pin is on a map (an era's: a pin found in both eras is on both; the era's _Alternative map counts). A pin
+ *  found on no map (a Big Poe, a fairy's fountain) is on none. */
+export function onMap(pin: { map?: string; maps?: string[] }, map: string): boolean {
+  return (pin.maps ?? (pin.map ? [pin.map] : [])).some((m) => m === map || m === `${map}_Alternative`);
 }
 
 /** The pin a push of the stick goes to from `from` (none: from the map's middle): the nearest one within about 37
@@ -120,24 +132,35 @@ function useStickWalk(pins: readonly Placed[], selected: string | null, onSelect
   });
 }
 
-export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; pins: Placed[]; selected: string | null;
-  onSelect: (id: string | null) => void; debug?: (line: string) => void }) {
-  const shown = props.pins.filter((p) => p.x >= 0 && p.x <= W && p.y >= 0 && p.y <= H);
-  useStickWalk(shown, props.selected, props.onSelect, props.debug);
-  const fit = fitPicture(props.frame, W, H);
+const logged = new Set<string>();
+
+export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: AreaResult; map: string;
+  selected: string | null; onSelect: (id: string | null) => void; debug?: (line: string) => void }) {
+  const [size, setSize] = useState({ w: W, h: H });
+  const pins = placePins(props.frame, props.r, props.map, props.floor, size.w, size.h);
+  useStickWalk(pins, props.selected, props.onSelect, props.debug);
+  if (props.debug && !logged.has(props.map)) {   // (dev: once a map a run, what was placed)
+    logged.add(props.map);
+    props.debug(`map ${props.map}: picture ${props.frame.picture ?? "none"}, ${props.frame.floors.length} floors, `
+      + `${pins.length} of ${props.r.pins.length} pins on it; box ${Math.round(size.w)}x${Math.round(size.h)}`);
+  }
+  const fit = fitPicture(props.frame, size.w, size.h);
   return (
-    <Box style={s.map}>
+    <Box style={s.map} onLayout={(l) => {
+      if (l.width > 0 && l.height > 0 && (Math.abs(l.width - size.w) > 1 || Math.abs(l.height - size.h) > 1))
+        setSize({ w: l.width, h: l.height });
+    }}>
       <Canvas
         style={s.art}
         onDraw={(d) => {
-          d.clip({ x: 0, y: 0, w: W, h: H }, (c) => {
+          d.clip({ x: 0, y: 0, w: size.w, h: size.h }, (c) => {
             const f = props.floor;
             // (a floor: the whole dungeon faint under it, then the floor's ground and rooms, as the game shows one)
             if (props.frame.picture) c.image(`map:${props.frame.picture}`, { ...fit, fit: "fill", ...(f ? { tint: "#ffffff40" } : {}) });
             if (f?.back) c.image(`map:${f.back}`, { ...fit, fit: "fill" });
             if (f?.main) c.image(`map:${f.main}`, { ...fit, fit: "fill" });
           });
-          for (const p of shown) {
+          for (const p of pins) {
             if (p.id === props.selected) d.circle({ x: p.x, y: p.y, r: ICON / 2 + 5, fill: "$accent" });
             const src = iconSrc(p.type, p.state, !!p.locked);
             if (src) {
@@ -150,7 +173,7 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; pins: P
           }
         }}
       />
-      {shown.map((p) => (
+      {pins.map((p) => (
         <Pressable key={p.id} label={p.label} style={[s.hit, { inset: { left: p.x - HIT / 2, top: p.y - HIT / 2 } }]}
           onFocus={() => props.onSelect(p.id)} />
       ))}

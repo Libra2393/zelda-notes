@@ -3,7 +3,7 @@
 // this data path.
 
 import { Text, styles, useEffect, useGame, useSetting, useState, useSyncExternalStore } from "longshot/ui";
-import { MapCanvas, placePins } from "./MapCanvas.tsx";
+import { MapCanvas, onMap } from "./MapCanvas.tsx";
 import { gameFrame, hasMapFrame, type Floor, type MapFrame } from "../core/mapinfo.ts";
 import { state } from "longshot/game";
 import { Button, Card, Column, Divider, Grid, PageBody, Progress, Row } from "longshot/ui/kit";
@@ -26,7 +26,8 @@ export const s = styles({
   line: { flexShrink: 0 },
   small: { fontSize: "$text.small" },
   split: { gap: "$space.4", flexGrow: 1, minSize: { height: 0 } },
-  side: { flexGrow: 1, minSize: { height: 0, width: 360 } },
+  // (the card and the list beside the map: a fixed width, the map takes the rest)
+  side: { flexShrink: 0, size: { width: 440 }, minSize: { height: 0 } },
   title: { fontSize: "$text.large", fontWeight: "bold" },
   percent: { fontSize: "$text.large", fontWeight: "bold" },
   draft: { color: "$warn" },
@@ -89,11 +90,12 @@ function bothEras(area: AreaSpec): boolean {
   return !!child && !!adult && child !== adult;
 }
 
-/** A dungeon's floors: "All" (the whole dungeon) and each floor, top to bottom; the one shown is marked. */
-function FloorSwitch(props: { floors: readonly Floor[]; floor: number; onChange: (i: number) => void }) {
+/** A dungeon's floors: "All" (the whole dungeon, when the game has a picture of it) and each floor, top to bottom; the
+ *  one shown is marked. */
+function FloorSwitch(props: { floors: readonly Floor[]; floor: number; all: boolean; onChange: (i: number) => void }) {
   return (
-    <Row gap="$space.2">
-      <Button onPress={() => props.onChange(-1)}>{`${props.floor === -1 ? "● " : ""}All`}</Button>
+    <Row gap="$space.2" wrap>
+      {props.all ? <Button onPress={() => props.onChange(-1)}>{`${props.floor === -1 ? "● " : ""}All`}</Button> : null}
       {props.floors.map((f, i) => (
         <Button key={f.name} onPress={() => props.onChange(i)}>{`${props.floor === i ? "● " : ""}${f.name}`}</Button>
       ))}
@@ -125,17 +127,21 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
   const [floorIndex, setFloor] = useState(-1);   // (-1: the whole dungeon)
   const map = eraMap(props.area, era);
   const frame = useMapFrame(show ? map : undefined);
-  const drawable = frame && (frame.picture || frame.floors.some((f) => f.back || f.main)) ? frame : null;
-  const floor = drawable && floorIndex >= 0 ? drawable.floors[floorIndex] ?? null : null;
-  const placed = drawable && map ? placePins(drawable, r, map, floor) : null;
-  const pinList = <PinList r={r} onSelect={setSelected} />;
+  const drawable = frame && map && (frame.picture || frame.floors.some((f) => f.back || f.main)) ? frame : null;
+  // (a dungeon the game has no whole picture of, Spirit Temple's: its first floor, and no "All")
+  const shownFloor = drawable && !drawable.picture && floorIndex < 0 ? 0 : floorIndex;
+  const floor = drawable && shownFloor >= 0 ? drawable.floors[shownFloor] ?? null : null;
+  // (the list follows the map: the pins of the era shown, and those found on no map, a Big Poe, a fairy)
+  const listed = drawable && map ? r.pins.filter((p) => !p.pin.maps?.length || onMap(p.pin, map)) : r.pins;
+  const pinList = <PinList pins={listed} onSelect={setSelected} />;
   return (
     <Column style={s.body}>
       <Column style={s.head}>
       <Row justify="between">
         <Button onPress={props.onBack} autoFocus>◀ All areas</Button>
-        {placed && bothEras(props.area) ? <EraSwitch era={era} onChange={setPicked} /> : null}
-        {drawable && drawable.floors.length ? <FloorSwitch floors={drawable.floors} floor={floorIndex} onChange={setFloor} /> : null}
+        {drawable && bothEras(props.area) ? <EraSwitch era={era} onChange={setPicked} /> : null}
+        {drawable && drawable.floors.length
+          ? <FloorSwitch floors={drawable.floors} floor={shownFloor} all={!!drawable.picture} onChange={setFloor} /> : null}
       </Row>
       <Row justify="between">
         <Text style={s.title}>{r.name}</Text>
@@ -146,19 +152,20 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
       {props.failed ? <Text style={s.draft}>Couldn't read this area from your game (it's tried again next time the Map opens): {props.failed}</Text> : null}
       {r.draft ? <Text style={s.draft}>Draft pin list — not the app's yet</Text> : null}
       {unreadable(r).map((line) => <Text key={line} style={s.dim}>{line}</Text>)}
-      <Card>
+      {/* (the tallies on one line, wrapping: the map gets the height) */}
+      <Row gap="$space.4" wrap>
         {r.byType.map((t) => (
-          <Row key={t.type} justify="between">
+          <Row key={t.type} gap="$space.1">
             <Text style={s.type}>{t.label ?? t.type}</Text>
             <Text>{t.done} / {t.total}</Text>
           </Row>
         ))}
-      </Card>
+      </Row>
       <Divider />
       </Column>
-      {placed ? (
+      {drawable && map ? (
         <Row style={s.split}>
-          <MapCanvas frame={drawable!} floor={floor} pins={placed} selected={selected} onSelect={setSelected}
+          <MapCanvas frame={drawable} floor={floor} r={r} map={map} selected={selected} onSelect={setSelected}
             debug={props.debug} />
           <Column style={s.side}>
             <PinCard r={r} id={selected} />
@@ -201,11 +208,10 @@ function PinCard(props: { r: AreaResult; id: string | null }) {
   );
 }
 
-function PinList(props: { r: AreaResult; onSelect: (id: string) => void }) {
-  const r = props.r;
+function PinList(props: { pins: AreaResult["pins"]; onSelect: (id: string) => void }) {
   return (
       <PageBody page="pins" style={s.list}>
-        {r.pins.map(({ pin, state }) => (
+        {props.pins.map(({ pin, state }) => (
           <Pressable key={pin.id} focusRow style={s.item} onFocus={() => props.onSelect(pin.id)}>
             {/* (the name on its line and what it holds on the next, each one line: a row grows by lines, never wraps
                  one over the next) */}

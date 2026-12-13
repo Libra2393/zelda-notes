@@ -111,7 +111,9 @@ export default {
 
   "7 window: opens on the area Link stands in": { game: true, timeout: LONG, run: async (game, assert) => {
     if (!specs) specs = await loadAreas();
-    for (const map of ["KokiriForest_Child", "HyruleField_Child", "KakarikoVillage_Child"]) {
+    // (the maps of Link's age: a teleport to the other age's map loads this age's, and a wait for the other never ends)
+    const era = game.state().age === "adult" ? "Adult" : "Child";
+    for (const map of ["KokiriForest", "HyruleField", "KakarikoVillage"].map((m) => `${m}_${era}`)) {
       await game.teleport(map);
       const here = game.state().map;
       const i = areaOfMap(specs, here);

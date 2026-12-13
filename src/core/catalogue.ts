@@ -118,8 +118,12 @@ const PLAIN = new Set(["the", "and", "for", "from", "with", "your", "visit", "gi
 /** The facility a line with no placement of its own is done at (a minigame's heart, a Great Fairy's gift), among the
  *  area's facility anchors: the one whose flag's name holds the most of the words of the line's name (a word, or it
  *  without its plural "s": "frogs" finds "Frog"); a Great Fairy's gift goes to the fountain's. None on no match, or on a
- *  tie: a guess is no place. Worked out here from the names the game and the catalogue give, at run time. */
-export function facilityOf(line: { id: string; kind: string }, facilities: readonly Placed[]): Placed | null {
+ *  tie: a guess is no place (a tie between two anchors is broken by the one on the line's own area's map). Worked out here from the names the game and the catalogue give, at run time. */
+export function facilityOf(line: { id: string; kind: string; area?: string }, facilities: readonly Placed[]):
+  Placed | null {
+  // (two fountains, one name: Hyrule Castle's and Ganon's Castle's both "fairy fountain"; the line's own area's map
+  //  breaks the tie, never makes a match alone)
+  const ownMap = (f: Placed) => !!line.area && f.map.startsWith(line.area);
   const name = (line.id.split(".")[2] ?? "").toLowerCase();
   const words = name.split("_").filter((w) => w.length >= 4 && !PLAIN.has(w) && !/^\d+$/.test(w));
   const flagOf = (f: Placed) => String(f.params?.MapIconFacilityIsOpen ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -130,6 +134,7 @@ export function facilityOf(line: { id: string; kind: string }, facilities: reado
     let score = 0;
     for (const w of words) if (flag.includes(w) || (w.endsWith("s") && flag.includes(w.slice(0, -1)))) score++;
     if (line.kind === "fairy" && flag.includes("fairyfountain")) score += 2;
+    if (score > 0 && ownMap(f)) score += 0.5;
     if (score > bestScore) { best = f; bestScore = score; tie = false; }
     else if (score === bestScore && score > 0 && best && flagOf(best) !== flag) tie = true;
   }

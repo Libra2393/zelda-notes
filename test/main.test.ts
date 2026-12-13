@@ -287,6 +287,12 @@ export default {
     assert.equal(facilityOf({ id: "heart.wood.frogs_in_the_rain", kind: "heart" }, doors)?.id, doors[1].id, "frogs: Frog");
     assert.equal(facilityOf({ id: "fairy.wood.gift_of_improved_spin", kind: "fairy" }, doors)?.id, doors[2].id, "a fairy: the fountain");
     assert.equal(facilityOf({ id: "heart.wood.dampes_grave_visit", kind: "heart" }, doors), null, "no word in common: no place");
+    // two fountains of one name on two maps (made-up): the line's own area's map breaks the tie
+    const two = [{ ...fac("HavePlayedEvent.Dm_FairyFountain"), id: "f1", map: "Keep_Child" },
+      { ...fac("HavePlayedEvent.Dm_FairyFountain_B"), id: "f2", map: "Tower" }];
+    assert.equal(facilityOf({ id: "fairy.tower.gift_of_more", kind: "fairy", area: "Tower" }, two)?.id, "f2");
+    assert.equal(facilityOf({ id: "fairy.keep.gift_of_less", kind: "fairy", area: "Keep" }, two)?.id, "f1");
+    assert.equal(facilityOf({ id: "fairy.moat.gift_of_less", kind: "fairy", area: "Moat" }, two), null, "neither its map: still a tie");
     const withDoor = cataloguePins([{ id: "heart.wood.bombchu_bowling", kind: "heart", area: "Wood", place: "Wood", placements: [] }],
       ["Wood"], doors, () => null);
     assert.deepEqual([withDoor[0].at, withDoor[0].map], [[5, 0, 5], "Wood_Child"], "drawn at the facility's door");

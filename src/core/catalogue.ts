@@ -29,6 +29,19 @@ export interface CatalogueReader {
   lines(): Promise<readonly CatalogueLine[] | null>;
   /** A text of the catalogue by key, in the menu's language; null when it has none. */
   text(key: string): string | null;
+  /** Each line's test (how a save tells it is done, as the catalogue writes it), in the lines' order; absent or null
+   *  where this Longshot can't give them. */
+  tests?(): Promise<readonly string[] | null>;
+}
+
+/** A line's test the mod can read itself from the save, when the game's states go quiet: `bool F 0` (the flag is set),
+ *  or either of several (`bool A 0/bool B 0`). Anything else (enums, counters, keys, `not`) is left to the states. */
+export function testRequirement(test: string | undefined): Requirement | null {
+  if (!test) return null;
+  const parts = test.split("/").map((t) => /^bool (\S+) 0$/.exec(t.trim()));
+  if (!parts.length || parts.some((m) => !m || /^\d+$/.test(m[1]))) return null;
+  const flags = parts.map((m) => ({ flag: m![1] }));
+  return flags.length === 1 ? flags[0] : { anyOf: flags };
 }
 
 /** The kinds of line that are pins: things to get at a place. Story steps, quests, trades and minigames are not. */
@@ -123,7 +136,8 @@ export function facilityOf(line: { id: string; kind: string }, facilities: reado
  *  (a placement's own label from the rules). */
 export function cataloguePins(lines: readonly CatalogueLine[], places: readonly string[],
   placed: readonly Placed[], text: (key: string) => string | null,
-  fallback: (placementId: string) => string | undefined = () => undefined): Pin[] {
+  fallback: (placementId: string) => string | undefined = () => undefined,
+  tests?: readonly string[]): Pin[] {
   const byId = new Map<string, Placed[]>();
   for (const p of placed) {
     const all = byId.get(p.id);
@@ -154,7 +168,8 @@ export function cataloguePins(lines: readonly CatalogueLine[], places: readonly 
     // the line's state as the game works it out; while it gives none (the channel can go quiet with no error, seen
     // after the mod reloads), what the save says of the line's own placements: a chest's flag or key, another
     // placement's key (a Gold Skulltula's either id)
-    const ownState: Requirement | null = line.placements.length === 0 ? null
+    // (a line with no placement, a Great Fairy's gift: the flag its test reads, when that is a plain one)
+    const ownState: Requirement | null = line.placements.length === 0 ? testRequirement(tests?.[index])
       : line.kind === "chest"
         ? { anyOf: line.placements.map((id) => ({ flagOrPlacement: { flag: `IsTreasureBoxOpen.${decimal(id)}`, id } })) }
         : { anyOf: line.placements.map((id) => ({ placement: id })) };

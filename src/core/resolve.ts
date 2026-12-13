@@ -4,7 +4,7 @@
 
 import { read } from "longshot/content";
 import { after } from "longshot/game";
-import type { AreaSpec, Pin, PinGroup, RuleSpec } from "./spec.ts";
+import type { ActorMessage, AreaSpec, Pin, PinGroup, RuleSpec } from "./spec.ts";
 import { cataloguePins, FACILITY, type CatalogueReader } from "./catalogue.ts";
 
 /** How the resolver reads the game: longshot/content's read in the game (gameContent), a fake of its own in tests. */
@@ -52,7 +52,21 @@ async function name(p: Placement, g: PinGroup, read: ContentReader): Promise<str
     return typeof item === "string" && item && item !== drop ? read.actorName(item) : null;
   }
   if ("actor" in l) return read.actorName(p.actor);
+  if ("messageOfActor" in l) return (await actorLines(p, l.messageOfActor, read))[0] ?? null;
   return p.name ? read.text(l.message, p.name) : null;
+}
+
+/** The lines of a message named after the placement's actor (see ActorMessage), in order, up to the first the game
+ *  lacks; at most eight. */
+async function actorLines(p: Placement, m: ActorMessage, read: ContentReader): Promise<string[]> {
+  const base = p.actor.replace(m.from, m.to);
+  const out: string[] = [];
+  for (let i = 0; i < 8; i++) {
+    const t = await read.text(m.file, `${base}_${String(i).padStart(2, "0")}`).catch(() => null);
+    if (!t) break;
+    out.push(t);
+  }
+  return out;
 }
 
 /** A placement's parameter by its key, or by the end of its key: the game prefixes some with the actor's name
@@ -181,6 +195,7 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
   }
   const inArea = inSpecZone(spec, placed);
   const pins: Pin[] = [];
+  const beside = new Set<string>();   // (pins of groups kept beside the catalogue: a Fairy Thought)
   const seen = new Set<string>();
   const dropsLooked = new Set<string>();
   for (const g of spec.groups) {
@@ -217,12 +232,18 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
         }
       }
       const label = withNotes(named ?? `${g.type} ${n}`, p, g);
+      const more = g.label && "messageOfActor" in g.label
+        ? (await actorLines(p, g.label.messageOfActor, read).catch(() => [])).slice(1).join(" ") : "";
+      if (g.besideCatalogue) beside.add(p.id);
       pins.push({
         id: p.id,
         type: g.type,
         label,
         requires: "placement" in g.done ? [{ placement: p.id }]
-          : "flagOfId" in g.done ? [{ flagOrPlacement: { flag: g.done.flagOfId + idDecimal(p.id), id: p.id } }] : [],
+          : "flagOfId" in g.done ? [{ flagOrPlacement: { flag: g.done.flagOfId + idDecimal(p.id), id: p.id } }]
+          : "flagOfActor" in g.done ? [{ flag: p.actor.replace(g.done.flagOfActor.from, g.done.flagOfActor.to) }] : [],
+        ...(more ? { detail: more } : {}),
+        ...(g.typeLabel ? { typeLabel: g.typeLabel } : {}),
         ...("unreadable" in g.done ? { why: g.done.unreadable }
           : "flagOfId" in g.done && g.done.why ? { why: g.done.why } : {}),
         ...(p.position ? { at: p.position } : {}),
@@ -243,8 +264,12 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
   const lines = catalogue && spec.catalogue ? await catalogue.lines().catch(() => null) : null;
   if (lines && spec.catalogue) {
     const byPlacement = new Map(pins.map((p) => [p.id, p.label]));
-    const fromCatalogue = cataloguePins(lines, spec.catalogue.places, placed, (k) => catalogue!.text(k),
-      (id) => byPlacement.get(id));
+    const tests = catalogue?.tests ? await catalogue.tests().catch(() => null) : null;
+    const fromCatalogue = [
+      ...cataloguePins(lines, spec.catalogue.places, placed, (k) => catalogue!.text(k), (id) => byPlacement.get(id),
+        tests ?? undefined),
+      ...pins.filter((p) => beside.has(p.id)),
+    ];
     if (debug) debug(`${spec.id}: ${fromCatalogue.length} catalogue lines (${fromCatalogue.filter((p) => p.at).length} on the map); the rules found ${pins.length}`);
     return { id: spec.id, order: spec.order, maps, name: place ?? spec.name,
       source: "Longshot's Progress catalogue", draft: false, pins: fromCatalogue };

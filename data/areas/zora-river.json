@@ -83,6 +83,29 @@
       "done": {
         "unreadable": "a bean spot is read from Longshot's Progress catalogue"
       }
+    },
+    {
+      "type": "thought",
+      "typeLabel": "Fairy Thought",
+      "select": {
+        "actors": [
+          "HrlField_Note_13"
+        ]
+      },
+      "label": {
+        "messageOfActor": {
+          "file": "EventFlowMsg/HrlField_Note_00.msbt",
+          "from": "HrlField_Note_",
+          "to": "Note_"
+        }
+      },
+      "done": {
+        "flagOfActor": {
+          "from": "HrlField_Note_",
+          "to": "HaveReadHrlField_Note"
+        }
+      },
+      "besideCatalogue": true
     }
   ],
   "catalogue": {

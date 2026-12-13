@@ -53,15 +53,27 @@ export interface PinGroup {
   /** What a pin is called, in the player's language: the actor its parameter names (a chest's drop), the actor
    *  itself, or a message of the game's labelled by the placement's Name (a Gossip Stone's rumor). Left to the type and
    *  a number when the game names nothing. */
-  label?: { dropOf: string } | { actor: true } | { message: string };
+  label?: { dropOf: string } | { actor: true } | { message: string } | { messageOfActor: ActorMessage };
   /** Words added to the label in brackets, the mod's own: for each true parameter of the placement (Nocturnal:
    *  "night"), and the era when the area has both (its map's _Child or _Adult). */
   notes?: { params?: Record<string, string>; era?: boolean };
   /** What completes one: its placement flag; a flag named by the placement's id (`IsTreasureBoxOpen.` + the id in
    *  decimal, as Longshot's flag names document a chest's; `why` is shown while this Longshot can't read it); or
    *  nothing readable yet (the pin shows as "?", saying why). */
-  done: { placement: true } | { flagOfId: string; why?: string } | { unreadable: string };
+  done: { placement: true } | { flagOfId: string; why?: string } | { flagOfActor: { from: string; to: string } }
+    | { unreadable: string };
+  /** What the pins are called as a kind (the list's second line, the tallies), the mod's own words. */
+  typeLabel?: string;
+  /** Kept beside Longshot's Progress catalogue: pins of a kind the catalogue has no lines for (a Fairy Thought). Where
+   *  the catalogue is read, the area's other groups only place its lines; these groups still make pins of their own. */
+  besideCatalogue?: true;
 }
+
+/** A message of the game's named after the placement's actor: the actor's name with `from` turned into `to`, then
+ *  `_00`, `_01`... for its lines (HrlField_Note_24 -> Note_24_00, Note_24_01 in EventFlowMsg/HrlField_Note_00). The
+ *  first line is the pin's label, the rest its detail. A `flagOfActor` done is the same turn: HrlField_Note_24 ->
+ *  HaveReadHrlField_Note24. */
+export interface ActorMessage { file: string; from: string; to: string }
 
 export interface RuleSpec {
   id: string;

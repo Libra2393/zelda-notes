@@ -7,11 +7,12 @@
 // null and the next read was never asked for.
 
 import log from "longshot/log";
-import { catalogue, changed, states, text } from "longshot/progress";
+import { catalogue, changed, details, states, text } from "longshot/progress";
 import { every } from "longshot/time";
 import type { CatalogueLine, CatalogueReader, LineState } from "./catalogue.ts";
 
 let lines: Promise<readonly CatalogueLine[] | null> | null = null;
+let tests: Promise<readonly string[] | null> | null = null;
 let known: LineState[] | null = null;
 let started = false;
 let nullSince = 0;   // (polls in a row that answered null: told once in the log, as a clue)
@@ -19,7 +20,11 @@ let nullSince = 0;   // (polls in a row that answered null: told once in the log
 function poll(): void {
   let now: readonly LineState[] | null = null;
   try { now = states(); } catch (e) { if (nullSince === 0) log.warn(`progress: states() failed: ${String(e)}`); }
-  if (now) { known = [...now]; nullSince = 0; return; }
+  if (now) {
+    // (told when they come back after the quiet was logged: whether the channel ever recovers in a session)
+    if (nullSince >= 10) log.info(`progress: states back after ${(nullSince / 2).toFixed(1)} s`);
+    known = [...now]; nullSince = 0; return;
+  }
   if (++nullSince === 10) log.info(`progress: no states for 5 s (a save loading, or the catalogue being read); keeping the last ones`);
 }
 
@@ -43,6 +48,7 @@ function start(): void {
 
 export const gameCatalogue: CatalogueReader = {
   lines: () => (lines ??= catalogue().then((l) => l, () => null)),
+  tests: () => (tests ??= details().then((d) => d.map((x) => x.test), () => null)),
   text: (key) => {
     try { return text(key); } catch { return null; }
   },

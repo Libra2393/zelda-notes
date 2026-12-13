@@ -8,7 +8,7 @@ import { idDecimal, resolveArea, type ContentReader } from "../src/core/resolve.
 import { evaluatePlayData, type PlayDataSpec } from "../src/core/playdata.ts";
 import { fitPicture, framePins, project, type MapFrame } from "../src/core/mapinfo.ts";
 import { iconSrc, nextPin } from "../src/ui/MapCanvas.tsx";
-import { cataloguePins, facilityOf, linked, linkWords, type CatalogueLine } from "../src/core/catalogue.ts";
+import { cataloguePins, facilityOf, linked, linkWords, testRequirement, type CatalogueLine } from "../src/core/catalogue.ts";
 
 const spec: AreaSpec = {
   id: "Test", name: "Test Area", source: "test", pins: [
@@ -290,6 +290,37 @@ export default {
     const withDoor = cataloguePins([{ id: "heart.wood.bombchu_bowling", kind: "heart", area: "Wood", place: "Wood", placements: [] }],
       ["Wood"], doors, () => null);
     assert.deepEqual([withDoor[0].at, withDoor[0].map], [[5, 0, 5], "Wood_Child"], "drawn at the facility's door");
+    // a line with no placement reads its own test's flag while the states are quiet (made-up flags)
+    assert.deepEqual(testRequirement("bool Got.Spin 0"), { flag: "Got.Spin" });
+    assert.deepEqual(testRequirement("bool A 0/bool B 0"), { anyOf: [{ flag: "A" }, { flag: "B" }] });
+    for (const t of ["enum Step D END", "bool A 1", "key 1234", "not bool A 0", "bool A 0/gs 12", "bool 12345 0", ""])
+      assert.equal(testRequirement(t), null, `left to the states: ${t}`);
+    const gift = cataloguePins([{ id: "fairy.wood.gift", kind: "fairy", area: "Wood", place: "Wood", placements: [] }],
+      ["Wood"], doors, () => null, undefined, ["bool Got.Spin 0"]);
+    const giftState = (save: Record<string, number>) => evaluateArea({ id: "Wood", name: "Wood", source: "t", pins: gift },
+      { ...reader(save, "One"), line: () => null }).pins[0].state;
+    assert.equal(giftState({ "Got.Spin": 1 }), "done", "the gift's flag set");
+    assert.equal(giftState({ "Got.Spin": 0 }), "open", "not yet");
+  } },
+
+  // a kind the catalogue lacks, kept beside it: its pins named by the game's message after the actor, done by the
+  // flag after the actor (made-up names)
+  "catalogue: a group kept beside it makes pins of its own": { fake: true, run: async (_game, assert) => {
+    const texts: Record<string, string> = { Thought_07_00: "A first line.", Thought_07_01: "A second." };
+    const reader: ContentReader = {
+      placements: async (m, a) => (m === "Wood_Child"
+        ? [{ id: "00000000000000f7", actor: "Spot_07", position: [1, 0, 1] }].filter((p) => !a || p.actor === a) : null),
+      actorName: async () => null, row: async () => null, mapName: async () => null,
+      text: async (f, l) => (f === "Msg/Thoughts.msbt" ? texts[l] ?? null : null),
+    };
+    const area = await resolveArea({ id: "Wood", name: "Wood", maps: ["Wood_Child"], source: "t", catalogue: { places: ["Wood"] },
+      groups: [{ type: "thought", typeLabel: "Thought", select: { actors: ["Spot_07"] }, besideCatalogue: true,
+        label: { messageOfActor: { file: "Msg/Thoughts.msbt", from: "Spot_", to: "Thought_" } },
+        done: { flagOfActor: { from: "Spot_", to: "Read.Spot" } } }] },
+      reader, undefined, async () => {}, { lines: async () => [], text: () => null });
+    assert.equal(area.pins.length, 1);
+    const p = area.pins[0];
+    assert.deepEqual([p.label, p.detail, p.typeLabel, p.requires], ["A first line.", "A second.", "Thought", [{ flag: "Read.Spot07" }]]);
   } },
 
   // made-up flags and families: the engine's rules, the unreadable ones shown rather than counted as 0, the medals

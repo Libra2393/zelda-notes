@@ -7,7 +7,7 @@ import { Box, Canvas, Pressable, styles, useEffect, useFrame, useRef, useState }
 import { after } from "longshot/time";
 import { rightStick } from "./stick.ts";
 import type { AreaResult, PinState } from "../core/evaluate.ts";
-import { fitPicture, floorOf, floorView, project, type Floor, type MapFrame } from "../core/mapinfo.ts";
+import { fitPicture, floorOf, floorWhy, project, type Floor, type MapFrame } from "../core/mapinfo.ts";
 
 const HIT = 32;
 // (the box the map is drawn in until it has been laid out: then the space the screen gives it)
@@ -59,11 +59,11 @@ export interface Placed {
  *  dungeon's floors side by side when All is chosen. `floor`: the floor's index, -1 for an area's whole map. */
 export interface Cell { floor: number; x: number; y: number; w: number; h: number; view?: MapFrame }
 
-/** Each cell's view: a dungeon floor's own (floorView, round its pins), an area's the frame itself. */
-export function cellViews(frame: MapFrame, cells: Cell[], r: AreaResult, map: string): Cell[] {
-  if (!frame.floors.length) return cells.map((c) => ({ ...c, view: frame }));
-  return cells.map((c) => ({ ...c, view: floorView(frame, r.pins
-    .filter((p) => p.pin.at && onMap(p.pin, map) && floorOf(frame.floors, p.pin) === c.floor).map((p) => p.pin.at!)) }));
+/** Each cell's view: the whole map's drawn part, every floor alike. (A floor zoomed round its own pins, floorView,
+ *  cut most floors' art at the edges, and a guide must show the way through, Mark's rule: never a crop. A floor's own
+ *  drawn box would frame it closely without one, but the game's frame gives only the whole picture's.) */
+export function cellViews(frame: MapFrame, cells: Cell[], _r: AreaResult, _map: string): Cell[] {
+  return cells.map((c) => ({ ...c, view: frame }));
 }
 
 const GAP = 12;
@@ -210,6 +210,34 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
   const [size, setSize] = useState({ w: W, h: H });
   const pins = placePins(props.frame, props.r, props.map, props.floor, size.w, size.h);
   useStickWalk(pins, props.selected, props.onSelect, props.debug);
+  if (props.debug && props.r.pins.length && !logged.has(`${props.map}|off`)) {
+    // (dev, once a map a run: each pin whose place falls outside the picture's drawn part, with what placed it, for
+    //  the pin sweep to settle against the game's own map: a wrong position, a wrong floor, or a frame that differs)
+    logged.add(`${props.map}|off`);
+    const d = props.frame.drawn;
+    for (const { pin } of props.r.pins) {
+      if (!pin.at || !onMap(pin, props.map)) continue;
+      const { u, v } = project(props.frame, pin.at[0], pin.at[2]);
+      if (u >= d.left && u <= d.right && v >= d.top && v <= d.bottom) continue;
+      const fl = props.frame.floors.length ? floorWhy(props.frame.floors, pin) : null;
+      props.debug(`off the drawing: ${props.map} ${pin.type} ${pin.id} "${clip(pin.label, 60)}" at (${pin.at.map((n) => n.toFixed(1)).join(", ")}) `
+        + `u ${u.toFixed(3)} v ${v.toFixed(3)} (drawn ${d.left.toFixed(2)}-${d.right.toFixed(2)} x ${d.top.toFixed(2)}-${d.bottom.toFixed(2)})`
+        + (fl ? `; floor ${fl.floor >= 0 ? props.frame.floors[fl.floor].name : "none"} by ${fl.by}` : "")
+        + `; maps ${(pin.maps ?? []).join(",")}`);
+    }
+  }
+  if (props.debug && props.r.pins.length && props.frame.floors.length && !logged.has(`${props.map}|floors`)) {
+    // (dev, once a dungeon map a run: each floor's pins and the rule that put each there)
+    logged.add(`${props.map}|floors`);
+    const by = new Map<string, string[]>();
+    for (const { pin } of props.r.pins) {
+      if (!pin.at || !onMap(pin, props.map)) continue;
+      const fl = floorWhy(props.frame.floors, pin);
+      const name = fl.floor >= 0 ? props.frame.floors[fl.floor].name : "none";
+      by.set(name, [...(by.get(name) ?? []), `${pin.type} "${clip(pin.label, 40)}" (${fl.by})`]);
+    }
+    for (const [name, list] of by) props.debug(`floor ${props.map} ${name}: ${list.join("; ")}`);
+  }
   if (props.debug && props.r.pins.length && !logged.has(props.map)) {   // (dev: once a map a run, what was placed)
     logged.add(props.map);
     props.debug(`map ${props.map}: picture ${props.frame.picture ?? "none"}, ${props.frame.floors.length} floors, `

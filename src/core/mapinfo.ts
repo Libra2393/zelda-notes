@@ -27,19 +27,25 @@ export interface Floor {
  *  every floor sat in the black between other floors' rooms (Mark's Spirit Temple photos). */
 export function floorOf(floors: readonly Floor[], pin: { placements?: readonly string[]; room?: number;
   at?: readonly [number, number, number] }): number {
+  return floorWhy(floors, pin).floor;
+}
+
+/** floorOf, and which of its rules settled it (for the dev log's pin sweep). */
+export function floorWhy(floors: readonly Floor[], pin: { placements?: readonly string[]; room?: number;
+  at?: readonly [number, number, number] }): { floor: number; by: "places" | "room" | "height" | "nothing" } {
   const ids = pin.placements ?? [];
   let i = floors.findIndex((f) => ids.some((id) => f.places.includes(id)));
-  if (i >= 0) return i;
+  if (i >= 0) return { floor: i, by: "places" };
   if (pin.room !== undefined) {
     i = floors.findIndex((f) => f.rooms?.includes(pin.room!));
-    if (i >= 0) return i;
+    if (i >= 0) return { floor: i, by: "room" };
   }
   if (pin.at) {
     const y = pin.at[1];
     i = floors.findIndex((f) => typeof f.y === "number" && y >= f.y);
-    if (i >= 0) return i;
+    if (i >= 0) return { floor: i, by: "height" };
   }
-  return -1;
+  return { floor: -1, by: "nothing" };
 }
 
 export interface MapFrame {

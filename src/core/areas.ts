@@ -1,26 +1,27 @@
 // The areas the Map knows: every spec in data/areas/ (a new area is a new file), each read from the player's game the
 // first time it is shown, kept for the rest of the run.
 
-import { json, list } from "longshot/files";
+import { list } from "longshot/files";
 import log from "longshot/log";
 import { isRuleSpec, type AreaSpec, type ShippedSpec } from "./spec.ts";
 import { nextFrame, resolveArea, gameContent } from "./resolve.ts";
 import { gameCatalogue } from "./progressGame.ts";
+import { AREA_FILES } from "./areaIndex.ts";
 
-/** Every area spec the mod ships, in the Map's order. A file that is not a spec is logged and left out. */
+/** Every area spec the mod ships (areaIndex.ts), in the Map's order. A file that is not a spec is logged and left
+ *  out. In the mod's own runtime, a file of data/areas/ the index lacks is told in the log (in the test mode's
+ *  runner, which can't list the folder, nothing is). */
 export async function loadAreas(): Promise<ShippedSpec[]> {
-  const paths = list("data/areas").filter((p) => p.endsWith(".json"));
-  const read = await Promise.all(paths.map(async (path) => {
-    try {
-      const spec = (await json(path)) as ShippedSpec;
-      if (spec && typeof spec.id === "string") return spec;
-      log.warn(`${path}: no area spec (no id)`);
-    } catch (e) {
-      log.warn(`${path}: ${String(e)}`);
-    }
-    return null;
-  }));
-  const out = read.filter((s): s is ShippedSpec => s !== null);
+  try {
+    const missing = list("data/areas").filter((p) => p.endsWith(".json") && !(p in AREA_FILES));
+    for (const path of missing) log.warn(`${path}: not in src/core/areaIndex.ts, so the Map leaves it out`);
+  } catch { /* (the test mode's runner: no folder to list) */ }
+  const out: ShippedSpec[] = [];
+  for (const [path, value] of Object.entries(AREA_FILES)) {
+    const spec = value as ShippedSpec;
+    if (spec && typeof spec.id === "string") out.push(spec);
+    else log.warn(`${path}: no area spec (no id)`);
+  }
   return out.sort((a, b) => (a.order ?? 1e9) - (b.order ?? 1e9) || a.name.localeCompare(b.name));
 }
 

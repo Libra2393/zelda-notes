@@ -52,6 +52,8 @@ const FILL: Record<PinState, string> = { done: "$good", open: "#ffffff", unknown
 const MARK: Record<PinState, string> = { done: "✓", open: "", unknown: "?" };
 
 export interface Placed {
+  /** A pin to find, not to collect (a Gossip Stone): drawn as a plain marker, no state. */
+  info?: boolean;
   id: string; label: string; type: string; state: PinState; x: number; y: number; locked?: boolean;
 }
 
@@ -116,7 +118,7 @@ export function placePins(frame: MapFrame, r: AreaResult, map: string, floor: Fl
     const { u, v } = project(frame, pin.at[0], pin.at[2]);
     out.push({ id: pin.id, label: pin.label, type: pin.type, state,
       x: inside(cell.x + fit.x + u * fit.w, cell.x, cell.w), y: inside(cell.y + fit.y + v * fit.h, cell.y, cell.h),
-      ...(line === "locked" ? { locked: true } : {}) });
+      ...(line === "locked" ? { locked: true } : {}), ...(pin.info ? { info: true } : {}) });
   }
   return out;
 }
@@ -257,6 +259,9 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
   }
   if (props.debug && props.r.pins.length && !logged.has(props.map)) {   // (dev: once a map a run, what was placed)
     logged.add(props.map);
+    const fr = props.frame, dr = fr.drawn;
+    props.debug(`frame ${props.map}: left ${fr.left} right ${fr.right} top ${fr.top} bottom ${fr.bottom}; drawn `
+      + `${dr.left.toFixed(3)}-${dr.right.toFixed(3)} x ${dr.top.toFixed(3)}-${dr.bottom.toFixed(3)}`);
     props.debug(`map ${props.map}: picture ${props.frame.picture ?? "none"}, ${props.frame.floors.length} floors, `
       + `${pins.length} of ${props.r.pins.length} pins on it; box ${Math.round(size.w)}x${Math.round(size.h)}`);
   }
@@ -325,6 +330,8 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
               continue;
             }
             d.circle({ x: p.x, y: p.y, r: 11, fill: "#3a2a1a" });
+            // (a pin to find: a plain stone-grey marker, no state to show)
+            if (p.info) { d.circle({ x: p.x, y: p.y, r: 9, fill: "#b9b3a6" }); continue; }
             d.circle({ x: p.x, y: p.y, r: 9, fill: FILL[p.state] });
             if (MARK[p.state]) d.text(MARK[p.state], { x: p.x, y: p.y - 9, size: 14, color: "#1a1208", align: "center" });
           }

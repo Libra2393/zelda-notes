@@ -415,7 +415,7 @@ export default {
 
   // the right stick's walk: the nearest pin that way, straight ahead beating a closer one off to the side
   "map: a push of the stick goes to the pin that way": { fake: true, run: async (_game, assert) => {
-    const pin = (id: string, x: number, y: number) => ({ id, label: id, state: "open" as const, x, y });
+    const pin = (id: string, x: number, y: number) => ({ id, label: id, type: "chest", state: "open" as const, x, y });
     const a = pin("a", 100, 100), right = pin("right", 300, 105), up = pin("up", 105, 20), offside = pin("off", 160, 160);
     const pins = [a, right, up, offside];
     assert.equal(nextPin(pins, a, 1, 0)?.id, "right", "straight right beats the closer pin down-right");
@@ -478,5 +478,25 @@ export default {
     assert.ok(v.left < 0.28 && v.right > 0.71 && v.bottom > 0.64, `widened: ${JSON.stringify(v)}`);
     assert.ok(v.top > 0, "the arena far above (v -0.176) left out");
     assert.ok(v.left <= 0.35 && v.right >= 0.64 && v.top <= 0.07 && v.bottom >= 0.59, "never narrower than the game's box");
+  } },
+  // Gossip Stones (made-up names): one pin a stone though each era places it, named by its rumor, never counted
+  "gossip: one pin a stone, to find, not counted": { fake: true, run: async (_game, assert) => {
+    const stone = (id: string, map: string) => ({ id, actor: "Stone_A", name: "RUMOR_WOOD_01", position: [3, 0, 4] });
+    const reader: ContentReader = {
+      placements: async (m, a) => (m === "Wood_Child" || m === "Wood_Adult"
+        ? [stone(m === "Wood_Child" ? "00000000000000c1" : "00000000000000c2", m)].filter((p) => !a || p.actor === a) : null),
+      actorName: async () => null, row: async () => null, mapName: async () => null,
+      text: async (f, l) => (f === "Msg/Rumors.msbt" && l === "RUMOR_WOOD_01" ? "They say a mole digs here. Only at night, though." : null),
+    };
+    const area = await resolveArea({ id: "Wood", name: "Wood", maps: ["Wood_Child", "Wood_Adult"], source: "t",
+      catalogue: { places: ["Wood"] },
+      groups: [{ type: "gossip", typeLabel: "Gossip Stones", select: { actors: ["Stone_A"] }, label: { messageOfName: "Msg/Rumors.msbt" },
+        done: { unreadable: "nothing in the save" }, onePerName: true, info: true, besideCatalogue: true }] },
+      reader, undefined, async () => {}, { lines: async () => [], text: () => null });
+    assert.equal(area.pins.length, 1, "one stone, though placed in both eras");
+    const p = area.pins[0];
+    assert.deepEqual([p.label, p.detail, p.info, p.maps], ["They say a mole digs here.", "They say a mole digs here. Only at night, though.", true, ["Wood_Child", "Wood_Adult"]]);
+    const r = evaluateArea(area, reader as unknown as FlagReader);
+    assert.deepEqual([r.total, r.unknown, r.percent, r.byType[0].total, r.byType[0].info], [0, 0, 0, 1, true], "found, never counted");
   } },
 } satisfies Tests;

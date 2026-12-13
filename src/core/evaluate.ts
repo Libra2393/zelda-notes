@@ -18,7 +18,7 @@ export interface FlagReader {
 
 export type PinState = "done" | "open" | "unknown";
 
-export interface TypeTally { type: string; label?: string; done: number; total: number }
+export interface TypeTally { type: string; label?: string; done: number; total: number; info?: boolean }
 
 export interface AreaResult {
   id: string;
@@ -99,13 +99,15 @@ export function evaluateArea(spec: AreaSpec, read: FlagReader): AreaResult {
   let done = 0;
   let unknown = 0;
   for (const { pin, state } of pins) {
-    const t = types.get(pin.type) ?? { type: pin.type, ...(pin.typeLabel ? { label: pin.typeLabel } : {}), done: 0, total: 0 };
+    const t = types.get(pin.type) ?? { type: pin.type, ...(pin.typeLabel ? { label: pin.typeLabel } : {}), done: 0, total: 0,
+      ...(pin.info ? { info: true } : {}) };
     t.total++;
+    if (pin.info) { types.set(pin.type, t); continue; }   // (to find, not to collect: no part of the completion)
     if (state === "done") { t.done++; done++; }
     if (state === "unknown") unknown++;
     types.set(pin.type, t);
   }
-  const total = pins.length;
+  const total = pins.filter((p) => !p.pin.info).length;
   return {
     id: spec.id,
     name: spec.name,

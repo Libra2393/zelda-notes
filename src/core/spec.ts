@@ -29,6 +29,8 @@ export interface Pin {
   maps?: string[];
   /** The placements it is (a catalogue line's; a Gold Skulltula has two): a dungeon floor's pins by them. */
   placements?: string[];
+  /** A pin to find, not to collect (a Gossip Stone): never counted in the area's completion. */
+  info?: boolean;
   /** Its dungeon room (its placement's DefaultDungeonRoomIndex): its floor when no floor lists its placements. */
   room?: number;
   /** From the Progress catalogue, in the player's language: what it gives, what it takes, how to get it, and its
@@ -55,7 +57,8 @@ export interface PinGroup {
   /** What a pin is called, in the player's language: the actor its parameter names (a chest's drop), the actor
    *  itself, or a message of the game's labelled by the placement's Name (a Gossip Stone's rumor). Left to the type and
    *  a number when the game names nothing. */
-  label?: { dropOf: string } | { actor: true } | { message: string } | { messageOfActor: ActorMessage };
+  label?: { dropOf: string } | { actor: true } | { message: string } | { messageOfActor: ActorMessage }
+    | { messageOfName: string };
   /** Words added to the label in brackets, the mod's own: for each true parameter of the placement (Nocturnal:
    *  "night"), and the era when the area has both (its map's _Child or _Adult). */
   notes?: { params?: Record<string, string>; era?: boolean };
@@ -64,6 +67,11 @@ export interface PinGroup {
    *  nothing readable yet (the pin shows as "?", saying why). */
   done: { placement: true } | { flagOfId: string; why?: string } | { flagOfActor: { from: string; to: string } }
     | { unreadable: string };
+  /** One pin per placement Name (a Gossip Stone's rumor label): the game places one stone in each era's layer. */
+  onePerName?: true;
+  /** Pins to find, not to collect (a Gossip Stone): shown on the map and in the list, never counted in an area's
+   *  completion, since the save keeps nothing that says a stone was heard. */
+  info?: true;
   /** One pin per actor, not per placement: a thing the game places more than once (in each era, or again as a
    *  reference) that is one thing to the player (a Fairy Thought). */
   onePerActor?: true;

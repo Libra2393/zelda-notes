@@ -46,7 +46,7 @@ const MARK: Record<PinState, string> = { done: "✓", open: "○", unknown: "?" 
 function unreadable(r: AreaResult): string[] {
   const by = new Map<string, number>();
   for (const { pin, state } of r.pins)
-    if (state === "unknown") {
+    if (state === "unknown" && !pin.info) {
       const why = pin.why ?? "this build can't read them";
       by.set(why, (by.get(why) ?? 0) + 1);
     }
@@ -195,7 +195,7 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
         {r.byType.map((t) => (
           <Row key={t.type} gap="$space.1">
             <Text style={s.type}>{t.label ?? t.type}</Text>
-            <Text>{t.done} / {t.total}</Text>
+            <Text>{t.info ? `${t.total}` : `${t.done} / ${t.total}`}</Text>
           </Row>
         ))}
       </Row>
@@ -254,7 +254,7 @@ function PinList(props: { pins: AreaResult["pins"]; onSelect: (id: string) => vo
             {/* (the name on its line and what it holds on the next, each one line: a row grows by lines, never wraps
                  one over the next) */}
             <Row gap="$space.2">
-              <Text style={s.line}>{MARK[state]}</Text>
+              <Text style={s.line}>{pin.info ? "•" : MARK[state]}</Text>
               <Column style={s.line}>
                 <Text style={state === "done" ? [s.line, s.dim] : s.line}>{pin.label}</Text>
                 {pin.reward ? <Text style={[s.line, s.dim, s.small]}>{pin.reward}</Text> : null}

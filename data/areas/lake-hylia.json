@@ -121,6 +121,25 @@
       },
       "besideCatalogue": true,
       "onePerActor": true
+    },
+    {
+      "type": "gossip",
+      "typeLabel": "Gossip Stones",
+      "select": {
+        "actors": [
+          "Obj_GossipStone_A_01",
+          "Obj_GossipStone_A_02"
+        ]
+      },
+      "label": {
+        "messageOfName": "EventFlowMsg/GossipStone.msbt"
+      },
+      "done": {
+        "unreadable": "the save keeps nothing that says a stone was heard"
+      },
+      "onePerName": true,
+      "info": true,
+      "besideCatalogue": true
     }
   ],
   "catalogue": {

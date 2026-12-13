@@ -224,8 +224,10 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
               d.text(f.name, { x: cell.x + cell.w / 2, y: cell.y - LABEL + 2, size: 18, color: "$text", align: "center" });
             d.clip({ x: cell.x, y: cell.y, w: cell.w, h: cell.h }, (c) => {
               if (f) {
-                // (a floor: its ground and its rooms, as the game's map screen draws one; the game's whole-dungeon
-                //  picture is a black outline, never drawn: Mark, "there's no reason to show none")
+                // (one floor chosen: the game's whole-dungeon outline under it, the floors not shown as its dark shape
+                //  (Mark: they "can remain in the black outline"); then the floor's ground and rooms, as the game's map
+                //  screen draws one. Never under All: there every floor is drawn out, not a black screen)
+                if (cells.length === 1 && props.frame.picture) c.image(`map:${props.frame.picture}`, { ...at, fit: "fill", tint: "#ffffff40" });
                 if (f.back) c.image(`map:${f.back}`, { ...at, fit: "fill" });
                 if (f.main) c.image(`map:${f.main}`, { ...at, fit: "fill" });
               } else if (props.frame.picture && !props.frame.floors.length) {

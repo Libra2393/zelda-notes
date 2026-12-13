@@ -89,6 +89,24 @@ export function fitPicture(f: MapFrame, w: number, h: number): { x: number; y: n
   return { x: (w - dw * scale) / 2 - d.left * fw, y: (h - dh * scale) / 2 - d.top * fh, w: fw, h: fh };
 }
 
+/** A dungeon's view: the drawn part the game gives, widened to take in every pin near the picture (within a tenth of
+ *  its size past each edge), padded 4%. The game's drawn box is its whole-dungeon picture's, and some dungeons' floors
+ *  reach past it (Spirit Temple: no whole picture, its box 0.35-0.64 across while its floors' rooms and chests run from
+ *  0.28 to 0.71), so the box alone cut the floors and left their pins off them. A place far off the picture (a boss's
+ *  arena, drawn on no map) stays out of it. Never narrower than the game's box: no crop. */
+export function dungeonView(f: MapFrame, points: readonly (readonly [number, number, number])[]): MapFrame {
+  const d = f.drawn;
+  let { left, right, top, bottom } = d;
+  for (const p of points) {
+    const { u, v } = project(f, p[0], p[2]);
+    if (u < -0.1 || u > 1.1 || v < -0.1 || v > 1.1) continue;
+    left = Math.min(left, u); right = Math.max(right, u); top = Math.min(top, v); bottom = Math.max(bottom, v);
+  }
+  if (left === d.left && right === d.right && top === d.top && bottom === d.bottom) return f;
+  const pu = (right - left) * 0.04, pv = (bottom - top) * 0.04;
+  return { ...f, drawn: { left: left - pu, right: right + pu, top: top - pv, bottom: bottom + pv } };
+}
+
 /** A dungeon floor's own view: the frame with its drawn part narrowed to the floor's pins (their box, padded a fifth
  *  of its size each way, at least 35% of the drawn part across and down, kept inside it), so a small floor fills its
  *  box rather than sitting tiny at the whole dungeon's scale (Shadow's B4). Every floor's pictures share the whole

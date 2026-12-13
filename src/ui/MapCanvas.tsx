@@ -7,7 +7,7 @@ import { Box, Canvas, Pressable, styles, useEffect, useFrame, useRef, useState }
 import { after } from "longshot/time";
 import { rightStick } from "./stick.ts";
 import type { AreaResult, PinState } from "../core/evaluate.ts";
-import { fitPicture, floorOf, floorWhy, project, type Floor, type MapFrame } from "../core/mapinfo.ts";
+import { dungeonView, fitPicture, floorOf, floorWhy, project, type Floor, type MapFrame } from "../core/mapinfo.ts";
 
 const HIT = 32;
 // (the box the map is drawn in until it has been laid out: then the space the screen gives it)
@@ -62,8 +62,11 @@ export interface Cell { floor: number; x: number; y: number; w: number; h: numbe
 /** Each cell's view: the whole map's drawn part, every floor alike. (A floor zoomed round its own pins, floorView,
  *  cut most floors' art at the edges, and a guide must show the way through, Mark's rule: never a crop. A floor's own
  *  drawn box would frame it closely without one, but the game's frame gives only the whole picture's.) */
-export function cellViews(frame: MapFrame, cells: Cell[], _r: AreaResult, _map: string): Cell[] {
-  return cells.map((c) => ({ ...c, view: frame }));
+export function cellViews(frame: MapFrame, cells: Cell[], r: AreaResult, map: string): Cell[] {
+  // (a dungeon: one view for every floor, widened to its pins, so the floors keep one scale and nothing is cut)
+  const view = frame.floors.length
+    ? dungeonView(frame, r.pins.filter((p) => p.pin.at && onMap(p.pin, map)).map((p) => p.pin.at!)) : frame;
+  return cells.map((c) => ({ ...c, view }));
 }
 
 const GAP = 12;
@@ -209,12 +212,13 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
   selected: string | null; onSelect: (id: string | null) => void; debug?: (line: string) => void }) {
   const [size, setSize] = useState({ w: W, h: H });
   const pins = placePins(props.frame, props.r, props.map, props.floor, size.w, size.h);
+  const cells = cellViews(props.frame, layoutCells(props.frame, props.floor, size.w, size.h), props.r, props.map);
   useStickWalk(pins, props.selected, props.onSelect, props.debug);
   if (props.debug && props.r.pins.length && !logged.has(`${props.map}|off`)) {
     // (dev, once a map a run: each pin whose place falls outside the picture's drawn part, with what placed it, for
     //  the pin sweep to settle against the game's own map: a wrong position, a wrong floor, or a frame that differs)
     logged.add(`${props.map}|off`);
-    const d = props.frame.drawn;
+    const d = (cells[0]?.view ?? props.frame).drawn;
     for (const { pin } of props.r.pins) {
       if (!pin.at || !onMap(pin, props.map)) continue;
       const { u, v } = project(props.frame, pin.at[0], pin.at[2]);
@@ -222,6 +226,19 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
       const fl = props.frame.floors.length ? floorWhy(props.frame.floors, pin) : null;
       props.debug(`off the drawing: ${props.map} ${pin.type} ${pin.id} "${clip(pin.label, 60)}" at (${pin.at.map((n) => n.toFixed(1)).join(", ")}) `
         + `u ${u.toFixed(3)} v ${v.toFixed(3)} (drawn ${d.left.toFixed(2)}-${d.right.toFixed(2)} x ${d.top.toFixed(2)}-${d.bottom.toFixed(2)})`
+        + (fl ? `; floor ${fl.floor >= 0 ? props.frame.floors[fl.floor].name : "none"} by ${fl.by}` : "")
+        + `; maps ${(pin.maps ?? []).join(",")}`);
+    }
+  }
+  if (props.debug && props.r.pins.length && !logged.has(`${props.map}|pins`)) {
+    // (dev, once a map a run: every pin with its place in the world, for registering a redrawn map of our own and
+    //  for the pin sweep)
+    logged.add(`${props.map}|pins`);
+    for (const { pin } of props.r.pins) {
+      if (!pin.at || !onMap(pin, props.map)) continue;
+      const fl = props.frame.floors.length ? floorWhy(props.frame.floors, pin) : null;
+      props.debug(`pin ${props.map} ${pin.type} ${pin.id} "${clip(pin.label, 60)}" at (${pin.at.map((n) => n.toFixed(1)).join(", ")})`
+        + (pin.room !== undefined ? ` room ${pin.room}` : "")
         + (fl ? `; floor ${fl.floor >= 0 ? props.frame.floors[fl.floor].name : "none"} by ${fl.by}` : "")
         + `; maps ${(pin.maps ?? []).join(",")}`);
     }
@@ -243,7 +260,6 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
     props.debug(`map ${props.map}: picture ${props.frame.picture ?? "none"}, ${props.frame.floors.length} floors, `
       + `${pins.length} of ${props.r.pins.length} pins on it; box ${Math.round(size.w)}x${Math.round(size.h)}`);
   }
-  const cells = cellViews(props.frame, layoutCells(props.frame, props.floor, size.w, size.h), props.r, props.map);
   // The game's pictures count against a mod's 16 MiB of decoded images (a floor's picture is up to 4 MiB), and one
   // refused stays refused while the window keeps asking for it: a floor went missing by what was browsed before. So
   // the pictures are few by design (a floor: the outline, its ground, its rooms; All: each floor's rooms alone), and a

@@ -6,7 +6,7 @@ import { evaluateArea, type FlagReader } from "../src/core/evaluate.ts";
 import type { AreaSpec, RuleSpec } from "../src/core/spec.ts";
 import { idDecimal, resolveArea, shortName, type ContentReader } from "../src/core/resolve.ts";
 import { evaluatePlayData, type PlayDataSpec } from "../src/core/playdata.ts";
-import { fitPicture, floorOf, floorView, framePins, project, type MapFrame } from "../src/core/mapinfo.ts";
+import { dungeonView, fitPicture, floorOf, floorView, framePins, project, type MapFrame } from "../src/core/mapinfo.ts";
 import { clip, iconSrc, layoutCells, nextPin, utf8Bytes } from "../src/ui/MapCanvas.tsx";
 import { cataloguePins, facilityOf, linked, linkWords, testRequirement, type CatalogueLine } from "../src/core/catalogue.ts";
 
@@ -466,5 +466,15 @@ export default {
     assert.ok(v.right - v.left >= 0.35 - 1e-9 && v.bottom - v.top >= 0.35 - 1e-9, "at least 35% across and down");
     const edge = floorView(f, [[1, 0, 99]]).drawn;
     assert.ok(edge.left >= 0 && edge.bottom <= 1 && edge.right - edge.left >= 0.35 - 1e-9, `kept inside: ${JSON.stringify(edge)}`);
+  } },
+  // a dungeon's view (made-up frame): the game's box widened to the pins near it, never narrowed, a far place left out
+  "map frame: a dungeon's view takes in its pins": { fake: true, run: async (_game, assert) => {
+    const f: MapFrame = { location: "D", picture: null, left: 0, right: 100, top: 0, bottom: 100,
+      drawn: { left: 0.35, top: 0.07, right: 0.64, bottom: 0.59 }, floors: [] };
+    assert.equal(dungeonView(f, [[50, 0, 30]]), f, "every pin inside: the game's box as it is");
+    const v = dungeonView(f, [[28, 0, 30], [71, 0, 64], [49, 0, -17.6]]).drawn;
+    assert.ok(v.left < 0.28 && v.right > 0.71 && v.bottom > 0.64, `widened: ${JSON.stringify(v)}`);
+    assert.ok(v.top > 0, "the arena far above (v -0.176) left out");
+    assert.ok(v.left <= 0.35 && v.right >= 0.64 && v.top <= 0.07 && v.bottom >= 0.59, "never narrower than the game's box");
   } },
 } satisfies Tests;

@@ -5,7 +5,7 @@
 import { read } from "longshot/content";
 import { after } from "longshot/game";
 import type { AreaSpec, Pin, PinGroup, RuleSpec } from "./spec.ts";
-import { cataloguePins, type CatalogueReader } from "./catalogue.ts";
+import { cataloguePins, FACILITY, type CatalogueReader } from "./catalogue.ts";
 
 /** How the resolver reads the game: longshot/content's read in the game (gameContent), a fake of its own in tests. */
 export interface ContentReader {
@@ -161,7 +161,9 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
   debug?: (line: string) => void, pause: () => Promise<void> = nextFrame,
   catalogue?: CatalogueReader | null): Promise<AreaSpec> {
   const placed: Placement[] = [];
-  const wanted = actorsWanted(spec);
+  // (with the catalogue, the facility anchors too: where a line with no placement of its own is done)
+  const rules = actorsWanted(spec);
+  const wanted = rules && spec.catalogue && catalogue ? [...rules, FACILITY] : rules;
   const existing: string[] = [];   // (the spec's maps the game has: Gerudo's Fortress has no child map)
   for (const map of spec.maps) {
     let found = 0;

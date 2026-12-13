@@ -44,6 +44,9 @@ export function iconSrc(type: string, state: PinState, locked: boolean): string 
   return `mapIcon:${name}${locked && state === "open" ? "?grey" : ""}`;
 }
 
+// (the kinds whose icons were seen on the game's map: chest, Gold Skulltula, Piece of Heart)
+const SURE = new Set(["chest", "skulltula", "heart"]);
+
 const FILL: Record<PinState, string> = { done: "$good", open: "#ffffff", unknown: "$muted" };
 const MARK: Record<PinState, string> = { done: "✓", open: "", unknown: "?" };
 
@@ -164,6 +167,11 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
             if (p.id === props.selected) d.circle({ x: p.x, y: p.y, r: ICON / 2 + 5, fill: "$accent" });
             const src = iconSrc(p.type, p.state, !!p.locked);
             if (src) {
+              // (a kind whose icon the game may not hold in this version: our own disc under it, so a pin always shows)
+              if (!SURE.has(p.type)) {
+                d.circle({ x: p.x, y: p.y, r: ICON / 2 - 3, fill: "#3a2a1a" });
+                d.circle({ x: p.x, y: p.y, r: ICON / 2 - 5, fill: p.state === "done" ? "$good" : p.locked ? "#b8ad99" : "#e8dcc0" });
+              }
               d.image(src, { x: p.x, y: p.y, size: ICON });
               continue;
             }

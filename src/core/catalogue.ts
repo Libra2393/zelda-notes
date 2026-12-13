@@ -79,6 +79,37 @@ export interface Placed {
   id: string;
   map: string;
   position?: [number, number, number];
+  actor?: string;
+  params?: Record<string, unknown>;
+}
+
+/** The actor the game's map screen shows a facility's icon at (a shop's door, a game's, a fairy's fountain), with the
+ *  flag that opens its icon in its parameters. */
+export const FACILITY = "MapIconFacilityAnchor";
+
+// (words of a line's name that say nothing of which facility it is)
+const PLAIN = new Set(["the", "and", "for", "from", "with", "your", "visit", "gift", "level", "first", "second", "third",
+  "trade", "quest", "game", "games", "heart", "piece", "chest", "great", "fairy", "fairys"]);
+
+/** The facility a line with no placement of its own is done at (a minigame's heart, a Great Fairy's gift), among the
+ *  area's facility anchors: the one whose flag's name holds the most of the words of the line's name (a word, or it
+ *  without its plural "s": "frogs" finds "Frog"); a Great Fairy's gift goes to the fountain's. None on no match, or on a
+ *  tie: a guess is no place. Worked out here from the names the game and the catalogue give, at run time. */
+export function facilityOf(line: { id: string; kind: string }, facilities: readonly Placed[]): Placed | null {
+  const name = (line.id.split(".")[2] ?? "").toLowerCase();
+  const words = name.split("_").filter((w) => w.length >= 4 && !PLAIN.has(w) && !/^\d+$/.test(w));
+  const flagOf = (f: Placed) => String(f.params?.MapIconFacilityIsOpen ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  let best: Placed | null = null, bestScore = 0, tie = false;
+  for (const f of facilities) {
+    const flag = flagOf(f);
+    if (!flag) continue;
+    let score = 0;
+    for (const w of words) if (flag.includes(w) || (w.endsWith("s") && flag.includes(w.slice(0, -1)))) score++;
+    if (line.kind === "fairy" && flag.includes("fairyfountain")) score += 2;
+    if (score > bestScore) { best = f; bestScore = score; tie = false; }
+    else if (score === bestScore && score > 0 && best && flagOf(best) !== flag) tie = true;
+  }
+  return bestScore > 0 && !tie ? best : null;
 }
 
 /** The catalogue's lines for an area (its place keys, as the catalogue lists areas: `KokiriForest`, `LostWood`), as
@@ -95,12 +126,18 @@ export function cataloguePins(lines: readonly CatalogueLine[], places: readonly 
     else byId.set(p.id, [p]);
   }
   const pins: Pin[] = [];
+  const facilities = placed.filter((p) => p.actor === FACILITY && p.position);
   let poes = 0;
   const ages = linkWords(text);
   lines.forEach((line, index) => {
     if (!PIN_KINDS.includes(line.kind)) return;
     if (!places.includes(line.place) && !places.includes(line.area)) return;
-    const found = line.placements.flatMap((id) => byId.get(id) ?? []);
+    let found = line.placements.flatMap((id) => byId.get(id) ?? []);
+    // (none of its own: a facility's door, where the game's map screen shows that place's icon)
+    if (!found.some((p) => p.position)) {
+      const at = facilityOf(line, facilities);
+      if (at) found = facilities.filter((f) => f.params?.MapIconFacilityIsOpen === at.params?.MapIconFacilityIsOpen);
+    }
     const first = found.find((p) => p.position);
     const own = (key: string) => text(key) ?? undefined;
     const inside = line.placements.map(fallback).find(Boolean);   // (what the game says the chest holds: its drop)

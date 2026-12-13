@@ -8,7 +8,7 @@ import { idDecimal, resolveArea, type ContentReader } from "../src/core/resolve.
 import { evaluatePlayData, type PlayDataSpec } from "../src/core/playdata.ts";
 import { fitPicture, project, type MapFrame } from "../src/core/mapinfo.ts";
 import { iconSrc, nextPin } from "../src/ui/MapCanvas.tsx";
-import { cataloguePins, linked, linkWords, type CatalogueLine } from "../src/core/catalogue.ts";
+import { cataloguePins, facilityOf, linked, linkWords, type CatalogueLine } from "../src/core/catalogue.ts";
 
 const spec: AreaSpec = {
   id: "Test", name: "Test Area", source: "test", pins: [
@@ -272,6 +272,18 @@ export default {
       ...reader({ GhostShop_CouponNum: 100 }, "One"), line: (i) => (i === 2 ? "available" : "done"),
     });
     assert.equal(sold.pins[1].state, "done", "the first Big Poe: counter 100");
+    // a line with no placement of its own goes to the facility its name speaks of (made-up flags)
+    const fac = (flag: string) => ({ id: flag, map: "Wood_Child", position: [5, 0, 5] as [number, number, number],
+      actor: "MapIconFacilityAnchor", params: { MapIconFacilityIsOpen: flag } });
+    const doors = [fac("Wood_MiniGame_BombchuBowling_FirstTalk"), fac("HaveTalked_Animal_Frog_Blue"),
+      fac("HavePlayedEvent.Dm_FairyFountain_Wood")];
+    assert.equal(facilityOf({ id: "heart.wood.bombchu_bowling", kind: "heart" }, doors)?.id, doors[0].id);
+    assert.equal(facilityOf({ id: "heart.wood.frogs_in_the_rain", kind: "heart" }, doors)?.id, doors[1].id, "frogs: Frog");
+    assert.equal(facilityOf({ id: "fairy.wood.gift_of_improved_spin", kind: "fairy" }, doors)?.id, doors[2].id, "a fairy: the fountain");
+    assert.equal(facilityOf({ id: "heart.wood.dampes_grave_visit", kind: "heart" }, doors), null, "no word in common: no place");
+    const withDoor = cataloguePins([{ id: "heart.wood.bombchu_bowling", kind: "heart", area: "Wood", place: "Wood", placements: [] }],
+      ["Wood"], doors, () => null);
+    assert.deepEqual([withDoor[0].at, withDoor[0].map], [[5, 0, 5], "Wood_Child"], "drawn at the facility's door");
   } },
 
   // made-up flags and families: the engine's rules, the unreadable ones shown rather than counted as 0, the medals

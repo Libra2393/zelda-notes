@@ -46,13 +46,16 @@ not here.
 
 ## Getting around while you check pins: the warp tool
 
-`tools/warp/` is a separate developer's mod, **Zelda Notes Warp (dev)**. Zelda Notes never moves Link; this one does
-(it asks for `state.write`), so it stays out of the release. Run it beside Zelda Notes
-(`Longshot.exe mod run tools/warp`, or add the folder as a mod).
+**Zelda Notes Warp (dev)** is a separate developer's mod that lives in a sibling folder, `zelda-notes-warp` (next to
+this repo, not inside it: a mod's folder is the whole mod, and the warp must not become part of Zelda Notes). Zelda
+Notes never moves Link; the warp does (it asks for `state.write`, so it is `multiplayer = "host"`), so it stays out of
+the release. Run it beside Zelda Notes.
 
 - **Warp to a pin:** in Zelda Notes' Map select a pin, close the window, press **Warp** (F8, or Minus + D-pad Up).
-  Link is taken to that pin's map (through the game's own map change) and set down on the pin.
-- **A route:** put stops in `tools/warp/route.json` (`[{ "label", "map", "at": [x, y, z] }]`, see
-  `route.example.json`), then **Next** / **Back** (F9 / F7, or Minus + D-pad Right / Left). Positions come from your
-  own game (Zelda Notes' dev log), so `route.json` is git-ignored: never commit it.
+  Link is taken to that pin's map (through the game's own map change) and set down on the pin. Zelda Notes only
+  announces the selected pin (its `selected` event, no permission); it writes nothing.
+- **A route:** put stops in the warp's `route.json` (`[{ "label", "map", "at": [x, y, z] }]`, see
+  `route.example.json`), then **Next** / **Back** (F9 / F7, or Minus + D-pad Right / Left). The file is read again at
+  each press. Positions come from your own game (Zelda Notes' dev log), so `route.json` is git-ignored: never commit
+  it.
 - Every warp is logged (`warp: ...`, then where Link ended up), so a check driven from the log can confirm the arrival.

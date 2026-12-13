@@ -26,6 +26,8 @@ export interface Pin {
   map?: string;
   /** Every map it was found on (the same placement in both eras' maps: one pin, found in each). */
   maps?: string[];
+  /** The placements it is (a catalogue line's; a Gold Skulltula has two): a dungeon floor's pins by them. */
+  placements?: string[];
   /** From the Progress catalogue, in the player's language: what it gives, what it takes, how to get it, and its
    *  kind's name. */
   reward?: string;

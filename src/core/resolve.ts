@@ -98,7 +98,8 @@ function zonesOf(placed: Placement[]): Zone[] {
     const name = p.params?.Location;
     if (typeof name !== "string" || !p.position || !p.scale) continue;
     const shape = typeof p.params?.RigidBodyShapeType === "number" ? p.params.RigidBodyShapeType : 1;
-    out.push({ name, shape, at: p.position, size: p.scale, turn: p.rotation?.[1] ?? 0 });
+    // (read.placements gives a Rotate in degrees, as Longshot's #3796 does; the turn is kept in radians)
+    out.push({ name, shape, at: p.position, size: p.scale, turn: ((p.rotation?.[1] ?? 0) * Math.PI) / 180 });
   }
   return out;
 }

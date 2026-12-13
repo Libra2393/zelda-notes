@@ -6,11 +6,14 @@
 import { Box, Canvas, Pressable, styles, useFrame, useRef } from "longshot/ui";
 import { rightStick } from "./stick.ts";
 import type { AreaResult, PinState } from "../core/evaluate.ts";
-import { areaOf, pictureOf, project, FIELD_ASPECT, type MapInfo } from "../core/mapinfo.ts";
+import { fitPicture, project, type Floor, type MapFrame } from "../core/mapinfo.ts";
 
-const HIT = 28;
+const HIT = 32;
+export const W = 960;
+export const H = 600;
+const ICON = 30;
 const s = styles({
-  map: { position: "relative", size: { width: 960, height: 960 / FIELD_ASPECT }, flexShrink: 0 },
+  map: { position: "relative", size: { width: W, height: H }, flexShrink: 0 },
   art: { position: "absolute", inset: { left: 0, top: 0 }, size: { width: "100%", height: "100%" } },
   // a pin's control: an empty ring over its mark, lit when the cursor is on it
   hit: {
@@ -18,42 +21,48 @@ const s = styles({
     borderColor: "transparent", focus: { borderColor: "$accent" }, hover: { borderColor: "$accent" },
   },
 });
-const W = 960;
-const H = 960 / FIELD_ASPECT;
+
+/** The game's map-screen icon of each kind of pin, and its taken variant (the game's own check mark in it): the
+ *  names the game's layouts give them (as Longshot's Progress map uses them). */
+const ICONS: Record<string, { icon: string; taken?: string }> = {
+  chest: { icon: "MapIconTreasure_00", taken: "MapIconTreasure_01" },
+  skulltula: { icon: "MapIconCollectSkullSign_00", taken: "MapIconCollectSkullSignCheck_00" },
+  heart: { icon: "MapIconCollectHeartPiece_00", taken: "MapIconCollectHeartPieceCheck_00" },
+  fairy: { icon: "MapIconGreatFairy_00" },
+  bean: { icon: "MapIconMagicBean_00" },
+  poe: { icon: "MapIconGhostShop_00" },
+};
+
+/** A pin's icon as a Canvas draws it: the game's icon, its taken variant once done (both cut to one frame, so it stays
+ *  put), grey while the save can't get it yet; null for a kind with no icon of the game's (a dot is drawn). */
+export function iconSrc(type: string, state: PinState, locked: boolean): string | null {
+  const i = ICONS[type];
+  if (!i || state === "unknown") return null;
+  const name = state === "done" && i.taken ? `${i.taken}/${i.icon}` : i.taken ? `${i.icon}/${i.taken}` : i.icon;
+  return `mapIcon:${name}${locked && state === "open" ? "?grey" : ""}`;
+}
 
 const FILL: Record<PinState, string> = { done: "$good", open: "#ffffff", unknown: "$muted" };
-const LOCKED = "#b8ad99";
 const MARK: Record<PinState, string> = { done: "✓", open: "", unknown: "?" };
 
-export interface Placed { id: string; label: string; state: PinState; x: number; y: number; locked?: boolean }
+export interface Placed {
+  id: string; label: string; type: string; state: PinState; x: number; y: number; locked?: boolean;
+}
 
-/** The area's pins placed on `map`'s picture: the pins found on that map (an era's: a pin in both eras is on both),
- *  as the app's map shows each era's own. Null when the game has no picture or no camera for it. */
-const logged = new Set<string>();
-
-export function placePins(info: MapInfo, r: AreaResult, map: string, debug?: (line: string) => void):
-  { picture: string; pins: Placed[] } | null {
-  const picture = pictureOf(info, map);
-  const area = areaOf(info, map);
-  const capture = area?.capture;
-  if (!picture || !area || !capture) return null;
-  // (an era's alternative map, Kakariko's or Zora's Domain's later state, is drawn on that era's picture)
+/** The area's pins placed on a map's picture (or one of its dungeon's floors): the pins found on that map (an era's: a
+ *  pin in both eras is on both; an era's _Alternative map is drawn on its picture), on the floor when one is chosen
+ *  (the placements the game's map screen shows on it). In a box of W x H, the picture's drawn part filling it. */
+export function placePins(frame: MapFrame, r: AreaResult, map: string, floor: Floor | null): Placed[] {
+  const fit = fitPicture(frame, W, H);
   const onMap = (m: string) => m === map || m === `${map}_Alternative`;
-  const on = r.pins.filter((p) => p.pin.at && (p.pin.maps ?? (p.pin.map ? [p.pin.map] : [])).some(onMap));
-  const pins = on.map(({ pin, state, line }) => {
-    const { u, v } = project(capture, pin.at![0], pin.at![2]);
-    return { id: pin.id, label: pin.label, state, x: u * W, y: v * H, ...(line === "locked" ? { locked: true } : {}) };
-  });
-  if (debug && !logged.has(map)) {   // (once a map a run: what the projection made of it, for a check by eye)
-    logged.add(map);
-    debug(`map ${map}: picture ${picture}, capture of ${area.location} at (${capture.x}, ${capture.z}) `
-      + `height ${capture.height}; ${pins.length} pins`);
-    for (const p of on.slice(0, 12)) {
-      const { u, v } = project(capture, p.pin.at![0], p.pin.at![2]);
-      debug(`  ${p.pin.label}: world (${p.pin.at![0].toFixed(1)}, ${p.pin.at![2].toFixed(1)}) -> u ${u.toFixed(3)} v ${v.toFixed(3)}`);
-    }
-  }
-  return { picture, pins };
+  const onFloor = (ids: readonly string[] | undefined) => !floor || (ids ?? []).some((id) => floor.places.includes(id));
+  return r.pins
+    .filter((p) => p.pin.at && (p.pin.maps ?? (p.pin.map ? [p.pin.map] : [])).some(onMap) && onFloor(p.pin.placements))
+    .map(({ pin, state, line }) => {
+      const { u, v } = project(frame, pin.at![0], pin.at![2]);
+      return { id: pin.id, label: pin.label, type: pin.type, state, x: fit.x + u * fit.w, y: fit.y + v * fit.h,
+        ...(line === "locked" ? { locked: true } : {}) };
+    });
 }
 
 /** The pin a push of the stick goes to from `from` (none: from the map's middle): the nearest one within about 37
@@ -61,7 +70,7 @@ export function placePins(info: MapInfo, r: AreaResult, map: string, debug?: (li
  *  straight ahead beats a closer one off to the side. Null when there is none that way. `dx`, `dy` in screen terms
  *  (right and down positive). */
 export function nextPin(pins: readonly Placed[], from: Placed | null, dx: number, dy: number,
-  w = W, h = H): Placed | null {
+  w: number = W, h: number = H): Placed | null {
   const len = Math.hypot(dx, dy);
   if (len === 0) return null;
   const ux = dx / len, uy = dy / len;
@@ -111,21 +120,32 @@ function useStickWalk(pins: readonly Placed[], selected: string | null, onSelect
   });
 }
 
-export function MapCanvas(props: { picture: string; pins: Placed[]; selected: string | null;
+export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; pins: Placed[]; selected: string | null;
   onSelect: (id: string | null) => void; debug?: (line: string) => void }) {
   const shown = props.pins.filter((p) => p.x >= 0 && p.x <= W && p.y >= 0 && p.y <= H);
   useStickWalk(shown, props.selected, props.onSelect, props.debug);
+  const fit = fitPicture(props.frame, W, H);
   return (
     <Box style={s.map}>
       <Canvas
         style={s.art}
         onDraw={(d) => {
-          d.image(`game:${props.picture}`, { x: 0, y: 0, w: W, h: H, fit: "fill" });
+          d.clip({ x: 0, y: 0, w: W, h: H }, (c) => {
+            const f = props.floor;
+            // (a floor: the whole dungeon faint under it, then the floor's ground and rooms, as the game shows one)
+            if (props.frame.picture) c.image(`map:${props.frame.picture}`, { ...fit, fit: "fill", ...(f ? { tint: "#ffffff40" } : {}) });
+            if (f?.back) c.image(`map:${f.back}`, { ...fit, fit: "fill" });
+            if (f?.main) c.image(`map:${f.main}`, { ...fit, fit: "fill" });
+          });
           for (const p of shown) {
-            if (p.id === props.selected) d.circle({ x: p.x, y: p.y, r: 17, fill: "$accent" });
+            if (p.id === props.selected) d.circle({ x: p.x, y: p.y, r: ICON / 2 + 5, fill: "$accent" });
+            const src = iconSrc(p.type, p.state, !!p.locked);
+            if (src) {
+              d.image(src, { x: p.x, y: p.y, size: ICON });
+              continue;
+            }
             d.circle({ x: p.x, y: p.y, r: 11, fill: "#3a2a1a" });
-            // (an open pin the save can't get yet: a dimmer white, as the app greys what is out of reach)
-            d.circle({ x: p.x, y: p.y, r: 9, fill: p.locked && p.state === "open" ? LOCKED : FILL[p.state] });
+            d.circle({ x: p.x, y: p.y, r: 9, fill: FILL[p.state] });
             if (MARK[p.state]) d.text(MARK[p.state], { x: p.x, y: p.y - 9, size: 14, color: "#1a1208", align: "center" });
           }
         }}

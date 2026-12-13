@@ -6,8 +6,8 @@ import { evaluateArea, type FlagReader } from "../src/core/evaluate.ts";
 import type { AreaSpec, RuleSpec } from "../src/core/spec.ts";
 import { idDecimal, resolveArea, type ContentReader } from "../src/core/resolve.ts";
 import { evaluatePlayData, type PlayDataSpec } from "../src/core/playdata.ts";
-import { areaOf, loadMapInfo, pictureOf, project } from "../src/core/mapinfo.ts";
-import { nextPin } from "../src/ui/MapCanvas.tsx";
+import { fitPicture, project, type MapFrame } from "../src/core/mapinfo.ts";
+import { iconSrc, nextPin } from "../src/ui/MapCanvas.tsx";
 import { cataloguePins, linked, linkWords, type CatalogueLine } from "../src/core/catalogue.ts";
 
 const spec: AreaSpec = {
@@ -320,35 +320,24 @@ export default {
     assert.deepEqual(d.medals.map((m) => [m.tier, m.next]), [[2, 20], [0, 2], [null, null], [null, null]]);
   } },
 
-  // made-up map files: the menu's areas and pictures, the captures, a point projected, the capture a map's pins fit
-  "map info: pictures by map, each area's own camera, the projection": { fake: true, run: async (_game, assert) => {
-    const files: Record<string, unknown> = {
-      "Game/MapMenuInfo/MapMenuInfo.game__ui__MapMenuInfo.bgyml": { MapMenuParamArray: [
-        { LocationName: "TestWood", BancName: ["TestWood_Child", "TestWood_Adult"], TextureName: ["TestWood_Child_00", "TestWood_Adult_00", ""] },
-        { LocationName: "Broken" },
-        { LocationName: "NoCamera", BancName: ["NoCamera_Child"], TextureName: ["NoCamera_Child_00"] },
-      ] },
-      "Game/MapCaptureInfo/MapCaptureInfo.game__MapCaptureInfo.bgyml": { MapCaptureParamArray: [
-        { CameraPos: { X: 0, Y: 50, Z: 0 }, Height: 300 },
-        { CameraPos: { X: 1000, Y: 0, Z: 1000 }, Height: 100 },
-        { CameraPos: { X: 5 }, Height: 10 },
-      ] },
-    };
-    const info = await loadMapInfo(async (p) => files[p] ?? null);
-    assert.ok(info !== null);
-    assert.equal(info!.areas.length, 2, "an entry with no map is left out");
-    assert.equal(pictureOf(info!, "TestWood_Adult"), "UI/CustomTex/Map/Field/TestWood_Adult_00");
-    assert.equal(pictureOf(info!, "Nowhere"), null);
-    assert.equal(pictureOf({ areas: [{ location: "Dungeon", maps: ["Dungeon"], textures: ["Dungeon"], capture: null }] }, "Dungeon"),
-      null, "a dungeon's entry: no field picture");
-    const c = areaOf(info!, "TestWood_Adult")!.capture!;
-    assert.deepEqual(c, { x: 0, z: 0, height: 300 }, "the capture at the area's own place in the list");
-    assert.equal(areaOf(info!, "TestWood_Child")!.capture, c, "both eras: one camera");
-    assert.equal(areaOf(info!, "NoCamera_Child")!.capture, null, "a capture without a whole position: no camera");
-    assert.equal(areaOf(info!, "Nowhere"), null);
-    assert.deepEqual(project(c, 0, 0, 2), { u: 0.5, v: 0.5 }, "the camera's centre is the picture's");
-    assert.deepEqual(project(c, 150, 75, 2), { u: 1, v: 1 }, "the capture's span across, over the aspect down: half of each is the corner");
-    assert.equal(await loadMapInfo(async () => null), null, "no files: no map");
+  // a made-up frame: a point on the picture whichever way it lies, the drawn part filling a box, the game's icons
+  "map frame: the projection, the fit, the icons": { fake: true, run: async (_game, assert) => {
+    const f: MapFrame = { location: "Wood", picture: "Wood_00", left: -100, right: 100, top: -50, bottom: 50,
+      drawn: { left: 0.25, top: 0.25, right: 0.75, bottom: 0.75 }, floors: [] };
+    assert.deepEqual(project(f, 0, 0), { u: 0.5, v: 0.5 }, "the middle");
+    assert.deepEqual(project(f, 100, 50), { u: 1, v: 1 }, "the right and bottom edges");
+    assert.deepEqual(project({ ...f, left: 100, right: -100 }, -100, 50), { u: 1, v: 1 }, "a picture lying the other way");
+    // the drawn part (half of 200 x 100 world units: 100 x 50) fills a 400 x 400 box by its width: 4 px a unit
+    const fit = fitPicture(f, 400, 400);
+    assert.deepEqual(fit, { x: -200, y: 0, w: 800, h: 400 }, "the drawn part centred: 100 px above and below it");
+    const p = project(f, -50, -25);   // (the drawn part's top left corner)
+    assert.deepEqual([fit.x + p.u * fit.w, fit.y + p.v * fit.h], [0, 100]);
+    assert.equal(iconSrc("chest", "open", false), "mapIcon:MapIconTreasure_00/MapIconTreasure_01");
+    assert.equal(iconSrc("chest", "done", false), "mapIcon:MapIconTreasure_01/MapIconTreasure_00", "taken: the game's checked icon");
+    assert.equal(iconSrc("skulltula", "open", true), "mapIcon:MapIconCollectSkullSign_00/MapIconCollectSkullSignCheck_00?grey", "not yet: grey");
+    assert.equal(iconSrc("poe", "done", false), "mapIcon:MapIconGhostShop_00");
+    assert.equal(iconSrc("chest", "unknown", false), null, "unknown: a dot, no icon");
+    assert.equal(iconSrc("story", "open", false), null);
   } },
 
   // the right stick's walk: the nearest pin that way, straight ahead beating a closer one off to the side

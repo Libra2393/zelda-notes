@@ -18,12 +18,8 @@ one.
 
 ## Open
 
-- **Dungeon floor maps.** Dungeons show a pin list; their pictures are layered per floor in
-  `UI/CustomTex/Map/Dungeon/` (Main, Back, Alpha, Grad; some with State00/State01). Draw a floor's layers, put its pins
-  on it, and add a floor switch. Needs: how the layers combine (read the game's map screen), and each floor's camera.
 - **People, story and Gossip Stone pins.** The catalogue's story, quest, trade and minigame lines, placed where their
   people are.
-- **The app's icons.** Marker shapes like the app's for each kind, drawn by the mod (no app or game pictures shipped).
 - **Pin filters.** Show or hide each kind on the map, as the app's Display Filters do.
 - **My Play Data:** more of the app's stats and medals.
 - **Translations.** The catalogue's texts are in English and French; the mod's own words are English only so far.
@@ -34,6 +30,9 @@ This version of the game calls the Haunted Wasteland **Mirage Desert** and the D
 Colossus**; the mod uses the game's own names.
 
 ## Done (December 2026)
+
+- Every area's map from Longshot's `mapFrame` and `<Image map>`, the game's own map icons on the pins, dungeons whole and
+  floor by floor.
 
 - All 32 areas from Longshot's Progress catalogue: names, contents, needs, states (done / available / locked).
 - Chests read by their flags (`IsTreasureBoxOpen.<id>`, and the placement key for the few chests kept that way).

@@ -4,7 +4,7 @@
 
 import { Text, styles, useEffect, useGame, useSetting, useState, useSyncExternalStore } from "longshot/ui";
 import { MapCanvas, placePins } from "./MapCanvas.tsx";
-import { areaOf, hasParam, loadMapInfo, type MapInfo } from "../core/mapinfo.ts";
+import { gameFrame, hasMapFrame, type Floor, type MapFrame } from "../core/mapinfo.ts";
 import { state } from "longshot/game";
 import { Button, Card, Column, Divider, Grid, PageBody, Progress, Row } from "longshot/ui/kit";
 import { Pressable } from "longshot/ui";
@@ -52,37 +52,53 @@ function same(a: AreaResult, b: AreaResult): boolean {
   return a.id === b.id && a.key === b.key && a.name === b.name;
 }
 
-// the game's map data, read once (null: this Longshot can't, or the files aren't as expected)
-let mapInfo: Promise<MapInfo | null> | null = null;
-function useMapInfo(): MapInfo | null {
-  const [info, setInfo] = useState<MapInfo | null>(null);
+// each map's frame (its picture and where it lies over the world), read once a run; null: the game has no picture
+const frames = new Map<string, Promise<MapFrame | null>>();
+function useMapFrame(map: string | undefined): MapFrame | null {
+  const [frame, setFrame] = useState<{ map: string; frame: MapFrame | null } | null>(null);
   useEffect(() => {
-    if (!hasParam()) return;
-    mapInfo ??= loadMapInfo().catch(() => null);
+    if (!map || !hasMapFrame()) return;
+    let f = frames.get(map);
+    if (!f) {
+      f = gameFrame(map).catch(() => null);
+      frames.set(map, f);
+    }
     let live = true;
-    mapInfo.then((i) => { if (live) setInfo(i); });
+    f.then((got) => { if (live) setFrame({ map, frame: got }); });
     return () => { live = false; };
-  }, []);
-  return info;
+  }, [map]);
+  return frame && frame.map === map ? frame.frame : null;
 }
 
 type Era = "child" | "adult";
 
-/** The area's map for an era: the game's own pairing (its map screen lists each area's child map, then its adult
- *  one: Hyrule Castle's adult map is GanonCastle), else the _Child / _Adult name, else the area's first map. */
-function eraMap(area: AreaSpec, era: Era, info: MapInfo | null): string | undefined {
+/** The area's map for an era: its _Child / _Adult map, else (an area whose eras' maps are named otherwise: Hyrule
+ *  Castle's adult map is GanonCastle) the first map for a child and the second for an adult, else its only map. */
+function eraMap(area: AreaSpec, era: Era): string | undefined {
   const maps = area.maps ?? [];
-  const pair = info ? areaOf(info, maps[0] ?? "")?.maps : undefined;
-  const paired = pair?.[era === "adult" ? 1 : 0];
-  if (paired && maps.includes(paired)) return paired;
   const want = era === "adult" ? "_Adult" : "_Child";
-  return maps.find((m) => m.endsWith(want)) ?? maps[0];
+  const named = maps.find((m) => m.endsWith(want));
+  if (named) return named;
+  if (maps.some((m) => /_(Child|Adult)$/.test(m))) return maps[0];
+  return (era === "adult" ? maps[1] : maps[0]) ?? maps[0];
 }
 
 /** Whether the area has a different map in each era (the switch shows only then). */
-function bothEras(area: AreaSpec, info: MapInfo | null): boolean {
-  const child = eraMap(area, "child", info), adult = eraMap(area, "adult", info);
+function bothEras(area: AreaSpec): boolean {
+  const child = eraMap(area, "child"), adult = eraMap(area, "adult");
   return !!child && !!adult && child !== adult;
+}
+
+/** A dungeon's floors: "All" (the whole dungeon) and each floor, top to bottom; the one shown is marked. */
+function FloorSwitch(props: { floors: readonly Floor[]; floor: number; onChange: (i: number) => void }) {
+  return (
+    <Row gap="$space.2">
+      <Button onPress={() => props.onChange(-1)}>{`${props.floor === -1 ? "● " : ""}All`}</Button>
+      {props.floors.map((f, i) => (
+        <Button key={f.name} onPress={() => props.onChange(i)}>{`${props.floor === i ? "● " : ""}${f.name}`}</Button>
+      ))}
+    </Row>
+  );
 }
 
 /** Child / Adult: which era's picture the map shows. It opens on Link's own; the one shown is marked. */
@@ -102,20 +118,24 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
   debug?: (line: string) => void }) {
   const r = useGame(() => evaluateArea(props.area, gameReader), same);
   const [show] = useSetting("mapArt");
-  const info = useMapInfo();
   const age = useGame(() => state().age);
   const [picked, setPicked] = useState<Era | null>(null);   // (null: Link's own era)
   const era: Era = picked ?? (age === "adult" ? "adult" : "child");
   const [selected, setSelected] = useState<string | null>(null);
-  const map = eraMap(props.area, era, info);
-  const placed = show && info && map ? placePins(info, r, map, props.debug) : null;
+  const [floorIndex, setFloor] = useState(-1);   // (-1: the whole dungeon)
+  const map = eraMap(props.area, era);
+  const frame = useMapFrame(show ? map : undefined);
+  const drawable = frame && (frame.picture || frame.floors.some((f) => f.back || f.main)) ? frame : null;
+  const floor = drawable && floorIndex >= 0 ? drawable.floors[floorIndex] ?? null : null;
+  const placed = drawable && map ? placePins(drawable, r, map, floor) : null;
   const pinList = <PinList r={r} onSelect={setSelected} />;
   return (
     <Column style={s.body}>
       <Column style={s.head}>
       <Row justify="between">
         <Button onPress={props.onBack} autoFocus>◀ All areas</Button>
-        {placed && bothEras(props.area, info) ? <EraSwitch era={era} onChange={setPicked} /> : null}
+        {placed && bothEras(props.area) ? <EraSwitch era={era} onChange={setPicked} /> : null}
+        {drawable && drawable.floors.length ? <FloorSwitch floors={drawable.floors} floor={floorIndex} onChange={setFloor} /> : null}
       </Row>
       <Row justify="between">
         <Text style={s.title}>{r.name}</Text>
@@ -138,7 +158,7 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
       </Column>
       {placed ? (
         <Row style={s.split}>
-          <MapCanvas picture={placed.picture} pins={placed.pins} selected={selected} onSelect={setSelected}
+          <MapCanvas frame={drawable!} floor={floor} pins={placed} selected={selected} onSelect={setSelected}
             debug={props.debug} />
           <Column style={s.side}>
             <PinCard r={r} id={selected} />

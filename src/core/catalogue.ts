@@ -118,6 +118,7 @@ export function cataloguePins(lines: readonly CatalogueLine[], places: readonly 
       type: line.kind,
       label,
       requires,
+      placements: [...line.placements],
       ...(first ? { at: first.position, map: first.map, maps } : {}),
       ...(reward ? { reward } : {}),
       ...(needs ? { needs } : {}),

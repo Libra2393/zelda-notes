@@ -14,8 +14,8 @@ ZELDA NOTES app's Map and My Play Data screens drawn over the game, read live fr
 
 ## Status
 
-All 32 areas, field and dungeon, read from the Progress catalogue. Field areas show the game's map picture with the
-pins on it; dungeons show their pin list (their floor maps are next). Checked live on a 100% save and an in-progress
+All 32 areas, field and dungeon, read from the Progress catalogue. Every area shows the game's map picture with the
+pins on it in the game's own map icons; dungeons whole or floor by floor. Checked live on a 100% save and an in-progress
 save (December 2026).
 
 Being worked on: [docs/ROADMAP.md](docs/ROADMAP.md). The big one is the **live map**: our pins drawn on the game's own
@@ -23,13 +23,10 @@ map screen for the area Link is in.
 
 ## What it needs
 
-A Longshot nightly with:
-
-- `longshot/progress` (upstream main, December 2026 on);
-- `content.read.param`, `<Image game>` textures and `read.placements`' scale and rotation. These are in Libra2393's
-  Longshot branches (`feat/content-read-param`, `feat/ui-game-textures`, `feat/placements-scale`) and are being
-  proposed upstream; until they land, build Longshot from those branches. Without them the Map still works, but as
-  lists without pictures, and Hyrule Field, Lake Hylia and Lon Lon Ranch can't be told apart.
+A Longshot nightly from mid-December 2026 on: `longshot/progress` and the map screen's pictures and icons
+(`content.read.mapFrame`, `<Image map>`, `<Icon mapIcon>`, Longshot #3908). Hyrule Field, Lake Hylia and Lon Lon Ranch
+share one map and are told apart by the game's zones, which needs `read.placements`' rotation and scale (Longshot
+#3796, under review): without it those three areas can't be read yet.
 
 ## Layout
 
@@ -40,7 +37,7 @@ A Longshot nightly with:
 | `src/core/progressGame.ts` | `longshot/progress` in the game: the lines, their texts, their states kept through loads |
 | `src/core/resolve.ts` | reads an area's placements from the player's game (`content.read.placements`): where each pin is |
 | `src/core/evaluate.ts` | done / open / unknown per pin, pure (tested over made-up readers) |
-| `src/core/mapinfo.ts` | the game's map screen data (`content.read.param`): each area's picture and camera, the projection |
+| `src/core/mapinfo.ts` | each map's picture and where it lies over the world (`content.read.mapFrame`), a dungeon's floors, the projection |
 | `src/core/areas.ts` | the area specs, read one at a time as the Map asks |
 | `src/core/playdata*.ts` | My Play Data: the stats and medals |
 | `src/ui/` | the screens: the window, the area list, the map canvas, the pin list and card |

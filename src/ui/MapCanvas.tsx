@@ -135,6 +135,30 @@ function useStickWalk(pins: readonly Placed[], selected: string | null, onSelect
   });
 }
 
+/** A text's length in UTF-8 bytes (the game's scripts have no TextEncoder). */
+export function utf8Bytes(text: string): number {
+  let n = 0;
+  for (const ch of text) {
+    const c = ch.codePointAt(0)!;
+    n += c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4;
+  }
+  return n;
+}
+
+/** A text cut to fit `bytes` of UTF-8 (longshot/ui's 256 for a control's label), at a word where it can be, with an
+ *  ellipsis; whole characters only. */
+export function clip(text: string, bytes = 240): string {
+  const size = utf8Bytes;
+  if (size(text) <= bytes) return text;
+  let out = "";
+  for (const ch of text) {
+    if (size(out + ch) > bytes - 3) break;
+    out += ch;
+  }
+  const space = out.lastIndexOf(" ");
+  return (space > out.length / 2 ? out.slice(0, space) : out).trimEnd() + "…";
+}
+
 const logged = new Set<string>();
 
 export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: AreaResult; map: string;
@@ -142,7 +166,7 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
   const [size, setSize] = useState({ w: W, h: H });
   const pins = placePins(props.frame, props.r, props.map, props.floor, size.w, size.h);
   useStickWalk(pins, props.selected, props.onSelect, props.debug);
-  if (props.debug && !logged.has(props.map)) {   // (dev: once a map a run, what was placed)
+  if (props.debug && props.r.pins.length && !logged.has(props.map)) {   // (dev: once a map a run, what was placed)
     logged.add(props.map);
     props.debug(`map ${props.map}: picture ${props.frame.picture ?? "none"}, ${props.frame.floors.length} floors, `
       + `${pins.length} of ${props.r.pins.length} pins on it; box ${Math.round(size.w)}x${Math.round(size.h)}`);
@@ -190,7 +214,7 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
         }}
       />
       {pins.map((p) => (
-        <Pressable key={p.id} label={p.label} style={[s.hit, { inset: { left: p.x - HIT / 2, top: p.y - HIT / 2 } }]}
+        <Pressable key={p.id} label={clip(p.label)} style={[s.hit, { inset: { left: p.x - HIT / 2, top: p.y - HIT / 2 } }]}
           onFocus={() => props.onSelect(p.id)} />
       ))}
     </Box>

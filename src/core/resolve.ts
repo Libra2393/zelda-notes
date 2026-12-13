@@ -52,8 +52,21 @@ async function name(p: Placement, g: PinGroup, read: ContentReader): Promise<str
     return typeof item === "string" && item && item !== drop ? read.actorName(item) : null;
   }
   if ("actor" in l) return read.actorName(p.actor);
-  if ("messageOfActor" in l) return (await actorLines(p, l.messageOfActor, read))[0] ?? null;
+  if ("messageOfActor" in l) {
+    const first = (await actorLines(p, l.messageOfActor, read))[0];
+    return first ? shortName(first) : null;
+  }
   return p.name ? read.text(l.message, p.name) : null;
+}
+
+/** A list row's name from a long text: its first sentence, cut at a word past 48 characters. */
+export function shortName(text: string): string {
+  const one = text.replace(/\s+/g, " ").trim();
+  const sentence = /^(.+?[.!?])(\s|$)/.exec(one)?.[1] ?? one;
+  if (sentence.length <= 48) return sentence;
+  const cut = sentence.slice(0, 48);
+  const space = cut.lastIndexOf(" ");
+  return (space > 24 ? cut.slice(0, space) : cut).replace(/[,;:]$/, "") + "…";
 }
 
 /** The lines of a message named after the placement's actor (see ActorMessage), in order, up to the first the game
@@ -195,6 +208,7 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
   }
   const inArea = inSpecZone(spec, placed);
   const pins: Pin[] = [];
+  const actorOf = new Map<string, string>();   // (a pin's actor, for one pin per actor)
   const beside = new Set<string>();   // (pins of groups kept beside the catalogue: a Fairy Thought)
   const seen = new Set<string>();
   const dropsLooked = new Set<string>();
@@ -207,12 +221,16 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
       if (g.select.actors && !g.select.actors.includes(p.actor)) continue;
       if (g.select.actorPrefix && !p.actor.startsWith(g.select.actorPrefix)) continue;
       if (g.select.param && !(p.params && g.select.param in p.params)) continue;
-      if (seen.has(p.id)) {   // (found again on another era's map: the same pin, there too)
-        const again = pins.find((q) => q.id === p.id);
+      // (found again on another era's map, or the same actor again in a group of one pin per actor: the same pin,
+      //  there too)
+      const key = g.onePerActor ? `${g.type}:${p.actor}` : p.id;
+      if (seen.has(key)) {
+        const again = pins.find((q) => (g.onePerActor ? q.type === g.type && actorOf.get(q.id) === p.actor : q.id === p.id));
         if (again?.maps && !again.maps.includes(p.map)) again.maps.push(p.map);
         continue;
       }
-      seen.add(p.id);
+      seen.add(key);
+      actorOf.set(p.id, p.actor);
       n++;
       // a name the game can't give (no text archive for the language, a broken row) leaves the type's own label: a
       // label never costs the area its pins
@@ -233,7 +251,7 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
       }
       const label = withNotes(named ?? `${g.type} ${n}`, p, g);
       const more = g.label && "messageOfActor" in g.label
-        ? (await actorLines(p, g.label.messageOfActor, read).catch(() => [])).slice(1).join(" ") : "";
+        ? (await actorLines(p, g.label.messageOfActor, read).catch(() => [])).join(" ") : "";
       if (g.besideCatalogue) beside.add(p.id);
       pins.push({
         id: p.id,

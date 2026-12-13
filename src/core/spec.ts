@@ -62,6 +62,9 @@ export interface PinGroup {
    *  nothing readable yet (the pin shows as "?", saying why). */
   done: { placement: true } | { flagOfId: string; why?: string } | { flagOfActor: { from: string; to: string } }
     | { unreadable: string };
+  /** One pin per actor, not per placement: a thing the game places more than once (in each era, or again as a
+   *  reference) that is one thing to the player (a Fairy Thought). */
+  onePerActor?: true;
   /** What the pins are called as a kind (the list's second line, the tallies), the mod's own words. */
   typeLabel?: string;
   /** Kept beside Longshot's Progress catalogue: pins of a kind the catalogue has no lines for (a Fairy Thought). Where
@@ -71,7 +74,7 @@ export interface PinGroup {
 
 /** A message of the game's named after the placement's actor: the actor's name with `from` turned into `to`, then
  *  `_00`, `_01`... for its lines (HrlField_Note_24 -> Note_24_00, Note_24_01 in EventFlowMsg/HrlField_Note_00). The
- *  first line is the pin's label, the rest its detail. A `flagOfActor` done is the same turn: HrlField_Note_24 ->
+ *  pin's label is the first line's start (a sentence, cut short), its detail the whole text. A `flagOfActor` done is the same turn: HrlField_Note_24 ->
  *  HaveReadHrlField_Note24. */
 export interface ActorMessage { file: string; from: string; to: string }
 

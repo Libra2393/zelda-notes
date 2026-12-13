@@ -122,7 +122,8 @@
           "to": "HaveReadHrlField_Note"
         }
       },
-      "besideCatalogue": true
+      "besideCatalogue": true,
+      "onePerActor": true
     }
   ],
   "catalogue": {

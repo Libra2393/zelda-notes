@@ -26,7 +26,9 @@ export const s = styles({
   // a pin's line is one line: it never wraps (a wrapped line was given one line's height and overdrew the next)
   line: { flexShrink: 0 },
   small: { fontSize: "$text.small" },
-  split: { gap: "$space.4", flexGrow: 1, minSize: { height: 0 } },
+  // (stretched: the kit's Row centres its children, which left the map no height at all, drawing nothing, and the
+  //  side column its content's height, spilling a long list over the panel's top and the floor buttons)
+  split: { gap: "$space.4", flexGrow: 1, minSize: { height: 0 }, alignItems: "stretch" },
   // (the card and the list beside the map: a fixed width, the map takes the rest)
   side: { flexShrink: 0, size: { width: 440 }, minSize: { height: 0 } },
   title: { fontSize: "$text.large", fontWeight: "bold" },
@@ -146,10 +148,13 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
   const drawable = pictured ?? (show && map && frame === null && hasMapFrame()
     ? framePins(r.pins.filter((p) => p.pin.at && onMap(p.pin, map)).map((p) => p.pin.at!)) : null);
   // (a dungeon the game has no whole picture of, Spirit Temple's: its first floor, and no "All")
-  const shownFloor = drawable && !drawable.picture && floorIndex < 0 ? 0 : floorIndex;
+  const first = drawable ? Math.max(0, drawable.floors.findIndex((f) => f.name === "1F")) : 0;
+  const shownFloor = drawable && !drawable.picture && floorIndex < 0 ? first : floorIndex;
   const floor = drawable && shownFloor >= 0 ? drawable.floors[shownFloor] ?? null : null;
   // (the list follows the map: the pins of the era shown, and those found on no map, a Big Poe, a fairy)
-  const listed = drawable && map ? r.pins.filter((p) => !p.pin.maps?.length || onMap(p.pin, map)) : r.pins;
+  // (and on a floor, the pins on it, as the map shows them, with those on no map)
+  const listed = drawable && map ? r.pins.filter((p) => !p.pin.maps?.length || (onMap(p.pin, map)
+    && (!floor || !p.pin.at || (p.pin.placements ?? []).some((id) => floor.places.includes(id))))) : r.pins;
   const pinList = <PinList pins={listed} onSelect={setSelected} />;
   return (
     <Column style={s.body}>
@@ -181,7 +186,7 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
       <Divider />
       </Column>
       {drawable && map ? (
-        <Row style={s.split}>
+        <Row style={s.split} align="stretch">
           <MapCanvas frame={drawable} floor={floor} r={r} map={map} selected={selected} onSelect={setSelected}
             debug={props.debug} />
           <Column style={s.side}>

@@ -4,10 +4,10 @@
 import type { Tests } from "longshot/testing";
 import { evaluateArea, type FlagReader } from "../src/core/evaluate.ts";
 import type { AreaSpec, RuleSpec } from "../src/core/spec.ts";
-import { idDecimal, resolveArea, type ContentReader } from "../src/core/resolve.ts";
+import { idDecimal, resolveArea, shortName, type ContentReader } from "../src/core/resolve.ts";
 import { evaluatePlayData, type PlayDataSpec } from "../src/core/playdata.ts";
 import { fitPicture, framePins, project, type MapFrame } from "../src/core/mapinfo.ts";
-import { iconSrc, nextPin } from "../src/ui/MapCanvas.tsx";
+import { clip, iconSrc, nextPin, utf8Bytes } from "../src/ui/MapCanvas.tsx";
 import { cataloguePins, facilityOf, linked, linkWords, testRequirement, type CatalogueLine } from "../src/core/catalogue.ts";
 
 const spec: AreaSpec = {
@@ -308,19 +308,33 @@ export default {
   "catalogue: a group kept beside it makes pins of its own": { fake: true, run: async (_game, assert) => {
     const texts: Record<string, string> = { Thought_07_00: "A first line.", Thought_07_01: "A second." };
     const reader: ContentReader = {
+      // (the same spot placed twice on the child's map and once on the adult's: one thought)
       placements: async (m, a) => (m === "Wood_Child"
-        ? [{ id: "00000000000000f7", actor: "Spot_07", position: [1, 0, 1] }].filter((p) => !a || p.actor === a) : null),
+        ? [{ id: "00000000000000f7", actor: "Spot_07", position: [1, 0, 1] },
+          { id: "00000000000000f8", actor: "Spot_07", position: [1, 0, 1] }].filter((p) => !a || p.actor === a)
+        : m === "Wood_Adult" ? [{ id: "00000000000000f9", actor: "Spot_07", position: [1, 0, 1] }].filter((p) => !a || p.actor === a)
+        : null),
       actorName: async () => null, row: async () => null, mapName: async () => null,
       text: async (f, l) => (f === "Msg/Thoughts.msbt" ? texts[l] ?? null : null),
     };
-    const area = await resolveArea({ id: "Wood", name: "Wood", maps: ["Wood_Child"], source: "t", catalogue: { places: ["Wood"] },
-      groups: [{ type: "thought", typeLabel: "Thought", select: { actors: ["Spot_07"] }, besideCatalogue: true,
+    const area = await resolveArea({ id: "Wood", name: "Wood", maps: ["Wood_Child", "Wood_Adult"], source: "t",
+      catalogue: { places: ["Wood"] },
+      groups: [{ type: "thought", typeLabel: "Thought", select: { actors: ["Spot_07"] }, besideCatalogue: true, onePerActor: true,
         label: { messageOfActor: { file: "Msg/Thoughts.msbt", from: "Spot_", to: "Thought_" } },
         done: { flagOfActor: { from: "Spot_", to: "Read.Spot" } } }] },
       reader, undefined, async () => {}, { lines: async () => [], text: () => null });
-    assert.equal(area.pins.length, 1);
+    assert.equal(area.pins.length, 1, "one thought, though placed three times");
     const p = area.pins[0];
-    assert.deepEqual([p.label, p.detail, p.typeLabel, p.requires], ["A first line.", "A second.", "Thought", [{ flag: "Read.Spot07" }]]);
+    assert.deepEqual([p.label, p.detail, p.typeLabel, p.requires, p.maps],
+      ["A first line.", "A first line. A second.", "Thought", [{ flag: "Read.Spot07" }], ["Wood_Child", "Wood_Adult"]]);
+    // a long first line: its first sentence, cut at a word
+    assert.equal(shortName("Short and sweet. And more after it."), "Short and sweet.");
+    const long = shortName("I ended up down in the depths of a place where a terrifying monster showed up out of nowhere");
+    assert.ok(long.length <= 49 && long.endsWith("…") && !long.includes("  "), long);
+    // a control's label: at most 256 bytes, whole characters (made-up text, two bytes a character)
+    const cut = clip("é".repeat(300));
+    assert.ok(utf8Bytes(cut) <= 240 && cut.endsWith("…"), `${cut.length}`);
+    assert.equal(clip("short"), "short");
   } },
 
   // made-up flags and families: the engine's rules, the unreadable ones shown rather than counted as 0, the medals

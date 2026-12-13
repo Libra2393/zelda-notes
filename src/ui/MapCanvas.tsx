@@ -221,7 +221,7 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
             const at = { x: cell.x + fit.x, y: cell.y + fit.y, w: fit.w, h: fit.h };
             const f = cell.floor >= 0 ? props.frame.floors[cell.floor] : null;
             if (f && cells.length > 1)   // (All: each floor's name above its map)
-              d.text(f.name, { x: cell.x + cell.w / 2, y: cell.y - LABEL + 2, size: 18, color: "$text", align: "center" });
+              d.text(f.name, { x: cell.x + cell.w / 2, y: cell.y - LABEL + 2, size: 18, color: "$ink", align: "center" });
             d.clip({ x: cell.x, y: cell.y, w: cell.w, h: cell.h }, (c) => {
               if (f) {
                 // (one floor chosen: the game's whole-dungeon outline under it, the floors not shown as its dark shape

@@ -10,3 +10,6 @@ types/mod.schema.json
 _to_delete/
 # Local backups of scripts.
 *.bak-*
+
+# a warp route: positions read from your own game; never committed
+tools/warp/route.json

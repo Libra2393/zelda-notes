@@ -6,6 +6,7 @@ import { Text, styles, useEffect, useGame, useSetting, useState, useSyncExternal
 import { MapCanvas, onMap } from "./MapCanvas.tsx";
 import { framePins, gameFrame, hasMapFrame, type Floor, type MapFrame } from "../core/mapinfo.ts";
 import { state } from "longshot/game";
+import { event } from "longshot/mods";
 import { Button, Card, Column, Divider, Grid, PageBody, Progress, Row } from "longshot/ui/kit";
 import { Pressable } from "longshot/ui";
 import type { AreaSpec, ShippedSpec } from "../core/spec.ts";
@@ -118,6 +119,8 @@ function EraSwitch(props: { era: Era; onChange: (era: Era) => void }) {
   );
 }
 
+const selectedEvent = event<{ id: string; label: string; map: string; at: number[] } | null>("selected");
+
 function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; onBack: () => void;
   debug?: (line: string) => void }) {
   const r = useGame(() => evaluateArea(props.area, gameReader), same);
@@ -128,6 +131,14 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
   const [selected, setSelected] = useState<string | null>(null);
   const [floorIndex, setFloor] = useState(-1);   // (-1: the whole dungeon)
   const map = eraMap(props.area, era);
+  // the selected pin, told to any mod that listens (a developer's warp: tools/warp), on the era's map shown
+  useEffect(() => {
+    const pin = r.pins.find((p) => p.pin.id === selected)?.pin;
+    const on = pin?.at ? (map && onMap(pin, map) ? map : pin.map) : undefined;
+    try {
+      selectedEvent.emit(pin?.at && on ? { id: pin.id, label: pin.label, map: on, at: [...pin.at] } : null);
+    } catch { /* (an older Longshot with no events between mods) */ }
+  }, [selected, map]);
   const frame = useMapFrame(show ? map : undefined);
   const pictured = frame && map && (frame.picture || frame.floors.some((f) => f.back || f.main)) ? frame : null;
   // (a map the game has no picture of: our own plain ground with the pins at their places to each other)

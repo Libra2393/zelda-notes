@@ -1,0 +1,36 @@
+#:schema ../../types/mod.schema.json
+# A developer's tool, not part of Zelda Notes: it moves Link, so it asks to change the game (state.write), which
+# Zelda Notes itself never does. Run it beside Zelda Notes while mapping or checking pins; don't ship it to players.
+id = "libra2393/zelda-notes-warp"
+name = "Zelda Notes Warp (dev)"
+version = "0.1.0"
+license = "MIT"
+api = "0.1"
+runtime = "js"
+entry = "src/main.ts"
+permissions = ["state.read", "state.write", "input.read"]
+requires = ["world.travel", "player.setPosition"]
+
+[game]
+builds = ["*"]
+
+[[settings]]
+id = "toPin"
+type = "keybind"
+label = "Warp to the pin selected in Zelda Notes"
+default = "F8"
+pad = "minus+dpadUp"
+
+[[settings]]
+id = "next"
+type = "keybind"
+label = "Warp to the route's next stop (route.json)"
+default = "F9"
+pad = "minus+dpadRight"
+
+[[settings]]
+id = "back"
+type = "keybind"
+label = "Warp to the route's stop before"
+default = "F7"
+pad = "minus+dpadLeft"

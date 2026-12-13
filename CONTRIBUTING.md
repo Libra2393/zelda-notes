@@ -43,3 +43,16 @@ review.
 Some features Zelda Notes uses are being added to Longshot (the game's map data, its textures, the live map's
 screen state). That work goes to Longshot's own repository under its rules (its `CONTRIBUTING.md` and `AGENTS.md`),
 not here.
+
+## Getting around while you check pins: the warp tool
+
+`tools/warp/` is a separate developer's mod, **Zelda Notes Warp (dev)**. Zelda Notes never moves Link; this one does
+(it asks for `state.write`), so it stays out of the release. Run it beside Zelda Notes
+(`Longshot.exe mod run tools/warp`, or add the folder as a mod).
+
+- **Warp to a pin:** in Zelda Notes' Map select a pin, close the window, press **Warp** (F8, or Minus + D-pad Up).
+  Link is taken to that pin's map (through the game's own map change) and set down on the pin.
+- **A route:** put stops in `tools/warp/route.json` (`[{ "label", "map", "at": [x, y, z] }]`, see
+  `route.example.json`), then **Next** / **Back** (F9 / F7, or Minus + D-pad Right / Left). Positions come from your
+  own game (Zelda Notes' dev log), so `route.json` is git-ignored: never commit it.
+- Every warp is logged (`warp: ...`, then where Link ended up), so a check driven from the log can confirm the arrival.

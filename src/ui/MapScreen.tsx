@@ -6,6 +6,7 @@ import { Text, styles, useEffect, useGame, useSetting, useState, useSyncExternal
 import { MapCanvas, onMap } from "./MapCanvas.tsx";
 import { floorOf, framePins, gameFrame, hasMapFrame, type Floor, type MapFrame } from "../core/mapinfo.ts";
 import { state } from "longshot/game";
+import { linkPlace } from "../core/linkPlace.ts";
 import { event } from "longshot/mods";
 import { Button, Card, Column, Divider, Grid, PageBody, Progress, Row } from "longshot/ui/kit";
 import { Pressable } from "longshot/ui";
@@ -131,7 +132,9 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
   const [picked, setPicked] = useState<Era | null>(null);   // (null: Link's own era)
   const era: Era = picked ?? (age === "adult" ? "adult" : "child");
   const [selected, setSelected] = useState<string | null>(null);
-  const [floorIndex, setFloor] = useState(-1);   // (-1: the whole dungeon)
+  const [floorIndex, setFloor] = useState<number | null>(null);   // (-1: the whole dungeon; null: not chosen yet)
+  // (where Link was last in play, for the floor a dungeon opens on: the game's own map screen opens on his)
+  const here = linkPlace();
   const map = eraMap(props.area, era);
   // the selected pin, told to any mod that listens (a developer's warp: tools/warp), on the era's map shown
   useEffect(() => {
@@ -148,8 +151,13 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
   const drawable = pictured ?? (show && map && frame === null && hasMapFrame()
     ? framePins(r.pins.filter((p) => p.pin.at && onMap(p.pin, map)).map((p) => p.pin.at!)) : null);
   // (a dungeon the game has no whole picture of, Spirit Temple's: its first floor, and no "All")
-  const first = drawable ? Math.max(0, drawable.floors.findIndex((f) => f.name === "1F")) : 0;
-  const shownFloor = drawable && !drawable.picture && floorIndex < 0 ? first : floorIndex;
+  // (a dungeon opens on a floor, as the game's map screen does: Link's own when he is in it, else 1F, else the top.
+  //  Not on "All": the game's whole-dungeon picture is a black silhouette, the floors' pictures are the map)
+  const linkFloor = drawable && map && here && (here.map === map || here.map === `${map}_Alternative`)
+    ? floorOf(drawable.floors, { at: here.at }) : -1;
+  const first = drawable ? (linkFloor >= 0 ? linkFloor : Math.max(0, drawable.floors.findIndex((f) => f.name === "1F"))) : 0;
+  const shownFloor = !drawable?.floors.length ? -1
+    : floorIndex === null || (!drawable.picture && floorIndex < 0) ? first : floorIndex;
   const floor = drawable && shownFloor >= 0 ? drawable.floors[shownFloor] ?? null : null;
   // (the list follows the map: the pins of the era shown, and those found on no map, a Big Poe, a fairy)
   // (and on a floor, the pins on it, as the map shows them, with those on no map and those no floor claims, so

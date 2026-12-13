@@ -193,7 +193,10 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
               }
             }
             // (a floor: the whole dungeon faint under it, then the floor's ground and rooms, as the game shows one)
-            if (props.frame.picture) c.image(`map:${props.frame.picture}`, { ...fit, fit: "fill", ...(f ? { tint: "#ffffff40" } : {}) });
+            // (a dungeon's whole picture is a black silhouette of its rooms: faint, as ground under a floor or alone)
+            const silhouette = props.frame.floors.length > 0;
+            if (props.frame.picture) c.image(`map:${props.frame.picture}`, { ...fit, fit: "fill",
+              ...(f ? { tint: "#ffffff40" } : silhouette ? { tint: "#ffffff70" } : {}) });
             if (f?.back) c.image(`map:${f.back}`, { ...fit, fit: "fill" });
             if (f?.main) c.image(`map:${f.main}`, { ...fit, fit: "fill" });
           });

@@ -11,6 +11,7 @@ import { mount, type Mounted } from "longshot/ui";
 import log from "longshot/log";
 import type { ShippedSpec } from "./core/spec.ts";
 import { areaOfMap, loadAreas, retryFailed } from "./core/areas.ts";
+import { watchLink } from "./core/linkPlace.ts";
 import { NotesWindow } from "./ui/NotesWindow.tsx";
 import { forgetPlacements, placementChanged } from "./core/gameReader.ts";
 import { clearRightStick, noteRightStick } from "./ui/stick.ts";
@@ -70,6 +71,7 @@ function toggle(): void {
   takeController();
 }
 
+watchLink();
 loadAreas().then(
   (a) => {
     areas = a;

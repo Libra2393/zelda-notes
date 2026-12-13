@@ -499,4 +499,23 @@ export default {
     const r = evaluateArea(area, reader as unknown as FlagReader);
     assert.deepEqual([r.total, r.unknown, r.percent, r.byType[0].total, r.byType[0].info], [0, 0, 0, 1, true], "found, never counted");
   } },
+  // grottos (made-up names): one pin a spot though each era places it, "Grotto", hidden when a cover sits on it
+  "grottos: one pin a spot, a covered one hidden": { fake: true, run: async (_game, assert) => {
+    const all = [
+      { id: "00000000000000d1", actor: "Hole", position: [10, 5, 10], map: "W_Child" },
+      { id: "00000000000000d2", actor: "Hole", position: [10.2, 5, 9.9], map: "W_Adult" },
+      { id: "00000000000000d3", actor: "Hole", position: [40, 5, 0], map: "W_Child" },
+      { id: "00000000000000e1", actor: "Cover", position: [40.3, 5.5, 0.2], map: "W_Child" },
+    ];
+    const reader: ContentReader = {
+      placements: async (m, a) => all.filter((p) => p.map === m && (!a || p.actor === a)).map(({ map: _m, ...p }) => p),
+      actorName: async () => null, row: async () => null, mapName: async () => null, text: async () => null,
+    };
+    const area = await resolveArea({ id: "W", name: "W", maps: ["W_Child", "W_Adult"], source: "t",
+      groups: [{ type: "grotto", typeLabel: "Grottos", select: { actors: ["Hole"] }, label: { text: "Grotto" },
+        done: { unreadable: "nothing in the save" }, onePerPlace: true, coveredBy: ["Cover"], info: true }] }, reader);
+    assert.equal(area.pins.length, 2, "two spots, though three placements");
+    assert.deepEqual(area.pins.map((p) => [p.label, !!p.detail, p.info]), [["Grotto", false, true], ["Grotto", true, true]]);
+    assert.deepEqual(area.pins[0].maps, ["W_Child", "W_Adult"], "the first on both eras' maps");
+  } },
 } satisfies Tests;

@@ -52,6 +52,7 @@ async function name(p: Placement, g: PinGroup, read: ContentReader): Promise<str
     return typeof item === "string" && item && item !== drop ? read.actorName(item) : null;
   }
   if ("actor" in l) return read.actorName(p.actor);
+  if ("text" in l) return l.text;
   if ("messageOfName" in l) {
     const t = p.name ? await read.text(l.messageOfName, p.name) : null;
     return t ? shortName(t) : null;
@@ -178,6 +179,7 @@ function actorsWanted(spec: RuleSpec): string[] | null {
     if (g.select.actor) out.add(g.select.actor);
     else if (g.select.actors) for (const a of g.select.actors) out.add(a);
     else return null;
+    for (const a of g.coveredBy ?? []) out.add(a);
   }
   if (spec.zone) out.add("LocationArea");
   return [...out];
@@ -214,6 +216,7 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
   const pins: Pin[] = [];
   const actorOf = new Map<string, string>();   // (a pin's actor, for one pin per actor)
   const nameOf = new Map<string, string>();    // (a pin's placement Name, for one pin per name)
+  const spotOf = new Map<string, string>();    // (a pin's rounded spot, for one pin per place)
   const beside = new Set<string>();   // (pins of groups kept beside the catalogue: a Fairy Thought)
   const seen = new Set<string>();
   const dropsLooked = new Set<string>();
@@ -228,16 +231,20 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
       if (g.select.param && !(p.params && g.select.param in p.params)) continue;
       // (found again on another era's map, or the same actor again in a group of one pin per actor: the same pin,
       //  there too)
-      const key = g.onePerActor ? `${g.type}:${p.actor}` : g.onePerName && p.name ? `${g.type}#${p.name}` : p.id;
+      const spot = p.position ? `${Math.round(p.position[0])},${Math.round(p.position[2])}` : null;
+      const key = g.onePerActor ? `${g.type}:${p.actor}` : g.onePerName && p.name ? `${g.type}#${p.name}`
+        : g.onePerPlace && spot ? `${g.type}@${spot}` : p.id;
       if (seen.has(key)) {
         const again = pins.find((q) => (g.onePerActor ? q.type === g.type && actorOf.get(q.id) === p.actor
-          : g.onePerName && p.name ? q.type === g.type && nameOf.get(q.id) === p.name : q.id === p.id));
+          : g.onePerName && p.name ? q.type === g.type && nameOf.get(q.id) === p.name
+          : g.onePerPlace && spot ? q.type === g.type && spotOf.get(q.id) === spot : q.id === p.id));
         if (again?.maps && !again.maps.includes(p.map)) again.maps.push(p.map);
         continue;
       }
       seen.add(key);
       actorOf.set(p.id, p.actor);
       if (p.name) nameOf.set(p.id, p.name);
+      if (spot) spotOf.set(p.id, spot);
       n++;
       // a name the game can't give (no text archive for the language, a broken row) leaves the type's own label: a
       // label never costs the area its pins
@@ -257,7 +264,11 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
         }
       }
       const label = withNotes(named ?? `${g.type} ${n}`, p, g);
-      const more = g.label && "messageOfActor" in g.label
+      // (a cover over the spot, within a step across: a grotto under a rock or a storm cover)
+      const covered = g.coveredBy?.length && p.position && inArea.some((c) => g.coveredBy!.includes(c.actor) && c.position
+        && Math.hypot(c.position[0] - p.position![0], c.position[2] - p.position![2]) < 1.5);
+      const more = covered ? "Hidden: its entrance is covered until you open it."
+        : g.label && "messageOfActor" in g.label
         ? (await actorLines(p, g.label.messageOfActor, read).catch(() => [])).join(" ")
         : g.label && "messageOfName" in g.label && p.name
           ? ((await read.text(g.label.messageOfName, p.name).catch(() => null)) ?? "") : "";

@@ -103,6 +103,27 @@
       "onePerName": true,
       "info": true,
       "besideCatalogue": true
+    },
+    {
+      "type": "grotto",
+      "typeLabel": "Grottos",
+      "select": {
+        "actors": [
+          "LookAttentionActor_HidingHoleEntrance"
+        ]
+      },
+      "label": {
+        "text": "Grotto"
+      },
+      "done": {
+        "unreadable": "the save keeps nothing that says a grotto was found"
+      },
+      "onePerPlace": true,
+      "coveredBy": [
+        "FldObj_AirWall_HidingHoleCover"
+      ],
+      "info": true,
+      "besideCatalogue": true
     }
   ],
   "catalogue": {

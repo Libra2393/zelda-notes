@@ -44,6 +44,12 @@ export function testRequirement(test: string | undefined): Requirement | null {
   return flags.length === 1 ? flags[0] : { anyOf: flags };
 }
 
+/** A placement's dungeon room (its params.DefaultDungeonRoomIndex), when it has a whole number for one. */
+export function roomOf(p: { params?: Record<string, unknown> } | undefined): number | undefined {
+  const v = p?.params?.DefaultDungeonRoomIndex;
+  return typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : undefined;
+}
+
 /** The kinds of line that are pins: things to get at a place. Story steps, quests, trades and minigames are not. */
 export const PIN_KINDS: readonly string[] = ["chest", "heart", "skulltula", "bean", "poe", "fairy"];
 
@@ -185,6 +191,7 @@ export function cataloguePins(lines: readonly CatalogueLine[], places: readonly 
       requires,
       placements: [...line.placements],
       ...(first ? { at: first.position, map: first.map, maps } : {}),
+      ...(roomOf(first) !== undefined ? { room: roomOf(first) } : {}),
       ...(reward ? { reward } : {}),
       ...(needs ? { needs } : {}),
       ...(own(`${line.id}.detail`) ? { detail: linked(own(`${line.id}.detail`), ages) } : {}),

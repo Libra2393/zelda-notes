@@ -13,8 +13,11 @@ import { held } from "longshot/items";
 const SCREENS = ["Map", "My Play Data"];
 
 // the tabs are the window's height and no more (height only: a flexGrow here also stretched or squeezed widths in the
-// game), so their panel's scroll area has the window's height to scroll in
-const s = styles({ tabs: { size: { width: "100%", height: "100%" } } });
+// game), so their panel's scroll area has the window's height to scroll in. Backed as the pages are (their panel's
+// colour, a shade sunken, so the tab strip reads as its own band): the tab titles drew straight over the game's hearts
+// and were hard to read (Mark's photo).
+const s = styles({ tabs: { size: { width: "100%", height: "100%" }, background: "$surfaceSunken",
+  borderRadius: "$radius.card" } });
 
 export function NotesWindow(props: {
   areas: readonly ShippedSpec[];

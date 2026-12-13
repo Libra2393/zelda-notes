@@ -6,7 +6,7 @@
 import { Box, Canvas, Pressable, styles, useFrame, useRef, useState } from "longshot/ui";
 import { rightStick } from "./stick.ts";
 import type { AreaResult, PinState } from "../core/evaluate.ts";
-import { fitPicture, project, type Floor, type MapFrame } from "../core/mapinfo.ts";
+import { fitPicture, floorOf, project, type Floor, type MapFrame } from "../core/mapinfo.ts";
 
 const HIT = 32;
 // (the box the map is drawn in until it has been laid out: then the space the screen gives it)
@@ -62,11 +62,13 @@ export interface Placed {
 export function placePins(frame: MapFrame, r: AreaResult, map: string, floor: Floor | null, w: number, h: number):
   Placed[] {
   const fit = fitPicture(frame, w, h);
-  const onFloor = (ids: readonly string[] | undefined) => !floor || (ids ?? []).some((id) => floor.places.includes(id));
+  // (on a floor: the pins whose own floor it is, one floor each)
+  const shown = floor ? frame.floors.indexOf(floor) : -1;
+  const onFloor = (pin: AreaResult["pins"][number]["pin"]) => !floor || floorOf(frame.floors, pin) === shown;
   const edge = ICON / 2 + 2;
   const inside = (v: number, max: number) => Math.min(max - edge, Math.max(edge, v));
   return r.pins
-    .filter((p) => p.pin.at && onMap(p.pin, map) && onFloor(p.pin.placements))
+    .filter((p) => p.pin.at && onMap(p.pin, map) && onFloor(p.pin))
     .map(({ pin, state, line }) => {
       const { u, v } = project(frame, pin.at![0], pin.at![2]);
       return { id: pin.id, label: pin.label, type: pin.type, state,

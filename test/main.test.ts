@@ -6,7 +6,7 @@ import { evaluateArea, type FlagReader } from "../src/core/evaluate.ts";
 import type { AreaSpec, RuleSpec } from "../src/core/spec.ts";
 import { idDecimal, resolveArea, shortName, type ContentReader } from "../src/core/resolve.ts";
 import { evaluatePlayData, type PlayDataSpec } from "../src/core/playdata.ts";
-import { fitPicture, framePins, project, type MapFrame } from "../src/core/mapinfo.ts";
+import { fitPicture, floorOf, framePins, project, type MapFrame } from "../src/core/mapinfo.ts";
 import { clip, iconSrc, nextPin, utf8Bytes } from "../src/ui/MapCanvas.tsx";
 import { cataloguePins, facilityOf, linked, linkWords, testRequirement, type CatalogueLine } from "../src/core/catalogue.ts";
 
@@ -420,5 +420,19 @@ export default {
     const lone = pin("lone", 150, 150);
     assert.equal(nextPin([a, lone], a, 1, 0.3)?.id, "lone", "only off to the side (about 45 degrees): still reached");
     assert.equal(nextPin(pins, a, 0, 0), null);
+  } },
+  // a dungeon's floors (made-up): one floor a pin, by its placements, else its room, else its height
+  "map frame: each pin on one floor": { fake: true, run: async (_game, assert) => {
+    const floors = [
+      { name: "2F", back: null, main: null, places: ["a"], rooms: [3], y: 10 },
+      { name: "1F", back: null, main: null, places: ["b"], rooms: [1, 3], y: 0 },
+      { name: "B1", back: null, main: null, places: [], rooms: [7], y: -10 },
+    ];
+    assert.equal(floorOf(floors, { placements: ["b"], room: 7, at: [0, 20, 0] }), 1, "its placement's floor first");
+    assert.equal(floorOf(floors, { placements: ["z"], room: 7 }), 2, "then its room");
+    assert.equal(floorOf(floors, { room: 3 }), 0, "a room on two floors: the first");
+    assert.equal(floorOf(floors, { at: [0, 4, 0] }), 1, "then its height: 1F starts at 0");
+    assert.equal(floorOf(floors, { at: [0, -50, 0] }), -1, "below every floor: none");
+    assert.equal(floorOf([{ name: "1F", back: null, main: null, places: [] }], { at: [0, 0, 0] }), -1, "nothing tells");
   } },
 } satisfies Tests;

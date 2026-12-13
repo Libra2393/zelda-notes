@@ -5,7 +5,7 @@
 import { read } from "longshot/content";
 import { after } from "longshot/game";
 import type { ActorMessage, AreaSpec, Pin, PinGroup, RuleSpec } from "./spec.ts";
-import { cataloguePins, FACILITY, type CatalogueReader } from "./catalogue.ts";
+import { cataloguePins, FACILITY, roomOf, type CatalogueReader } from "./catalogue.ts";
 
 /** How the resolver reads the game: longshot/content's read in the game (gameContent), a fake of its own in tests. */
 export interface ContentReader {
@@ -265,6 +265,7 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
         ...("unreadable" in g.done ? { why: g.done.unreadable }
           : "flagOfId" in g.done && g.done.why ? { why: g.done.why } : {}),
         ...(p.position ? { at: p.position } : {}),
+        ...(roomOf(p) !== undefined ? { room: roomOf(p) } : {}),
         map: p.map,
         maps: [p.map],
       });

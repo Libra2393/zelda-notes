@@ -29,6 +29,8 @@ export interface Pin {
   maps?: string[];
   /** The placements it is (a catalogue line's; a Gold Skulltula has two): a dungeon floor's pins by them. */
   placements?: string[];
+  /** Its dungeon room (its placement's DefaultDungeonRoomIndex): its floor when no floor lists its placements. */
+  room?: number;
   /** From the Progress catalogue, in the player's language: what it gives, what it takes, how to get it, and its
    *  kind's name. */
   reward?: string;

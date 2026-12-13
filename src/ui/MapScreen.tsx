@@ -4,7 +4,7 @@
 
 import { Text, styles, useEffect, useGame, useSetting, useState, useSyncExternalStore } from "longshot/ui";
 import { MapCanvas, onMap } from "./MapCanvas.tsx";
-import { framePins, gameFrame, hasMapFrame, type Floor, type MapFrame } from "../core/mapinfo.ts";
+import { floorOf, framePins, gameFrame, hasMapFrame, type Floor, type MapFrame } from "../core/mapinfo.ts";
 import { state } from "longshot/game";
 import { event } from "longshot/mods";
 import { Button, Card, Column, Divider, Grid, PageBody, Progress, Row } from "longshot/ui/kit";
@@ -152,9 +152,16 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
   const shownFloor = drawable && !drawable.picture && floorIndex < 0 ? first : floorIndex;
   const floor = drawable && shownFloor >= 0 ? drawable.floors[shownFloor] ?? null : null;
   // (the list follows the map: the pins of the era shown, and those found on no map, a Big Poe, a fairy)
-  // (and on a floor, the pins on it, as the map shows them, with those on no map)
-  const listed = drawable && map ? r.pins.filter((p) => !p.pin.maps?.length || (onMap(p.pin, map)
-    && (!floor || !p.pin.at || (p.pin.placements ?? []).some((id) => floor.places.includes(id))))) : r.pins;
+  // (and on a floor, the pins on it, as the map shows them, with those on no map and those no floor claims, so
+  //  nothing is lost from the list)
+  const shownAt = floor && drawable ? drawable.floors.indexOf(floor) : -1;
+  const listed = drawable && map ? r.pins.filter((p) => {
+    if (!p.pin.maps?.length) return true;
+    if (!onMap(p.pin, map)) return false;
+    if (!floor) return true;
+    const at = floorOf(drawable.floors, p.pin);
+    return at === shownAt || at < 0;
+  }) : r.pins;
   const pinList = <PinList pins={listed} onSelect={setSelected} />;
   return (
     <Column style={s.body}>

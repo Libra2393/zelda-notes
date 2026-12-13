@@ -15,6 +15,31 @@ export interface Floor {
   main: string | null;
   /** The ids of the placements the map screen shows on it (chests, Gold Skulltulas, doors). */
   places: readonly string[];
+  /** The dungeon's rooms on it (a placement's room: its params.DefaultDungeonRoomIndex; a room may be on several). */
+  rooms?: readonly number[];
+  /** The height the floor starts at; null when the game's file says nothing of it. */
+  y?: number | null;
+}
+
+/** The floor a pin is on, as the game's map screen would put it (an index into `floors`, top to bottom), or -1 when
+ *  nothing tells: first by its placements (the floor that shows one of them), then by its room (the first floor that
+ *  has it), then by its height (the highest floor it stands at or above the start of). One floor only: a pin drawn on
+ *  every floor sat in the black between other floors' rooms (Mark's Spirit Temple photos). */
+export function floorOf(floors: readonly Floor[], pin: { placements?: readonly string[]; room?: number;
+  at?: readonly [number, number, number] }): number {
+  const ids = pin.placements ?? [];
+  let i = floors.findIndex((f) => ids.some((id) => f.places.includes(id)));
+  if (i >= 0) return i;
+  if (pin.room !== undefined) {
+    i = floors.findIndex((f) => f.rooms?.includes(pin.room!));
+    if (i >= 0) return i;
+  }
+  if (pin.at) {
+    const y = pin.at[1];
+    i = floors.findIndex((f) => typeof f.y === "number" && y >= f.y);
+    if (i >= 0) return i;
+  }
+  return -1;
 }
 
 export interface MapFrame {

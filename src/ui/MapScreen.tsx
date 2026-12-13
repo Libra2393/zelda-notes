@@ -55,7 +55,8 @@ function same(a: AreaResult, b: AreaResult): boolean {
 
 // each map's frame (its picture and where it lies over the world), read once a run; null: the game has no picture
 const frames = new Map<string, Promise<MapFrame | null>>();
-function useMapFrame(map: string | undefined): MapFrame | null {
+/** A map's frame: undefined while it is read, null when the game has none. */
+function useMapFrame(map: string | undefined): MapFrame | null | undefined {
   const [frame, setFrame] = useState<{ map: string; frame: MapFrame | null } | null>(null);
   useEffect(() => {
     if (!map || !hasMapFrame()) return;
@@ -68,7 +69,8 @@ function useMapFrame(map: string | undefined): MapFrame | null {
     f.then((got) => { if (live) setFrame({ map, frame: got }); });
     return () => { live = false; };
   }, [map]);
-  return frame && frame.map === map ? frame.frame : null;
+  if (!map || !hasMapFrame()) return null;
+  return frame && frame.map === map ? frame.frame : undefined;
 }
 
 type Era = "child" | "adult";
@@ -129,7 +131,8 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
   const frame = useMapFrame(show ? map : undefined);
   const pictured = frame && map && (frame.picture || frame.floors.some((f) => f.back || f.main)) ? frame : null;
   // (a map the game has no picture of: our own plain ground with the pins at their places to each other)
-  const drawable = pictured ?? (show && map && hasMapFrame()
+  // (only once the game has said it has none: not while its frame is still being read)
+  const drawable = pictured ?? (show && map && frame === null && hasMapFrame()
     ? framePins(r.pins.filter((p) => p.pin.at && onMap(p.pin, map)).map((p) => p.pin.at!)) : null);
   // (a dungeon the game has no whole picture of, Spirit Temple's: its first floor, and no "All")
   const shownFloor = drawable && !drawable.picture && floorIndex < 0 ? 0 : floorIndex;

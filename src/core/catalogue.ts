@@ -4,7 +4,12 @@
 // line's placements are found among the placements the area's rules read, which give its place on the map; a line
 // without one (a Big Poe, a fairy) is listed without a mark on the map.
 
-import type { Pin } from "./spec.ts";
+import type { Pin, Requirement } from "./spec.ts";
+
+/** A placement's id (16 hex digits, "0x" or not) in decimal, as the game's flags name a placement. */
+function decimal(id: string): string {
+  return BigInt(id.startsWith("0x") ? id : "0x" + id).toString();
+}
 
 /** One line of the catalogue, as catalogue() gives it (the fields this mod uses). */
 export interface CatalogueLine {
@@ -146,9 +151,17 @@ export function cataloguePins(lines: readonly CatalogueLine[], places: readonly 
     const rewardText = own(`${line.id}.reward`) ?? (inside && inside !== label ? inside : undefined);
     const reward = rewardText ? linked(capital(rewardText), ages) : undefined;
     const needs = linked(own(`${line.id}.needs`), ages);
+    // the line's state as the game works it out; while it gives none (the channel can go quiet with no error, seen
+    // after the mod reloads), what the save says of the line's own placements: a chest's flag or key, another
+    // placement's key (a Gold Skulltula's either id)
+    const ownState: Requirement | null = line.placements.length === 0 ? null
+      : line.kind === "chest"
+        ? { anyOf: line.placements.map((id) => ({ flagOrPlacement: { flag: `IsTreasureBoxOpen.${decimal(id)}`, id } })) }
+        : { anyOf: line.placements.map((id) => ({ placement: id })) };
+    const state: Requirement = ownState ? { orElse: [{ line: index }, ownState] } : { line: index };
     const requires: Pin["requires"] = line.kind === "poe"
       ? [{ anyOf: [{ line: index }, { counterAtLeast: { flag: POE_COUNTER, value: ++poes * 100 } }] }]
-      : [{ line: index }];
+      : [state];
     const maps = [...new Set(found.map((p) => p.map))];
     pins.push({
       id: line.id,

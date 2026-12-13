@@ -246,9 +246,9 @@ export default {
     const texts: Record<string, string> = { "chest.wood.big": "Big Chest", "chest.wood.big.needs": "Bombs · as an adult", "kind.chest": "Chests", "needs.adult": "as an adult" };
     const pins = cataloguePins(lines, ["Wood"], placed, (k) => texts[k] ?? null, (id) => (id === "00000000000000c1" ? "Gold Skulltula" : undefined));
     assert.deepEqual(pins.map((p) => [p.id, p.label, p.requires]), [
-      ["chest.wood.big", "Big Chest", [{ line: 0 }]],
+      ["chest.wood.big", "Big Chest", [{ orElse: [{ line: 0 }, { anyOf: [{ flagOrPlacement: { flag: "IsTreasureBoxOpen.161", id: "00000000000000a1" } }] }] }]],
       ["poe.wood.ghost", "poe", [{ anyOf: [{ line: 2 }, { counterAtLeast: { flag: "GhostShop_CouponNum", value: 100 } }] }]],
-      ["skulltula.wood.tree", "Gold Skulltula", [{ line: 4 }]],
+      ["skulltula.wood.tree", "Gold Skulltula", [{ orElse: [{ line: 4 }, { anyOf: [{ placement: "00000000000000c1" }] }] }]],
     ], "the area's pin kinds, in order; a placement the catalogue lacks (ee) is no pin");
     assert.deepEqual([pins[0].at, pins[0].map, pins[0].maps], [[1, 2, 3], "Wood_Child", ["Wood_Child", "Wood_Adult"]]);
     assert.equal(pins[0].needs, "Bombs - Adult Link");
@@ -267,6 +267,12 @@ export default {
       ...reader({ GhostShop_CouponNum: 0 }, "One"), line: (i) => (["done", "locked", "available", "done", null] as const)[i] ?? null,
     });
     assert.deepEqual(r.pins.map((p) => [p.state, p.line]), [["done", "done"], ["open", "available"], ["unknown", undefined]]);
+    // the game's states quiet: the save's own word on the placements
+    const quiet = evaluateArea({ id: "Wood", name: "Wood", source: "t", pins }, {
+      ...reader({ GhostShop_CouponNum: 0, "IsTreasureBoxOpen.161": 1 }, "One"), line: () => null,
+      placement: (id) => (id === "00000000000000c1" ? false : null),
+    });
+    assert.deepEqual(quiet.pins.map((p) => p.state), ["done", "unknown", "open"], "chest by its flag, Skulltula by its key, the Poe unknown");
     // a Big Poe sold: the Poe Collector's counter, as this game keeps it, though its line reads not done
     const sold = evaluateArea({ id: "Wood", name: "Wood", source: "t", pins }, {
       ...reader({ GhostShop_CouponNum: 100 }, "One"), line: (i) => (i === 2 ? "available" : "done"),

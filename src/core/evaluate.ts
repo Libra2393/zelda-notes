@@ -47,6 +47,10 @@ function requirement(r: Requirement, read: FlagReader): boolean | null {
   }
   if ("exp" in r) return read.exp(r.exp);
   if ("placement" in r) return read.placement(r.placement);
+  if ("orElse" in r) {
+    const first = requirement(r.orElse[0], read);
+    return first !== null ? first : requirement(r.orElse[1], read);
+  }
   if ("anyOf" in r) {
     let unknown = false;
     for (const one of r.anyOf) {
@@ -86,7 +90,8 @@ export function evaluateArea(spec: AreaSpec, read: FlagReader): AreaResult {
   const pins = spec.pins.map((pin) => {
     const state = pinState(pin, read);
     const r = pin.requires[0];
-    const lineOf = r && "anyOf" in r ? r.anyOf.find((x) => "line" in x) : r;
+    const inner = r && "orElse" in r ? r.orElse[0] : r;
+    const lineOf = inner && "anyOf" in inner ? inner.anyOf.find((x) => "line" in x) : inner;
     const line = lineOf && "line" in lineOf && read.line ? read.line(lineOf.line) : null;
     return line ? { pin, state, line } : { pin, state };
   });

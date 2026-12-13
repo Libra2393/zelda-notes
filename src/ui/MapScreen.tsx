@@ -173,7 +173,9 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
   return (
     <Column style={s.body}>
       <Column style={s.head}>
-      <Row justify="between">
+      {/* (the switches right after the back button, not at the far end: the D-pad's Right goes to the nearest control
+           that way, which at the far end was a pin of the map below, not the floors) */}
+      <Row gap="$space.4" wrap>
         <Button onPress={props.onBack} autoFocus>◀ All areas</Button>
         {drawable && bothEras(props.area) ? <EraSwitch era={era} onChange={setPicked} /> : null}
         {drawable && drawable.floors.length

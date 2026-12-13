@@ -6,7 +6,7 @@ import { evaluateArea, type FlagReader } from "../src/core/evaluate.ts";
 import type { AreaSpec, RuleSpec } from "../src/core/spec.ts";
 import { idDecimal, resolveArea, shortName, type ContentReader } from "../src/core/resolve.ts";
 import { evaluatePlayData, type PlayDataSpec } from "../src/core/playdata.ts";
-import { fitPicture, floorOf, framePins, project, type MapFrame } from "../src/core/mapinfo.ts";
+import { fitPicture, floorOf, floorView, framePins, project, type MapFrame } from "../src/core/mapinfo.ts";
 import { clip, iconSrc, layoutCells, nextPin, utf8Bytes } from "../src/ui/MapCanvas.tsx";
 import { cataloguePins, facilityOf, linked, linkWords, testRequirement, type CatalogueLine } from "../src/core/catalogue.ts";
 
@@ -455,5 +455,16 @@ export default {
     }
     assert.deepEqual(layoutCells(frame, frame.floors[2], 1000, 600), [{ floor: 2, x: 0, y: 0, w: 1000, h: 600 }], "a floor: the whole box");
     assert.deepEqual(layoutCells({ ...frame, floors: [] }, null, 1000, 600), [{ floor: -1, x: 0, y: 0, w: 1000, h: 600 }], "an area: its map");
+  } },
+  // a small floor fills its box (made-up frame): the drawn part narrowed round its pins, never past the whole's
+  "map frame: a floor's own view round its pins": { fake: true, run: async (_game, assert) => {
+    const f: MapFrame = { location: "D", picture: null, left: 0, right: 100, top: 0, bottom: 100,
+      drawn: { left: 0, top: 0, right: 1, bottom: 1 }, floors: [] };
+    assert.deepEqual(floorView(f, []).drawn, f.drawn, "no pins: as it is");
+    const v = floorView(f, [[40, 0, 40], [60, 0, 50]]).drawn;
+    assert.ok(v.left <= 0.4 && v.right >= 0.6 && v.top <= 0.4 && v.bottom >= 0.5, JSON.stringify(v));
+    assert.ok(v.right - v.left >= 0.35 - 1e-9 && v.bottom - v.top >= 0.35 - 1e-9, "at least 35% across and down");
+    const edge = floorView(f, [[1, 0, 99]]).drawn;
+    assert.ok(edge.left >= 0 && edge.bottom <= 1 && edge.right - edge.left >= 0.35 - 1e-9, `kept inside: ${JSON.stringify(edge)}`);
   } },
 } satisfies Tests;

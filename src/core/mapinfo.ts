@@ -83,6 +83,28 @@ export function fitPicture(f: MapFrame, w: number, h: number): { x: number; y: n
   return { x: (w - dw * scale) / 2 - d.left * fw, y: (h - dh * scale) / 2 - d.top * fh, w: fw, h: fh };
 }
 
+/** A dungeon floor's own view: the frame with its drawn part narrowed to the floor's pins (their box, padded a fifth
+ *  of its size each way, at least 35% of the drawn part across and down, kept inside it), so a small floor fills its
+ *  box rather than sitting tiny at the whole dungeon's scale (Shadow's B4). Every floor's pictures share the whole
+ *  dungeon's edges, so the narrowed frame places them and the pins alike. The frame as it is with no pins. */
+export function floorView(f: MapFrame, points: readonly (readonly [number, number, number])[]): MapFrame {
+  if (!points.length) return f;
+  const d = f.drawn;
+  const us = points.map((p) => project(f, p[0], p[2]).u), vs = points.map((p) => project(f, p[0], p[2]).v);
+  const span = (lo: number, hi: number, min: number, max: number) => {
+    const pad = (hi - lo) / 5;
+    let a = lo - pad, b = hi + pad;
+    const need = (max - min) * 0.35;
+    if (b - a < need) { const c = (a + b) / 2; a = c - need / 2; b = c + need / 2; }
+    if (a < min) { b += min - a; a = min; }
+    if (b > max) { a -= b - max; b = max; }
+    return [Math.max(min, a), Math.min(max, b)] as const;
+  };
+  const [left, right] = span(Math.min(...us), Math.max(...us), d.left, d.right);
+  const [top, bottom] = span(Math.min(...vs), Math.max(...vs), d.top, d.bottom);
+  return { ...f, drawn: { left, top, right, bottom } };
+}
+
 /** A frame of our own for a map the game draws no picture of (Gerudo Training Ground, inside Ganondorf's castle): the
  *  box round its pins' places, a tenth wider each way, north up, so the pins keep their places to each other on a
  *  plain ground. Null with fewer than two places. */

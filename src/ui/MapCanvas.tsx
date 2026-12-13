@@ -3,10 +3,11 @@
 // stick walk the map from pin to pin (the UI's focus moves to the nearest control in that direction), the selected one
 // ringed; the mouse over a pin selects it too.
 
-import { Box, Canvas, Pressable, styles, useFrame, useRef, useState } from "longshot/ui";
+import { Box, Canvas, Pressable, styles, useEffect, useFrame, useRef, useState } from "longshot/ui";
+import { after } from "longshot/time";
 import { rightStick } from "./stick.ts";
 import type { AreaResult, PinState } from "../core/evaluate.ts";
-import { fitPicture, floorOf, project, type Floor, type MapFrame } from "../core/mapinfo.ts";
+import { fitPicture, floorOf, floorView, project, type Floor, type MapFrame } from "../core/mapinfo.ts";
 
 const HIT = 32;
 // (the box the map is drawn in until it has been laid out: then the space the screen gives it)
@@ -56,7 +57,14 @@ export interface Placed {
 
 /** A part of the box one map is drawn in: the whole box (an area, or the dungeon floor chosen), or one of the
  *  dungeon's floors side by side when All is chosen. `floor`: the floor's index, -1 for an area's whole map. */
-export interface Cell { floor: number; x: number; y: number; w: number; h: number }
+export interface Cell { floor: number; x: number; y: number; w: number; h: number; view?: MapFrame }
+
+/** Each cell's view: a dungeon floor's own (floorView, round its pins), an area's the frame itself. */
+export function cellViews(frame: MapFrame, cells: Cell[], r: AreaResult, map: string): Cell[] {
+  if (!frame.floors.length) return cells.map((c) => ({ ...c, view: frame }));
+  return cells.map((c) => ({ ...c, view: floorView(frame, r.pins
+    .filter((p) => p.pin.at && onMap(p.pin, map) && floorOf(frame.floors, p.pin) === c.floor).map((p) => p.pin.at!)) }));
+}
 
 const GAP = 12;
 const LABEL = 26;   // (a floor's name above its picture, in All)
@@ -92,7 +100,7 @@ export function layoutCells(frame: MapFrame, floor: Floor | null, w: number, h: 
  *  kept just inside its edge, so it can be seen and chosen. */
 export function placePins(frame: MapFrame, r: AreaResult, map: string, floor: Floor | null, w: number, h: number):
   Placed[] {
-  const cells = layoutCells(frame, floor, w, h);
+  const cells = cellViews(frame, layoutCells(frame, floor, w, h), r, map);
   const edge = ICON / 2 + 2;
   const inside = (v: number, lo: number, size: number) => Math.min(lo + size - edge, Math.max(lo + edge, v));
   const out: Placed[] = [];
@@ -101,7 +109,7 @@ export function placePins(frame: MapFrame, r: AreaResult, map: string, floor: Fl
     const own = frame.floors.length ? floorOf(frame.floors, pin) : -1;
     const cell = cells.find((c) => c.floor === own);
     if (!cell) continue;
-    const fit = fitPicture(frame, cell.w, cell.h);
+    const fit = fitPicture(cell.view ?? frame, cell.w, cell.h);
     const { u, v } = project(frame, pin.at[0], pin.at[2]);
     out.push({ id: pin.id, label: pin.label, type: pin.type, state,
       x: inside(cell.x + fit.x + u * fit.w, cell.x, cell.w), y: inside(cell.y + fit.y + v * fit.h, cell.y, cell.h),
@@ -207,7 +215,20 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
     props.debug(`map ${props.map}: picture ${props.frame.picture ?? "none"}, ${props.frame.floors.length} floors, `
       + `${pins.length} of ${props.r.pins.length} pins on it; box ${Math.round(size.w)}x${Math.round(size.h)}`);
   }
-  const cells = layoutCells(props.frame, props.floor, size.w, size.h);
+  const cells = cellViews(props.frame, layoutCells(props.frame, props.floor, size.w, size.h), props.r, props.map);
+  // The game's pictures count against a mod's 16 MiB of decoded images (a floor's picture is up to 4 MiB), and one
+  // refused stays refused while the window keeps asking for it: a floor went missing by what was browsed before. So
+  // the pictures are few by design (a floor: the outline, its ground, its rooms; All: each floor's rooms alone), and a
+  // new view draws one frame with no pictures at all, which lets every old one go (a refused one too) before the
+  // view's own are asked for.
+  const viewKey = `${props.map}|${props.floor?.name ?? (props.frame.floors.length ? "All" : "")}`;
+  const [drawnKey, setDrawnKey] = useState(viewKey);
+  useEffect(() => {
+    if (drawnKey === viewKey) return;
+    const t = after(0.05, () => setDrawnKey(viewKey));
+    return () => t.off();
+  }, [viewKey]);
+  const pictures = drawnKey === viewKey;
   return (
     <Box style={s.map} onLayout={(l) => {
       if (l.width > 0 && l.height > 0 && (Math.abs(l.width - size.w) > 1 || Math.abs(l.height - size.h) > 1))
@@ -217,13 +238,18 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
         style={s.art}
         onDraw={(d) => {
           for (const cell of cells) {
-            const fit = fitPicture(props.frame, cell.w, cell.h);
+            const fit = fitPicture(cell.view ?? props.frame, cell.w, cell.h);
             const at = { x: cell.x + fit.x, y: cell.y + fit.y, w: fit.w, h: fit.h };
             const f = cell.floor >= 0 ? props.frame.floors[cell.floor] : null;
             if (f && cells.length > 1)   // (All: each floor's name above its map)
               d.text(f.name, { x: cell.x + cell.w / 2, y: cell.y - LABEL + 2, size: 18, color: "$ink", align: "center" });
             d.clip({ x: cell.x, y: cell.y, w: cell.w, h: cell.h }, (c) => {
-              if (f) {
+              if (!pictures) return;
+              if (f && cells.length > 1) {
+                // (All: each floor's rooms, its ground only where it has no rooms picture: one picture a floor)
+                const one = f.main ?? f.back;
+                if (one) c.image(`map:${one}`, { ...at, fit: "fill" });
+              } else if (f) {
                 // (one floor chosen: the game's whole-dungeon outline under it, the floors not shown as its dark shape
                 //  (Mark: they "can remain in the black outline"); then the floor's ground and rooms, as the game's map
                 //  screen draws one. Never under All: there every floor is drawn out, not a black screen)

@@ -151,13 +151,12 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
   const drawable = pictured ?? (show && map && frame === null && hasMapFrame()
     ? framePins(r.pins.filter((p) => p.pin.at && onMap(p.pin, map)).map((p) => p.pin.at!)) : null);
   // (a dungeon the game has no whole picture of, Spirit Temple's: its first floor, and no "All")
-  // (a dungeon opens on a floor, as the game's map screen does: Link's own when he is in it, else 1F, else the top.
-  //  Not on "All": the game's whole-dungeon picture is a black silhouette, the floors' pictures are the map)
+  // (a dungeon opens on a floor, as the game's map screen does: Link's own when he is in it, else 1F, else the top;
+  //  All, a choice, draws every floor out side by side)
   const linkFloor = drawable && map && here && (here.map === map || here.map === `${map}_Alternative`)
     ? floorOf(drawable.floors, { at: here.at }) : -1;
   const first = drawable ? (linkFloor >= 0 ? linkFloor : Math.max(0, drawable.floors.findIndex((f) => f.name === "1F"))) : 0;
-  const shownFloor = !drawable?.floors.length ? -1
-    : floorIndex === null || (!drawable.picture && floorIndex < 0) ? first : floorIndex;
+  const shownFloor = !drawable?.floors.length ? -1 : floorIndex === null ? first : floorIndex;
   const floor = drawable && shownFloor >= 0 ? drawable.floors[shownFloor] ?? null : null;
   // (the list follows the map: the pins of the era shown, and those found on no map, a Big Poe, a fairy)
   // (and on a floor, the pins on it, as the map shows them, with those on no map and those no floor claims, so
@@ -178,7 +177,7 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
         <Button onPress={props.onBack} autoFocus>◀ All areas</Button>
         {drawable && bothEras(props.area) ? <EraSwitch era={era} onChange={setPicked} /> : null}
         {drawable && drawable.floors.length
-          ? <FloorSwitch floors={drawable.floors} floor={shownFloor} all={!!drawable.picture} onChange={setFloor} /> : null}
+          ? <FloorSwitch floors={drawable.floors} floor={shownFloor} all onChange={setFloor} /> : null}
       </Row>
       <Row justify="between">
         <Text style={s.title}>{r.name}</Text>

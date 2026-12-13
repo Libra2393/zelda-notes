@@ -7,7 +7,7 @@ import type { AreaSpec, RuleSpec } from "../src/core/spec.ts";
 import { idDecimal, resolveArea, shortName, type ContentReader } from "../src/core/resolve.ts";
 import { evaluatePlayData, type PlayDataSpec } from "../src/core/playdata.ts";
 import { fitPicture, floorOf, framePins, project, type MapFrame } from "../src/core/mapinfo.ts";
-import { clip, iconSrc, nextPin, utf8Bytes } from "../src/ui/MapCanvas.tsx";
+import { clip, iconSrc, layoutCells, nextPin, utf8Bytes } from "../src/ui/MapCanvas.tsx";
 import { cataloguePins, facilityOf, linked, linkWords, testRequirement, type CatalogueLine } from "../src/core/catalogue.ts";
 
 const spec: AreaSpec = {
@@ -440,5 +440,20 @@ export default {
     assert.equal(floorOf(floors, { at: [0, 4, 0] }), 1, "then its height: 1F starts at 0");
     assert.equal(floorOf(floors, { at: [0, -50, 0] }), -1, "below every floor: none");
     assert.equal(floorOf([{ name: "1F", back: null, main: null, places: [] }], { at: [0, 0, 0] }), -1, "nothing tells");
+  } },
+  // All in a dungeon (made-up frame): every floor drawn out, each its own cell, none overlapping, inside the box
+  "map frame: All lays every floor out": { fake: true, run: async (_game, assert) => {
+    const fl = (name: string) => ({ name, back: `${name}_b`, main: `${name}_m`, places: [] as string[] });
+    const frame: MapFrame = { location: "D", picture: "D_all", left: 0, right: 100, top: 0, bottom: 100,
+      drawn: { left: 0, top: 0, right: 1, bottom: 1 }, floors: [fl("2F"), fl("1F"), fl("B1"), fl("B2")] };
+    const all = layoutCells(frame, null, 1000, 600);
+    assert.deepEqual(all.map((c) => c.floor), [0, 1, 2, 3], "every floor, top first");
+    for (const c of all) assert.ok(c.x >= 0 && c.y >= 0 && c.x + c.w <= 1000.5 && c.y + c.h <= 600.5 && c.w > 0 && c.h > 0, JSON.stringify(c));
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+      const a = all[i], b = all[j];
+      assert.ok(a.x + a.w <= b.x + 0.5 || b.x + b.w <= a.x + 0.5 || a.y + a.h <= b.y + 0.5 || b.y + b.h <= a.y + 0.5, `${i} and ${j} overlap`);
+    }
+    assert.deepEqual(layoutCells(frame, frame.floors[2], 1000, 600), [{ floor: 2, x: 0, y: 0, w: 1000, h: 600 }], "a floor: the whole box");
+    assert.deepEqual(layoutCells({ ...frame, floors: [] }, null, 1000, 600), [{ floor: -1, x: 0, y: 0, w: 1000, h: 600 }], "an area: its map");
   } },
 } satisfies Tests;

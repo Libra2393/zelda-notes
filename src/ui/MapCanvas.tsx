@@ -54,26 +54,60 @@ export interface Placed {
   id: string; label: string; type: string; state: PinState; x: number; y: number; locked?: boolean;
 }
 
-/** The area's pins placed on a map's picture (or one of its dungeon's floors): the pins found on that map (an era's: a
- *  pin in both eras is on both; an era's _Alternative map is drawn on its picture), on the floor when one is chosen
- *  (the placements the game's map screen shows on it). In a box of w x h, the picture's drawn part filling it; a pin
- *  whose place is outside the box (a grotto's chest under the map) is kept just inside its edge, so it can be seen and
- *  chosen. */
+/** A part of the box one map is drawn in: the whole box (an area, or the dungeon floor chosen), or one of the
+ *  dungeon's floors side by side when All is chosen. `floor`: the floor's index, -1 for an area's whole map. */
+export interface Cell { floor: number; x: number; y: number; w: number; h: number }
+
+const GAP = 12;
+const LABEL = 26;   // (a floor's name above its picture, in All)
+
+/** Where each map goes in a box of w x h. A floor chosen: that floor, the whole box. All, in a dungeon: every floor
+ *  drawn out (Mark: "All should show each and every map drawn out"), in the grid of columns that gives each the most
+ *  room for the picture's shape, top floor first; never the game's black whole-dungeon outline. An area: its map. */
+export function layoutCells(frame: MapFrame, floor: Floor | null, w: number, h: number): Cell[] {
+  const n = frame.floors.length;
+  if (!n) return [{ floor: -1, x: 0, y: 0, w, h }];
+  if (floor) return [{ floor: frame.floors.indexOf(floor), x: 0, y: 0, w, h }];
+  const aspect = (() => {   // (the drawn part's width over its height, in the picture's own proportion)
+    const f = fitPicture(frame, 1000, 1000);
+    return f.w / Math.max(1, f.h);
+  })();
+  let best = { cols: 1, size: 0 };
+  for (let cols = 1; cols <= n; cols++) {
+    const rows = Math.ceil(n / cols);
+    const cw = (w - GAP * (cols - 1)) / cols, ch = (h - GAP * (rows - 1)) / rows - LABEL;
+    const size = Math.min(cw, ch * aspect);   // (the drawn picture's width in such a cell)
+    if (size > best.size) best = { cols, size };
+  }
+  const cols = best.cols, rows = Math.ceil(n / cols);
+  const cw = (w - GAP * (cols - 1)) / cols, ch = (h - GAP * (rows - 1)) / rows;
+  return frame.floors.map((_, i) => ({ floor: i, x: (i % cols) * (cw + GAP), y: Math.floor(i / cols) * (ch + GAP) + LABEL,
+    w: cw, h: ch - LABEL }));
+}
+
+/** The area's pins placed on a map's picture or its dungeon's floors (layoutCells): the pins found on that map (an
+ *  era's: a pin in both eras is on both; an era's _Alternative map is drawn on its picture), each in the cell of its
+ *  own floor (floorOf; a pin no floor claims is in the list only, while the dungeon is shown by floors). In each
+ *  cell, the picture's drawn part fills it; a pin whose place is outside the cell (a grotto's chest under the map) is
+ *  kept just inside its edge, so it can be seen and chosen. */
 export function placePins(frame: MapFrame, r: AreaResult, map: string, floor: Floor | null, w: number, h: number):
   Placed[] {
-  const fit = fitPicture(frame, w, h);
-  // (on a floor: the pins whose own floor it is, one floor each)
-  const shown = floor ? frame.floors.indexOf(floor) : -1;
-  const onFloor = (pin: AreaResult["pins"][number]["pin"]) => !floor || floorOf(frame.floors, pin) === shown;
+  const cells = layoutCells(frame, floor, w, h);
   const edge = ICON / 2 + 2;
-  const inside = (v: number, max: number) => Math.min(max - edge, Math.max(edge, v));
-  return r.pins
-    .filter((p) => p.pin.at && onMap(p.pin, map) && onFloor(p.pin))
-    .map(({ pin, state, line }) => {
-      const { u, v } = project(frame, pin.at![0], pin.at![2]);
-      return { id: pin.id, label: pin.label, type: pin.type, state,
-        x: inside(fit.x + u * fit.w, w), y: inside(fit.y + v * fit.h, h), ...(line === "locked" ? { locked: true } : {}) };
-    });
+  const inside = (v: number, lo: number, size: number) => Math.min(lo + size - edge, Math.max(lo + edge, v));
+  const out: Placed[] = [];
+  for (const { pin, state, line } of r.pins) {
+    if (!pin.at || !onMap(pin, map)) continue;
+    const own = frame.floors.length ? floorOf(frame.floors, pin) : -1;
+    const cell = cells.find((c) => c.floor === own);
+    if (!cell) continue;
+    const fit = fitPicture(frame, cell.w, cell.h);
+    const { u, v } = project(frame, pin.at[0], pin.at[2]);
+    out.push({ id: pin.id, label: pin.label, type: pin.type, state,
+      x: inside(cell.x + fit.x + u * fit.w, cell.x, cell.w), y: inside(cell.y + fit.y + v * fit.h, cell.y, cell.h),
+      ...(line === "locked" ? { locked: true } : {}) });
+  }
+  return out;
 }
 
 /** Whether a pin is on a map (an era's: a pin found in both eras is on both; the era's _Alternative map counts). A pin
@@ -173,7 +207,7 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
     props.debug(`map ${props.map}: picture ${props.frame.picture ?? "none"}, ${props.frame.floors.length} floors, `
       + `${pins.length} of ${props.r.pins.length} pins on it; box ${Math.round(size.w)}x${Math.round(size.h)}`);
   }
-  const fit = fitPicture(props.frame, size.w, size.h);
+  const cells = layoutCells(props.frame, props.floor, size.w, size.h);
   return (
     <Box style={s.map} onLayout={(l) => {
       if (l.width > 0 && l.height > 0 && (Math.abs(l.width - size.w) > 1 || Math.abs(l.height - size.h) > 1))
@@ -182,24 +216,30 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
       <Canvas
         style={s.art}
         onDraw={(d) => {
-          d.clip({ x: 0, y: 0, w: size.w, h: size.h }, (c) => {
-            const f = props.floor;
-            // (no picture of the game's: a plain parchment ground with a faint grid, the pins' places kept)
-            if (!props.frame.picture && !props.frame.floors.length) {
-              c.rect({ x: 0, y: 0, w: size.w, h: size.h, fill: "#e9dcb9" });
-              for (let i = 1; i < 8; i++) {
-                c.rect({ x: (size.w * i) / 8, y: 0, w: 1, h: size.h, fill: "#cdbb90" });
-                c.rect({ x: 0, y: (size.h * i) / 8, w: size.w, h: 1, fill: "#cdbb90" });
+          for (const cell of cells) {
+            const fit = fitPicture(props.frame, cell.w, cell.h);
+            const at = { x: cell.x + fit.x, y: cell.y + fit.y, w: fit.w, h: fit.h };
+            const f = cell.floor >= 0 ? props.frame.floors[cell.floor] : null;
+            if (f && cells.length > 1)   // (All: each floor's name above its map)
+              d.text(f.name, { x: cell.x + cell.w / 2, y: cell.y - LABEL + 2, size: 18, color: "$text", align: "center" });
+            d.clip({ x: cell.x, y: cell.y, w: cell.w, h: cell.h }, (c) => {
+              if (f) {
+                // (a floor: its ground and its rooms, as the game's map screen draws one; the game's whole-dungeon
+                //  picture is a black outline, never drawn: Mark, "there's no reason to show none")
+                if (f.back) c.image(`map:${f.back}`, { ...at, fit: "fill" });
+                if (f.main) c.image(`map:${f.main}`, { ...at, fit: "fill" });
+              } else if (props.frame.picture && !props.frame.floors.length) {
+                c.image(`map:${props.frame.picture}`, { ...at, fit: "fill" });
+              } else {
+                // (no picture of the game's: a plain parchment ground with a faint grid, the pins' places kept)
+                c.rect({ x: cell.x, y: cell.y, w: cell.w, h: cell.h, fill: "#e9dcb9" });
+                for (let i = 1; i < 8; i++) {
+                  c.rect({ x: cell.x + (cell.w * i) / 8, y: cell.y, w: 1, h: cell.h, fill: "#cdbb90" });
+                  c.rect({ x: cell.x, y: cell.y + (cell.h * i) / 8, w: cell.w, h: 1, fill: "#cdbb90" });
+                }
               }
-            }
-            // (a floor: the whole dungeon faint under it, then the floor's ground and rooms, as the game shows one)
-            // (a dungeon's whole picture is a black silhouette of its rooms: faint, as ground under a floor or alone)
-            const silhouette = props.frame.floors.length > 0;
-            if (props.frame.picture) c.image(`map:${props.frame.picture}`, { ...fit, fit: "fill",
-              ...(f ? { tint: "#ffffff40" } : silhouette ? { tint: "#ffffff70" } : {}) });
-            if (f?.back) c.image(`map:${f.back}`, { ...fit, fit: "fill" });
-            if (f?.main) c.image(`map:${f.main}`, { ...fit, fit: "fill" });
-          });
+            });
+          }
           for (const p of pins) {
             if (p.id === props.selected) d.circle({ x: p.x, y: p.y, r: ICON / 2 + 5, fill: "$accent" });
             const src = iconSrc(p.type, p.state, !!p.locked);

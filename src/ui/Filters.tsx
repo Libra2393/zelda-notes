@@ -1,6 +1,6 @@
 // The map's Display Filters, as the app has them: Completion Progress (All, or Incomplete only), then its categories
 // by group (Locations, Characters, Treasures), each shown or hidden. Kept as the mod's settings, so they last between
-// runs and the settings page shows them too. Events and Enemies, the app's other two, come when Zelda Notes has them.
+// runs and the settings page shows them too. Events, the app's last one, comes when Zelda Notes has it.
 
 import { Icon, Image, Text, styles, useSetting } from "longshot/ui";
 import { Button, Column, Row } from "longshot/ui/kit";
@@ -19,6 +19,7 @@ export const GROUPS: { name: string; categories: Category[] }[] = [
     { kinds: ["thought"], setting: "showThoughts", name: "Fairy Thoughts", icon: "images/icons/thought.png" },
   ] },
   { name: "Characters", categories: [
+    { kinds: ["enemy"], setting: "showEnemies", name: "Enemies", icon: "images/icons/enemy.png" },
     { kinds: ["scrub"], setting: "showScrubs", name: "Business Scrubs", icon: "images/icons/scrub.png" },
   ] },
   { name: "Treasures", categories: [

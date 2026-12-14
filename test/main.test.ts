@@ -497,7 +497,7 @@ export default {
     assert.equal(area.pins.length, 1, "one stone, though placed in both eras");
     const p = area.pins[0];
     assert.deepEqual([p.label, p.detail, p.info, p.maps], ["They say a mole digs here.", "They say a mole digs here. Only at night, though.", true, ["Wood_Child", "Wood_Adult"]]);
-    const r = evaluateArea(area, reader as unknown as FlagReader);
+    const r = evaluateArea(area, { flag: () => 0, exp: () => null, enumValue: () => null, enumValues: () => [], placement: () => null });
     assert.deepEqual([r.total, r.unknown, r.percent, r.byType[0].total, r.byType[0].info], [0, 0, 0, 1, true], "found, never counted");
   } },
   // grottos (made-up names): one pin a spot though each era places it, "Grotto", hidden when a cover sits on it
@@ -551,7 +551,7 @@ export default {
     assert.deepEqual(crow.requires, [{ flag: "Appear_CROW_W_01" }]);
     assert.deepEqual([scrub.label, scrub.detail], ["Business Scrub", "Sells: Deku Nuts, Deku Seeds"]);
     assert.deepEqual([exit.label, exit.mapLabel, exit.info], ["Castle Town", { turn: 90 }, true]);
-    const r = evaluateArea(area, reader as unknown as FlagReader);
+    const r = evaluateArea(area, { flag: () => 0, exp: () => null, enumValue: () => null, enumValues: () => [], placement: () => null });
     assert.deepEqual(r.byType.map((t) => t.type), ["scarecrow", "scrub"], "an exit is no kind to tally");
   } },
   // the Display Filters (made-up pins): a hidden kind out, done ones out when Incomplete only, a pin to find kept
@@ -564,5 +564,16 @@ export default {
     assert.deepEqual(ids({ hidden: new Set(), incompleteOnly: false }), ["c1", "c2", "g1", "h1"]);
     assert.deepEqual(ids({ hidden: new Set(["heart"]), incompleteOnly: false }), ["c1", "c2", "g1"]);
     assert.deepEqual(ids({ hidden: new Set(), incompleteOnly: true }), ["c2", "g1", "h1"], "the done chest out, the stone kept");
+  } },
+  // enemies (made-up pins): done by their kind's defeat count, tallied, but no part of the area's completion
+  "enemies: done by kind, out of the completion": { fake: true, run: async (_game, assert) => {
+    const enemy = (id: string) => ({ id, type: "enemy", label: "Blob", uncounted: true,
+      requires: [{ flag: "DefeatedEnemyNum.Enemy_Blob" }] });
+    const area = { id: "A", name: "A", source: "t", pins: [enemy("e1"), enemy("e2"),
+      { id: "c", type: "chest", label: "c", requires: [{ flag: "Open.c" }] }] };
+    const r = evaluateArea(area, { flag: (n) => (n === "DefeatedEnemyNum.Enemy_Blob" ? 2 : 0), exp: () => null, enumValue: () => null, enumValues: () => [], placement: () => null });
+    assert.deepEqual(r.pins.map((p) => p.state), ["done", "done", "open"], "every pin of a kind done together");
+    assert.deepEqual([r.done, r.total, r.percent], [0, 1, 0], "the enemies out of the area's completion");
+    assert.deepEqual(r.byType.find((t) => t.type === "enemy"), { type: "enemy", done: 2, total: 2 });
   } },
 } satisfies Tests;

@@ -104,11 +104,16 @@ export function evaluateArea(spec: AreaSpec, read: FlagReader): AreaResult {
       ...(pin.info ? { info: true } : {}) };
     t.total++;
     if (pin.info) { types.set(pin.type, t); continue; }   // (to find, not to collect: no part of the completion)
+    if (pin.uncounted) {   // (done or not, tallied by kind, but no part of the area's completion: an enemy)
+      if (state === "done") t.done++;
+      types.set(pin.type, t);
+      continue;
+    }
     if (state === "done") { t.done++; done++; }
     if (state === "unknown") unknown++;
     types.set(pin.type, t);
   }
-  const total = pins.filter((p) => !p.pin.info).length;
+  const total = pins.filter((p) => !p.pin.info && !p.pin.uncounted).length;
   return {
     id: spec.id,
     name: spec.name,

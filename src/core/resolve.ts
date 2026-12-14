@@ -301,6 +301,7 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
         ...(more ? { detail: more } : {}),
         ...(g.typeLabel ? { typeLabel: g.typeLabel } : {}),
         ...(g.info ? { info: true } : {}),
+        ...(g.uncounted ? { uncounted: true } : {}),
         ...(covered ? { covered: true } : {}),
         ...(g.mapLabel ? { mapLabel: { turn: Number.isFinite(turnRaw) ? turnRaw : 0 }, info: true } : {}),
         ...("unreadable" in g.done ? { why: g.done.unreadable }

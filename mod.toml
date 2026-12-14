@@ -64,6 +64,12 @@ label = "Map: Fairy Thoughts"
 default = true
 
 [[settings]]
+id = "showEnemies"
+type = "toggle"
+label = "Map: Enemies"
+default = true
+
+[[settings]]
 id = "showScrubs"
 type = "toggle"
 label = "Map: Business Scrubs"

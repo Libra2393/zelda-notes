@@ -31,6 +31,8 @@ export interface Pin {
   placements?: string[];
   /** A pin to find, not to collect (a Gossip Stone): never counted in the area's completion. */
   info?: boolean;
+  /** Done or not like any pin, but kept out of the area's completion (an enemy). */
+  uncounted?: boolean;
   /** Hidden until the player opens it (a grotto under a rock or a storm cover): marked so on the map. */
   covered?: boolean;
   /** A place's name drawn on the map (an exit), not a pin: its arrow's turn in degrees, clockwise from north. */
@@ -78,6 +80,9 @@ export interface PinGroup {
   /** Drawn as a place's name on the map, not as a pin (an exit's label, the game's MapIconEntranceAnchor): never in the
    *  list, never counted; `turn` names the parameter holding its arrow's turn in degrees. */
   mapLabel?: { turn?: string };
+  /** Pins with a done state that the app keeps out of an area's completion (an enemy: "Complete" once its kind is
+   *  defeated, yet not part of the area's %). Tallied by kind, never in the area's total. */
+  uncounted?: true;
   /** One pin per place: placements at the same spot (within a step) are one pin, each era's layer placing the thing
    *  again with nothing else to tell them apart (a grotto's entrance). */
   onePerPlace?: true;

@@ -42,6 +42,7 @@ const OWN: Record<string, { icon: string; taken?: string; covered?: string }> = 
   thought: { icon: "images/icons/thought.png", taken: "images/icons/thought-read.png" },
   scarecrow: { icon: "images/icons/scarecrow.png", taken: "images/icons/scarecrow-done.png" },
   scrub: { icon: "images/icons/scrub.png" },
+  enemy: { icon: "images/icons/enemy.png", taken: "images/icons/enemy-done.png" },
   gossip: { icon: "images/icons/gossip.png" },
   grotto: { icon: "images/icons/grotto.png", covered: "images/icons/grotto-covered.png" },
 };

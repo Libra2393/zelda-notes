@@ -36,6 +36,22 @@ const ICONS: Record<string, { icon: string; taken?: string }> = {
   poe: { icon: "MapIconGhostShop_00" },
 };
 
+/** Our own icons, for the kinds the game's map screen has none of (redrawn in the app's style, clean-room: art/icons/
+ *  holds their sources): a PNG of the mod's folder, its taken variant once done. A covered grotto has its own. */
+const OWN: Record<string, { icon: string; taken?: string; covered?: string }> = {
+  thought: { icon: "images/icons/thought.png", taken: "images/icons/thought-read.png" },
+  gossip: { icon: "images/icons/gossip.png" },
+  grotto: { icon: "images/icons/grotto.png", covered: "images/icons/grotto-covered.png" },
+};
+
+/** One of our own icons for a pin, or null for a kind that has none. */
+export function ownIcon(type: string, state: PinState, covered: boolean): string | null {
+  const i = OWN[type];
+  if (!i) return null;
+  if (covered && i.covered) return i.covered;
+  return state === "done" && i.taken ? i.taken : i.icon;
+}
+
 /** A pin's icon as a Canvas draws it: the game's icon, its taken variant once done (both cut to one frame, so it stays
  *  put), grey while the save can't get it yet; null for a kind with no icon of the game's (a dot is drawn). */
 export function iconSrc(type: string, state: PinState, locked: boolean): string | null {
@@ -322,6 +338,8 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
           }
           for (const p of pins) {
             if (p.id === props.selected) d.circle({ x: p.x, y: p.y, r: ICON / 2 + 5, fill: "$accent" });
+            const own = ownIcon(p.type, p.state, !!p.covered);
+            if (own) { d.image(own, { x: p.x, y: p.y, size: ICON }); continue; }
             const src = iconSrc(p.type, p.state, !!p.locked);
             if (src) {
               // (a kind whose icon the game may not hold in this version: our own disc under it, so a pin always shows)

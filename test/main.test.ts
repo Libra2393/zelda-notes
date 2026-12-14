@@ -7,7 +7,7 @@ import type { AreaSpec, RuleSpec } from "../src/core/spec.ts";
 import { idDecimal, resolveArea, shortName, type ContentReader } from "../src/core/resolve.ts";
 import { evaluatePlayData, type PlayDataSpec } from "../src/core/playdata.ts";
 import { dungeonView, fitPicture, floorOf, floorView, framePins, project, type MapFrame } from "../src/core/mapinfo.ts";
-import { clip, iconSrc, layoutCells, nextPin, utf8Bytes } from "../src/ui/MapCanvas.tsx";
+import { clip, iconSrc, layoutCells, nextPin, ownIcon, utf8Bytes } from "../src/ui/MapCanvas.tsx";
 import { cataloguePins, facilityOf, linked, linkWords, testRequirement, type CatalogueLine } from "../src/core/catalogue.ts";
 
 const spec: AreaSpec = {
@@ -517,5 +517,13 @@ export default {
     assert.equal(area.pins.length, 2, "two spots, though three placements");
     assert.deepEqual(area.pins.map((p) => [p.label, !!p.detail, p.info, !!p.covered]), [["Grotto", false, true, false], ["Grotto", true, true, true]]);
     assert.deepEqual(area.pins[0].maps, ["W_Child", "W_Adult"], "the first on both eras' maps");
+  } },
+  // our own icons, for the kinds the game has none of: the read thought's check, a covered grotto's lid
+  "map: our own icons": { fake: true, run: async (_game, assert) => {
+    assert.equal(ownIcon("thought", "open", false), "images/icons/thought.png");
+    assert.equal(ownIcon("thought", "done", false), "images/icons/thought-read.png");
+    assert.equal(ownIcon("grotto", "unknown", true), "images/icons/grotto-covered.png");
+    assert.equal(ownIcon("grotto", "unknown", false), "images/icons/grotto.png");
+    assert.equal(ownIcon("chest", "open", false), null, "a kind the game has an icon of: the game's");
   } },
 } satisfies Tests;

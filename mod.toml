@@ -24,3 +24,65 @@ id = "mapArt"
 type = "toggle"
 label = "Show the game's map in each area (needs a Longshot with content.read.param and <Image game>)"
 default = true
+
+# The map's Display Filters, as the app has them: what the map shows (Completion Progress) and its categories, kept
+# between runs. The Zelda Notes window's Filters panel sets them too.
+[[settings]]
+id = "completion"
+type = "choice"
+label = "Map: completion progress"
+options = ["All", "Incomplete only"]
+
+[[settings]]
+id = "showHoles"
+type = "toggle"
+label = "Map: Hidden Holes"
+default = true
+
+[[settings]]
+id = "showGossip"
+type = "toggle"
+label = "Map: Gossip Stones"
+default = true
+
+[[settings]]
+id = "showSoil"
+type = "toggle"
+label = "Map: Fresh Soil"
+default = true
+
+[[settings]]
+id = "showScarecrows"
+type = "toggle"
+label = "Map: Scarecrow Spots"
+default = true
+
+[[settings]]
+id = "showThoughts"
+type = "toggle"
+label = "Map: Fairy Thoughts"
+default = true
+
+[[settings]]
+id = "showScrubs"
+type = "toggle"
+label = "Map: Business Scrubs"
+default = true
+
+[[settings]]
+id = "showSkulltulas"
+type = "toggle"
+label = "Map: Gold Skulltulas"
+default = true
+
+[[settings]]
+id = "showHearts"
+type = "toggle"
+label = "Map: Pieces of Heart"
+default = true
+
+[[settings]]
+id = "showChests"
+type = "toggle"
+label = "Map: Treasure Chests"
+default = true

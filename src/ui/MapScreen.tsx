@@ -4,6 +4,7 @@
 
 import { Text, styles, useEffect, useGame, useSetting, useState, useSyncExternalStore } from "longshot/ui";
 import { MapCanvas, onMap } from "./MapCanvas.tsx";
+import { FiltersPanel, filtered, useFilters } from "./Filters.tsx";
 import { floorOf, framePins, gameFrame, hasMapFrame, type Floor, type MapFrame } from "../core/mapinfo.ts";
 import { state } from "longshot/game";
 import { linkPlace } from "../core/linkPlace.ts";
@@ -170,14 +171,18 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
   // (and on a floor, the pins on it, as the map shows them, with those on no map and those no floor claims, so
   //  nothing is lost from the list)
   const shownAt = floor && drawable ? drawable.floors.indexOf(floor) : -1;
-  const listed = drawable && map ? r.pins.filter((p) => {
+  const filters = useFilters();
+  const rf = filtered(r, filters);
+  const [showFilters, setShowFilters] = useState(false);
+  const listed = drawable && map ? rf.pins.filter((p) => {
     if (!p.pin.maps?.length) return true;
     if (!onMap(p.pin, map)) return false;
     if (!floor) return true;
     const at = floorOf(drawable.floors, p.pin);
     return at === shownAt || at < 0;
-  }) : r.pins;
-  const pinList = <PinList pins={listed} onSelect={setSelected} />;
+  }) : rf.pins;
+  const pinList = showFilters ? <FiltersPanel onClose={() => setShowFilters(false)} />
+    : <PinList pins={listed} onSelect={setSelected} />;
   return (
     <Column style={s.body}>
       <Column style={s.head}>
@@ -186,6 +191,7 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
       <Row gap="$space.4" wrap>
         <Button onPress={props.onBack} autoFocus>◀ All areas</Button>
         {drawable && bothEras(props.area) ? <EraSwitch era={era} onChange={setPicked} /> : null}
+        <Button onPress={() => setShowFilters(!showFilters)}>{showFilters ? "● Filters" : "Filters"}</Button>
         {drawable && drawable.floors.length
           ? <FloorSwitch floors={drawable.floors} floor={shownFloor} all onChange={setFloor} /> : null}
       </Row>
@@ -211,7 +217,7 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
       </Column>
       {drawable && map ? (
         <Row style={s.split} align="stretch">
-          <MapCanvas frame={drawable} floor={floor} r={r} map={map} selected={selected} onSelect={setSelected}
+          <MapCanvas frame={drawable} floor={floor} r={rf} map={map} selected={selected} onSelect={setSelected}
             debug={props.debug} />
           <Column style={s.side}>
             <PinCard r={r} id={selected} />

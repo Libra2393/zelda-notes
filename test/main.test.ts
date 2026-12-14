@@ -8,6 +8,7 @@ import { idDecimal, resolveArea, shortName, type ContentReader } from "../src/co
 import { evaluatePlayData, type PlayDataSpec } from "../src/core/playdata.ts";
 import { dungeonView, fitPicture, floorOf, floorView, framePins, project, type MapFrame } from "../src/core/mapinfo.ts";
 import { clip, iconSrc, layoutCells, nextPin, ownIcon, utf8Bytes } from "../src/ui/MapCanvas.tsx";
+import { filtered } from "../src/ui/Filters.tsx";
 import { cataloguePins, facilityOf, linked, linkWords, testRequirement, type CatalogueLine } from "../src/core/catalogue.ts";
 
 const spec: AreaSpec = {
@@ -552,5 +553,16 @@ export default {
     assert.deepEqual([exit.label, exit.mapLabel, exit.info], ["Castle Town", { turn: 90 }, true]);
     const r = evaluateArea(area, reader as unknown as FlagReader);
     assert.deepEqual(r.byType.map((t) => t.type), ["scarecrow", "scrub"], "an exit is no kind to tally");
+  } },
+  // the Display Filters (made-up pins): a hidden kind out, done ones out when Incomplete only, a pin to find kept
+  "filters: kinds hidden, incomplete only": { fake: true, run: async (_game, assert) => {
+    const pin = (id: string, type: string, info = false) => ({ id, type, label: id, requires: [], ...(info ? { info: true } : {}) });
+    const r = { id: "A", name: "A", draft: false, done: 1, unknown: 0, total: 2, percent: 50, byType: [], key: "",
+      pins: [{ pin: pin("c1", "chest"), state: "done" as const }, { pin: pin("c2", "chest"), state: "open" as const },
+        { pin: pin("g1", "gossip", true), state: "unknown" as const }, { pin: pin("h1", "heart"), state: "open" as const }] };
+    const ids = (f: Parameters<typeof filtered>[1]) => filtered(r, f).pins.map((p) => p.pin.id);
+    assert.deepEqual(ids({ hidden: new Set(), incompleteOnly: false }), ["c1", "c2", "g1", "h1"]);
+    assert.deepEqual(ids({ hidden: new Set(["heart"]), incompleteOnly: false }), ["c1", "c2", "g1"]);
+    assert.deepEqual(ids({ hidden: new Set(), incompleteOnly: true }), ["c2", "g1", "h1"], "the done chest out, the stone kept");
   } },
 } satisfies Tests;

@@ -157,7 +157,15 @@
       },
       "onePerPlace": true,
       "coveredBy": [
-        "FldObj_AirWall_HidingHoleCover"
+        "FldObj_AirWall_HidingHoleCover",
+        "Land_Kokiri_HidingHoleCover_A_01",
+        "Land_HrlField_HidingHoleCover_A_01",
+        "Land_HrlField_HidingHoleCover_A_02",
+        "Land_Kakariko_HidingHoleCover_A_01",
+        "Land_SacredForest_HidingHoleCover_A_02",
+        "Land_Zora_HidingHoleCover_A_01",
+        "Land_Gerudo_HidingHoleCover_A_02",
+        "Land_LonLon_HidingHoleMoundCover_A_01"
       ],
       "info": true,
       "besideCatalogue": true

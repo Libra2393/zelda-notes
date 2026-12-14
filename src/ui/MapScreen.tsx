@@ -233,7 +233,10 @@ function PinCard(props: { r: AreaResult; id: string | null }) {
       {it ? (
         <Column gap="$space.1">
           <Text style={s.title}>{it.pin.label}</Text>
+          {/* (a pin to find, not to collect: no state to tell, and never a "?": Mark's rule) */}
+          {it.pin.info ? null : (
           <Text>{MARK[it.state]} {STATE_TEXT[it.state]}{it.state === "open" && it.line ? ` — ${LINE_TEXT[it.line]}` : ""}{it.state === "unknown" && it.pin.why ? ` — ${it.pin.why}` : ""}</Text>
+          )}
           {it.pin.reward ? <Text>Gives: {it.pin.reward}</Text> : null}
           {it.pin.needs ? <Text>Needs: {it.pin.needs}</Text> : null}
           {it.pin.detail ? <Text style={s.dim}>{it.pin.detail}</Text> : null}

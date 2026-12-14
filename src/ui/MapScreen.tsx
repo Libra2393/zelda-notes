@@ -40,6 +40,13 @@ export const s = styles({
   row: { flexGrow: 1, gap: "$space.4" },
 });
 
+/** The app's own names for its map's categories (its Display Filters: Locations, Characters, Treasures), for the kinds
+ *  it has; a kind it has no category for keeps the catalogue's name. */
+export const CATEGORY: Record<string, string> = {
+  grotto: "Hidden Holes", gossip: "Gossip Stones", bean: "Fresh Soil", thought: "Fairy Thoughts",
+  skulltula: "Gold Skulltulas", heart: "Pieces of Heart", chest: "Treasure Chests",
+};
+
 const MARK: Record<PinState, string> = { done: "✓", open: "○", unknown: "?" };
 
 /** One line per reason the area's "?" pins can't be read: the rule's own reason, else the build's. */
@@ -194,7 +201,7 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
       <Row gap="$space.4" wrap>
         {r.byType.map((t) => (
           <Row key={t.type} gap="$space.1">
-            <Text style={s.type}>{t.label ?? t.type}</Text>
+            <Text style={s.type}>{CATEGORY[t.type] ?? t.label ?? t.type}</Text>
             <Text>{t.info ? `${t.total}` : `${t.done} / ${t.total}`}</Text>
           </Row>
         ))}

@@ -512,10 +512,10 @@ export default {
       actorName: async () => null, row: async () => null, mapName: async () => null, text: async () => null,
     };
     const area = await resolveArea({ id: "W", name: "W", maps: ["W_Child", "W_Adult"], source: "t",
-      groups: [{ type: "grotto", typeLabel: "Grottos", select: { actors: ["Hole"] }, label: { text: "Grotto" },
+      groups: [{ type: "grotto", typeLabel: "Grottos", select: { actors: ["Hole"] }, label: { text: "Hidden Hole" },
         done: { unreadable: "nothing in the save" }, onePerPlace: true, coveredBy: ["Cover"], info: true }] }, reader);
     assert.equal(area.pins.length, 2, "two spots, though three placements");
-    assert.deepEqual(area.pins.map((p) => [p.label, !!p.detail, p.info, !!p.covered]), [["Grotto", false, true, false], ["Grotto", true, true, true]]);
+    assert.deepEqual(area.pins.map((p) => [p.label, !!p.detail, p.info, !!p.covered]), [["Hidden Hole", false, true, false], ["Hidden Hole", true, true, true]]);
     assert.deepEqual(area.pins[0].maps, ["W_Child", "W_Adult"], "the first on both eras' maps");
   } },
   // our own icons, for the kinds the game has none of: the read thought's check, a covered grotto's lid

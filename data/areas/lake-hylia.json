@@ -143,14 +143,14 @@
     },
     {
       "type": "grotto",
-      "typeLabel": "Grottos",
+      "typeLabel": "Hidden Hole",
       "select": {
         "actors": [
           "LookAttentionActor_HidingHoleEntrance"
         ]
       },
       "label": {
-        "text": "Grotto"
+        "text": "Hidden Hole"
       },
       "done": {
         "unreadable": "the save keeps nothing that says a grotto was found"

@@ -515,7 +515,7 @@ export default {
       groups: [{ type: "grotto", typeLabel: "Grottos", select: { actors: ["Hole"] }, label: { text: "Grotto" },
         done: { unreadable: "nothing in the save" }, onePerPlace: true, coveredBy: ["Cover"], info: true }] }, reader);
     assert.equal(area.pins.length, 2, "two spots, though three placements");
-    assert.deepEqual(area.pins.map((p) => [p.label, !!p.detail, p.info]), [["Grotto", false, true], ["Grotto", true, true]]);
+    assert.deepEqual(area.pins.map((p) => [p.label, !!p.detail, p.info, !!p.covered]), [["Grotto", false, true, false], ["Grotto", true, true, true]]);
     assert.deepEqual(area.pins[0].maps, ["W_Child", "W_Adult"], "the first on both eras' maps");
   } },
 } satisfies Tests;

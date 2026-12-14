@@ -54,6 +54,8 @@ const MARK: Record<PinState, string> = { done: "✓", open: "", unknown: "?" };
 export interface Placed {
   /** A pin to find, not to collect (a Gossip Stone): drawn as a plain marker, no state. */
   info?: boolean;
+  /** Hidden until opened (a covered grotto): its marker is drawn as a lid. */
+  covered?: boolean;
   id: string; label: string; type: string; state: PinState; x: number; y: number; locked?: boolean;
 }
 
@@ -118,7 +120,8 @@ export function placePins(frame: MapFrame, r: AreaResult, map: string, floor: Fl
     const { u, v } = project(frame, pin.at[0], pin.at[2]);
     out.push({ id: pin.id, label: pin.label, type: pin.type, state,
       x: inside(cell.x + fit.x + u * fit.w, cell.x, cell.w), y: inside(cell.y + fit.y + v * fit.h, cell.y, cell.h),
-      ...(line === "locked" ? { locked: true } : {}), ...(pin.info ? { info: true } : {}) });
+      ...(line === "locked" ? { locked: true } : {}), ...(pin.info ? { info: true } : {}),
+      ...(pin.covered ? { covered: true } : {}) });
   }
   return out;
 }
@@ -331,7 +334,14 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
             }
             d.circle({ x: p.x, y: p.y, r: 11, fill: "#3a2a1a" });
             // (a pin to find: a plain stone-grey marker, no state to show)
-            if (p.info) { d.circle({ x: p.x, y: p.y, r: 9, fill: "#b9b3a6" }); continue; }
+            if (p.info) {
+              // (a covered one, hidden until opened: a darker lid with a pale rim, as a stone over the hole)
+              if (p.covered) {
+                d.circle({ x: p.x, y: p.y, r: 9, fill: "#e8dcc0" });
+                d.circle({ x: p.x, y: p.y, r: 6, fill: "#5d5448" });
+              } else d.circle({ x: p.x, y: p.y, r: 9, fill: "#b9b3a6" });
+              continue;
+            }
             d.circle({ x: p.x, y: p.y, r: 9, fill: FILL[p.state] });
             if (MARK[p.state]) d.text(MARK[p.state], { x: p.x, y: p.y - 9, size: 14, color: "#1a1208", align: "center" });
           }

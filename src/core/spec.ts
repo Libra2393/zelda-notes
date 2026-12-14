@@ -31,6 +31,8 @@ export interface Pin {
   placements?: string[];
   /** A pin to find, not to collect (a Gossip Stone): never counted in the area's completion. */
   info?: boolean;
+  /** Hidden until the player opens it (a grotto under a rock or a storm cover): marked so on the map. */
+  covered?: boolean;
   /** Its dungeon room (its placement's DefaultDungeonRoomIndex): its floor when no floor lists its placements. */
   room?: number;
   /** From the Progress catalogue, in the player's language: what it gives, what it takes, how to get it, and its

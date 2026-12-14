@@ -283,6 +283,7 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
         ...(more ? { detail: more } : {}),
         ...(g.typeLabel ? { typeLabel: g.typeLabel } : {}),
         ...(g.info ? { info: true } : {}),
+        ...(covered ? { covered: true } : {}),
         ...("unreadable" in g.done ? { why: g.done.unreadable }
           : "flagOfId" in g.done && g.done.why ? { why: g.done.why } : {}),
         ...(p.position ? { at: p.position } : {}),

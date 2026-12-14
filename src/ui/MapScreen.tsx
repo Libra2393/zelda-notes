@@ -257,7 +257,7 @@ function PinList(props: { pins: AreaResult["pins"]; onSelect: (id: string) => vo
             {/* (the name on its line and what it holds on the next, each one line: a row grows by lines, never wraps
                  one over the next) */}
             <Row gap="$space.2">
-              <Text style={s.line}>{pin.info ? "•" : MARK[state]}</Text>
+              <Text style={s.line}>{pin.info ? (pin.covered ? "◦" : "•") : MARK[state]}</Text>
               <Column style={s.line}>
                 <Text style={state === "done" ? [s.line, s.dim] : s.line}>{pin.label}</Text>
                 {pin.reward ? <Text style={[s.line, s.dim, s.small]}>{pin.reward}</Text> : null}

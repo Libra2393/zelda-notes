@@ -154,6 +154,67 @@
       ],
       "info": true,
       "besideCatalogue": true
+    },
+    {
+      "type": "scarecrow",
+      "typeLabel": "Scarecrow Spot",
+      "select": {
+        "actors": [
+          "Npc_Pierre_CallOcarina"
+        ]
+      },
+      "label": {
+        "text": "Scarecrow Spot"
+      },
+      "done": {
+        "flagOfName": "Appear_"
+      },
+      "onePerName": true,
+      "besideCatalogue": true
+    },
+    {
+      "type": "scrub",
+      "typeLabel": "Business Scrub",
+      "select": {
+        "actors": [
+          "Enemy_Scrub_Business"
+        ]
+      },
+      "label": {
+        "actor": true
+      },
+      "done": {
+        "unreadable": "the save keeps nothing that says what a scrub sold you"
+      },
+      "sells": [
+        "ShopItemActorName0",
+        "ShopItemActorName1",
+        "ShopItemActorName2"
+      ],
+      "onePerPlace": true,
+      "info": true,
+      "besideCatalogue": true
+    },
+    {
+      "type": "exit",
+      "typeLabel": "Exit",
+      "select": {
+        "actors": [
+          "MapIconEntranceAnchor"
+        ]
+      },
+      "label": {
+        "placeOfParam": "Location"
+      },
+      "done": {
+        "unreadable": "an exit is a place's name, not a thing to find"
+      },
+      "mapLabel": {
+        "turn": "IconRotate"
+      },
+      "onePerPlace": true,
+      "info": true,
+      "besideCatalogue": true
     }
   ],
   "catalogue": {

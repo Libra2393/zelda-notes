@@ -53,6 +53,10 @@ async function name(p: Placement, g: PinGroup, read: ContentReader): Promise<str
   }
   if ("actor" in l) return read.actorName(p.actor);
   if ("text" in l) return l.text;
+  if ("placeOfParam" in l) {
+    const key = param(p, l.placeOfParam);
+    return typeof key === "string" && key ? read.text("LocationMsg/Location.msbt", key) : null;
+  }
   if ("messageOfName" in l) {
     const t = p.name ? await read.text(l.messageOfName, p.name) : null;
     return t ? shortName(t) : null;
@@ -267,7 +271,20 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
       // (a cover over the spot, within a step across: a grotto under a rock or a storm cover)
       const covered = g.coveredBy?.length && p.position && inArea.some((c) => g.coveredBy!.includes(c.actor) && c.position
         && Math.hypot(c.position[0] - p.position![0], c.position[2] - p.position![2]) < 1.5);
-      const more = covered ? "Hidden: its entrance is covered until you open it."
+      // (what a scrub sells: its item actors, by the game's names)
+      let sold = "";
+      if (g.sells?.length) {
+        const names: string[] = [];
+        for (const key of g.sells) {
+          const item = param(p, key);
+          if (typeof item !== "string" || !item) continue;
+          const n = await read.actorName(item).catch(() => null);
+          if (n && !names.includes(n)) names.push(n);
+        }
+        if (names.length) sold = `Sells: ${names.join(", ")}`;
+      }
+      const turnRaw = g.mapLabel?.turn ? Number(param(p, g.mapLabel.turn)) : 0;
+      const more = sold ? sold : covered ? "Hidden: its entrance is covered until you open it."
         : g.label && "messageOfActor" in g.label
         ? (await actorLines(p, g.label.messageOfActor, read).catch(() => [])).join(" ")
         : g.label && "messageOfName" in g.label && p.name
@@ -279,11 +296,13 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
         label,
         requires: "placement" in g.done ? [{ placement: p.id }]
           : "flagOfId" in g.done ? [{ flagOrPlacement: { flag: g.done.flagOfId + idDecimal(p.id), id: p.id } }]
-          : "flagOfActor" in g.done ? [{ flag: p.actor.replace(g.done.flagOfActor.from, g.done.flagOfActor.to) }] : [],
+          : "flagOfActor" in g.done ? [{ flag: p.actor.replace(g.done.flagOfActor.from, g.done.flagOfActor.to) }]
+          : "flagOfName" in g.done && p.name ? [{ flag: g.done.flagOfName + p.name }] : [],
         ...(more ? { detail: more } : {}),
         ...(g.typeLabel ? { typeLabel: g.typeLabel } : {}),
         ...(g.info ? { info: true } : {}),
         ...(covered ? { covered: true } : {}),
+        ...(g.mapLabel ? { mapLabel: { turn: Number.isFinite(turnRaw) ? turnRaw : 0 }, info: true } : {}),
         ...("unreadable" in g.done ? { why: g.done.unreadable }
           : "flagOfId" in g.done && g.done.why ? { why: g.done.why } : {}),
         ...(p.position ? { at: p.position } : {}),

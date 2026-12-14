@@ -33,6 +33,8 @@ export interface Pin {
   info?: boolean;
   /** Hidden until the player opens it (a grotto under a rock or a storm cover): marked so on the map. */
   covered?: boolean;
+  /** A place's name drawn on the map (an exit), not a pin: its arrow's turn in degrees, clockwise from north. */
+  mapLabel?: { turn: number };
   /** Its dungeon room (its placement's DefaultDungeonRoomIndex): its floor when no floor lists its placements. */
   room?: number;
   /** From the Progress catalogue, in the player's language: what it gives, what it takes, how to get it, and its
@@ -60,7 +62,7 @@ export interface PinGroup {
    *  itself, or a message of the game's labelled by the placement's Name (a Gossip Stone's rumor). Left to the type and
    *  a number when the game names nothing. */
   label?: { dropOf: string } | { actor: true } | { message: string } | { messageOfActor: ActorMessage }
-    | { messageOfName: string } | { text: string };
+    | { messageOfName: string } | { text: string } | { placeOfParam: string };
   /** Words added to the label in brackets, the mod's own: for each true parameter of the placement (Nocturnal:
    *  "night"), and the era when the area has both (its map's _Child or _Adult). */
   notes?: { params?: Record<string, string>; era?: boolean };
@@ -68,7 +70,14 @@ export interface PinGroup {
    *  decimal, as Longshot's flag names document a chest's; `why` is shown while this Longshot can't read it); or
    *  nothing readable yet (the pin shows as "?", saying why). */
   done: { placement: true } | { flagOfId: string; why?: string } | { flagOfActor: { from: string; to: string } }
+    | { flagOfName: string }
     | { unreadable: string };
+  /** What a pin's card lists as sold, from the placement's parameters naming item actors (a Business Scrub's
+   *  ShopItemActorName0..2), each named by the game. */
+  sells?: string[];
+  /** Drawn as a place's name on the map, not as a pin (an exit's label, the game's MapIconEntranceAnchor): never in the
+   *  list, never counted; `turn` names the parameter holding its arrow's turn in degrees. */
+  mapLabel?: { turn?: string };
   /** One pin per place: placements at the same spot (within a step) are one pin, each era's layer placing the thing
    *  again with nothing else to tell them apart (a grotto's entrance). */
   onePerPlace?: true;

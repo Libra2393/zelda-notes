@@ -43,7 +43,8 @@ export const s = styles({
 /** The app's own names for its map's categories (its Display Filters: Locations, Characters, Treasures), for the kinds
  *  it has; a kind it has no category for keeps the catalogue's name. */
 export const CATEGORY: Record<string, string> = {
-  grotto: "Hidden Holes", gossip: "Gossip Stones", bean: "Fresh Soil", thought: "Fairy Thoughts",
+  grotto: "Hidden Holes", gossip: "Gossip Stones", bean: "Fresh Soil", thought: "Fairy Thoughts", scarecrow: "Scarecrow Spots",
+  scrub: "Business Scrubs",
   skulltula: "Gold Skulltulas", heart: "Pieces of Heart", chest: "Treasure Chests",
 };
 
@@ -259,7 +260,7 @@ function PinCard(props: { r: AreaResult; id: string | null }) {
 function PinList(props: { pins: AreaResult["pins"]; onSelect: (id: string) => void }) {
   return (
       <PageBody page="pins" style={s.list}>
-        {props.pins.map(({ pin, state }) => (
+        {props.pins.filter(({ pin }) => !pin.mapLabel).map(({ pin, state }) => (
           <Pressable key={pin.id} focusRow style={s.item} onFocus={() => props.onSelect(pin.id)}>
             {/* (the name on its line and what it holds on the next, each one line: a row grows by lines, never wraps
                  one over the next) */}

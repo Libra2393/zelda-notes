@@ -40,6 +40,8 @@ const ICONS: Record<string, { icon: string; taken?: string }> = {
  *  holds their sources): a PNG of the mod's folder, its taken variant once done. A covered grotto has its own. */
 const OWN: Record<string, { icon: string; taken?: string; covered?: string }> = {
   thought: { icon: "images/icons/thought.png", taken: "images/icons/thought-read.png" },
+  scarecrow: { icon: "images/icons/scarecrow.png", taken: "images/icons/scarecrow-done.png" },
+  scrub: { icon: "images/icons/scrub.png" },
   gossip: { icon: "images/icons/gossip.png" },
   grotto: { icon: "images/icons/grotto.png", covered: "images/icons/grotto-covered.png" },
 };
@@ -72,6 +74,8 @@ export interface Placed {
   info?: boolean;
   /** Hidden until opened (a covered grotto): its marker is drawn as a lid. */
   covered?: boolean;
+  /** A place's name drawn on the map (an exit), its arrow's turn in degrees: no marker, no control. */
+  mapLabel?: { turn: number };
   id: string; label: string; type: string; state: PinState; x: number; y: number; locked?: boolean;
 }
 
@@ -137,7 +141,7 @@ export function placePins(frame: MapFrame, r: AreaResult, map: string, floor: Fl
     out.push({ id: pin.id, label: pin.label, type: pin.type, state,
       x: inside(cell.x + fit.x + u * fit.w, cell.x, cell.w), y: inside(cell.y + fit.y + v * fit.h, cell.y, cell.h),
       ...(line === "locked" ? { locked: true } : {}), ...(pin.info ? { info: true } : {}),
-      ...(pin.covered ? { covered: true } : {}) });
+      ...(pin.covered ? { covered: true } : {}), ...(pin.mapLabel ? { mapLabel: pin.mapLabel } : {}) });
   }
   return out;
 }
@@ -336,7 +340,19 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
               }
             });
           }
+          // exits: the place's name, an arrow under it pointing the way out (the game's MapIconEntranceAnchor turn)
           for (const p of pins) {
+            if (!p.mapLabel) continue;
+            const a = (p.mapLabel.turn * Math.PI) / 180, dx = Math.sin(a), dy = -Math.cos(a);
+            const tip = { x: p.x + dx * 10, y: p.y + dy * 10 };
+            const side = (k: number) => ({ x: p.x - dx * 4 + dy * k, y: p.y - dy * 4 - dx * k });
+            const l = side(-8), r = side(8);
+            d.path({ points: [[l.x, l.y], [tip.x, tip.y], [r.x, r.y]], stroke: "#6b3418", lineWidth: 4 });
+            d.text(clip(p.label, 80), { x: p.x - dx * 26, y: p.y - dy * 26 - 11, size: 20, color: "#6b3418", align: "center",
+              shadow: "#f3e3bd", font: "game" });
+          }
+          for (const p of pins) {
+            if (p.mapLabel) continue;
             if (p.id === props.selected) d.circle({ x: p.x, y: p.y, r: ICON / 2 + 5, fill: "$accent" });
             const own = ownIcon(p.type, p.state, !!p.covered);
             if (own) { d.image(own, { x: p.x, y: p.y, size: ICON }); continue; }
@@ -365,7 +381,7 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
           }
         }}
       />
-      {pins.map((p) => (
+      {pins.filter((p) => !p.mapLabel).map((p) => (
         <Pressable key={p.id} label={clip(p.label)} style={[s.hit, { inset: { left: p.x - HIT / 2, top: p.y - HIT / 2 } }]}
           onFocus={() => props.onSelect(p.id)} />
       ))}

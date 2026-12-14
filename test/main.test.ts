@@ -526,4 +526,31 @@ export default {
     assert.equal(ownIcon("grotto", "unknown", false), "images/icons/grotto.png");
     assert.equal(ownIcon("chest", "open", false), null, "a kind the game has an icon of: the game's");
   } },
+  // scarecrows, scrubs, exits (made-up names): done by the flag named after the spot, what a scrub sells, a place's name
+  "scarecrows, scrubs and exits": { fake: true, run: async (_game, assert) => {
+    const all = [
+      { id: "00000000000000f1", actor: "Crow", name: "CROW_W_01", position: [1, 0, 1] },
+      { id: "00000000000000f2", actor: "Scrub", position: [5, 0, 5], params: { ShopItemActorName0: "Nut", ShopItemActorName1: "Seed" } },
+      { id: "00000000000000f3", actor: "Exit", position: [9, 0, 9], params: { Location: "Town", IconRotate: 90 } },
+    ];
+    const reader: ContentReader = {
+      placements: async (m, a) => (m === "W" ? all.filter((p) => !a || p.actor === a) : null),
+      actorName: async (a) => ({ Nut: "Deku Nuts", Seed: "Deku Seeds", Scrub: "Business Scrub" } as Record<string, string>)[a] ?? null,
+      row: async () => null, mapName: async () => null,
+      text: async (f, l) => (f === "LocationMsg/Location.msbt" && l === "Town" ? "Castle Town" : null),
+    };
+    const area = await resolveArea({ id: "W", name: "W", maps: ["W"], source: "t", groups: [
+      { type: "scarecrow", select: { actors: ["Crow"] }, label: { text: "Scarecrow Spot" }, done: { flagOfName: "Appear_" } },
+      { type: "scrub", select: { actors: ["Scrub"] }, label: { actor: true }, done: { unreadable: "-" }, info: true,
+        sells: ["ShopItemActorName0", "ShopItemActorName1", "ShopItemActorName2"] },
+      { type: "exit", select: { actors: ["Exit"] }, label: { placeOfParam: "Location" }, done: { unreadable: "-" },
+        mapLabel: { turn: "IconRotate" }, info: true },
+    ] }, reader);
+    const [crow, scrub, exit] = area.pins;
+    assert.deepEqual(crow.requires, [{ flag: "Appear_CROW_W_01" }]);
+    assert.deepEqual([scrub.label, scrub.detail], ["Business Scrub", "Sells: Deku Nuts, Deku Seeds"]);
+    assert.deepEqual([exit.label, exit.mapLabel, exit.info], ["Castle Town", { turn: 90 }, true]);
+    const r = evaluateArea(area, reader as unknown as FlagReader);
+    assert.deepEqual(r.byType.map((t) => t.type), ["scarecrow", "scrub"], "an exit is no kind to tally");
+  } },
 } satisfies Tests;

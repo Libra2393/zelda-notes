@@ -99,6 +99,7 @@ export function evaluateArea(spec: AreaSpec, read: FlagReader): AreaResult {
   let done = 0;
   let unknown = 0;
   for (const { pin, state } of pins) {
+    if (pin.mapLabel) continue;   // (a place's name on the map, an exit: no kind of thing to tally)
     const t = types.get(pin.type) ?? { type: pin.type, ...(pin.typeLabel ? { label: pin.typeLabel } : {}), done: 0, total: 0,
       ...(pin.info ? { info: true } : {}) };
     t.total++;

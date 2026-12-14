@@ -24,6 +24,14 @@ one.
 - **My Play Data:** more of the app's stats and medals.
 - **Translations.** The catalogue's texts are in English and French; the mod's own words are English only so far.
 
+## Planned later
+
+- **Hall of Fallen Foes leaderboard (Mark, 2026-12-13).** The app's Rankings tab is Nintendo's online board and
+  stays out of scope. Instead: a leaderboard of the community's own for the Dream World time trials, as a feature
+  of its own. Players would opt in to share their best times. It needs a place to keep the times (Longshot-side or a
+  small service of the project's), a way to keep the board honest, and a privacy note. It is planned once the Hall's
+  Records (best times from the save) are in, and they wait on Longshot reading float flags.
+
 ## Known differences from the classic names
 
 This version of the game calls the Haunted Wasteland **Mirage Desert** and the Desert Colossus **Evil Desert

@@ -9,6 +9,7 @@ import { evaluatePlayData, type PlayDataSpec } from "../src/core/playdata.ts";
 import { dungeonView, fitPicture, floorOf, floorView, framePins, project, type MapFrame } from "../src/core/mapinfo.ts";
 import { clip, iconSrc, layoutCells, nextPin, ownIcon, utf8Bytes } from "../src/ui/MapCanvas.tsx";
 import { filtered } from "../src/ui/Filters.tsx";
+import { foeClass, medalFor } from "../src/core/medals.ts";
 import { cataloguePins, facilityOf, linked, linkWords, testRequirement, type CatalogueLine } from "../src/core/catalogue.ts";
 
 const spec: AreaSpec = {
@@ -575,5 +576,17 @@ export default {
     assert.deepEqual(r.pins.map((p) => p.state), ["done", "done", "open"], "every pin of a kind done together");
     assert.deepEqual([r.done, r.total, r.percent], [0, 1, 0], "the enemies out of the area's completion");
     assert.deepEqual(r.byType.find((t) => t.type === "enemy"), { type: "enemy", done: 2, total: 2 });
+  } },
+  // the Hall's medals, our own rules: a class from the trial's key, a tier from the time
+  "medals: our own rules": { fake: true, run: async (_game, assert) => {
+    assert.equal(foeClass("Enemy_Wolfos"), "foe");
+    assert.equal(foeClass("Enemy_MiddleBoss_Poe_Meg"), "miniboss");
+    assert.equal(foeClass("Enemy_DeadHand"), "miniboss");
+    assert.equal(foeClass("Enemy_DungeonBoss_Gohma"), "boss");
+    assert.equal(foeClass("EnemyTeam_Twinrova"), "boss");
+    assert.equal(foeClass("Enemy_DungeonBoss_Ganon"), "final");
+    assert.equal(foeClass("DreamWorld_BossrushBestTime_01"), "trial");
+    assert.deepEqual([medalFor("Enemy_Wolfos", 24), medalFor("Enemy_Wolfos", 40), medalFor("Enemy_Wolfos", 89.9),
+      medalFor("Enemy_Wolfos", 91), medalFor("Enemy_Wolfos", null)], ["Master", "Gold", "Bronze", null, null]);
   } },
 } satisfies Tests;

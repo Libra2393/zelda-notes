@@ -19,6 +19,8 @@ export interface Floor {
   rooms?: readonly number[];
   /** The height the floor starts at; null when the game's file says nothing of it. */
   y?: number | null;
+  /** (our own drawings: a small copy of `main`, drawn when every floor is drawn out at once) */
+  small?: string;
 }
 
 /** The floor a pin is on, as the game's map screen would put it (an index into `floors`, top to bottom), or -1 when
@@ -60,6 +62,8 @@ export interface MapFrame {
   drawn: { left: number; top: number; right: number; bottom: number };
   /** A dungeon's floors, top to bottom; an area's: none. */
   floors: readonly Floor[];
+  /** Its pictures are the mod's own files (our redrawn maps, core/redraws.ts), not the game's "map:" pictures. */
+  own?: true;
 }
 
 /** How a map's frame is read: content.read.mapFrame in the game, a fake in tests. */

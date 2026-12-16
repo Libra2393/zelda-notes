@@ -1,0 +1,31 @@
+# Redrawn maps
+
+Zelda Notes draws some maps in our own hand, where the app draws its own and the game's picture can't stand in:
+
+| Map | Drawing | Why |
+| --- | --- | --- |
+| Gerudo Training Ground (2F, 1F) | `art/maps/gtg-*.svg` | the game has no picture of it |
+| Inside Ganon's Castle (7F to 1F) | `art/maps/igc-*.svg` | the game has no picture of it |
+| Lost Woods (both eras) | `art/maps/lost-woods.svg` | a route map: it shows the way through |
+| Haunted Wasteland (both eras) | `art/maps/haunted-wasteland.svg` | a route map: the flags to follow |
+
+Each was drawn from scratch and measured against the app's render, which was a reference only. Nothing of the
+game's or the app's is in the drawings or in this repository: no pictures, names or positions. The SVGs are the
+source; `images/maps/*.png` are rendered from them (the mod draws PNGs), with no text and no exit chevrons, because
+the mod draws exits live, as it draws pins.
+
+## Registration
+
+A drawing is shown only once it is registered: where it lies over the world (the game's X at its left and right
+edges, Z at its top and bottom), and for a drawing by floors each floor's starting height
+(`src/core/redraws.ts`). Until then the map falls back to the game's picture, or to the plain ground.
+
+To register one:
+
+1. Play a dev run (`./play-dev.sh`, its output kept: `./play-dev.sh 2>&1 | tee run.log`) and open the map in Zelda
+   Notes. The dev log writes a `pin <map> ...` line for every pin, with its place in the world.
+2. Write a points file: one line a pin, `<type> <u> <v> [floor]`, where the pin sits on our drawing (its SVG's own
+   units), read off your own reference.
+3. `python3 tools/redraw/register.py run.log <map> points.txt <width> <height>` prints the numbers for
+   `redraws.ts`, and how far each pin lands from its place (rms in world units).
+4. Open the map again and check the pins sit on the drawing as they do in the app.

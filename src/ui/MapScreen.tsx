@@ -6,6 +6,7 @@ import { Text, styles, useEffect, useGame, useSetting, useState, useSyncExternal
 import { MapCanvas, onMap } from "./MapCanvas.tsx";
 import { FiltersPanel, filtered, useFilters } from "./Filters.tsx";
 import { floorOf, framePins, gameFrame, hasMapFrame, type Floor, type MapFrame } from "../core/mapinfo.ts";
+import { redrawFrame } from "../core/redraws.ts";
 import { state } from "longshot/game";
 import { linkPlace } from "../core/linkPlace.ts";
 import { event } from "longshot/mods";
@@ -157,7 +158,10 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
   const pictured = frame && map && (frame.picture || frame.floors.some((f) => f.back || f.main)) ? frame : null;
   // (a map the game has no picture of: our own plain ground with the pins at their places to each other)
   // (only once the game has said it has none: not while its frame is still being read)
-  const drawable = pictured ?? (show && map && frame === null && hasMapFrame()
+  // (our own drawing of the map, once registered: it shows the way where the game's picture does not, and draws the
+  //  maps the game has none of; core/redraws.ts)
+  const redrawn = show && map ? redrawFrame(map) : null;
+  const drawable = redrawn ?? pictured ?? (show && map && frame === null && hasMapFrame()
     ? framePins(r.pins.filter((p) => p.pin.at && onMap(p.pin, map)).map((p) => p.pin.at!)) : null);
   // (a dungeon the game has no whole picture of, Spirit Temple's: its first floor, and no "All")
   // (a dungeon opens on a floor, as the game's map screen does: Link's own when he is in it, else 1F, else the top;

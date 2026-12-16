@@ -23,8 +23,8 @@ one.
 - **Exit arrows.** The exits' names are drawn; their arrows wait on a live check of the game's IconRotate.
 - **Hall of Fallen Foes.** The 25 foes and 3 trials, recorded or not, and in the Hall or not, from the save. Best
   times wait on Longshot reading float flags. Medals wait on Mark's ruling on the app's thresholds.
-- **Redrawn maps.** Gerudo Training Ground, Inside Ganon's Castle, and the Lost Woods and Mirage Desert as route
-  maps, drawn from scratch (a GTG 1F sample is in review).
+- **Redrawn maps.** Gerudo Training Ground, Inside Ganon's Castle, and the Lost Woods and Haunted Wasteland as route
+  maps, drawn from scratch and in the mod (docs/redrawn-maps.md); each shows once it is registered over the world.
 - **Longshot issues.** #4011 (map frames) and #4012 (floor state layers): the mod picks up their fixes as they
   land.
 - **My Play Data:** more of the app's stats and medals.

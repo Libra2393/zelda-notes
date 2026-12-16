@@ -9,6 +9,7 @@ import { evaluatePlayData, type PlayDataSpec } from "../src/core/playdata.ts";
 import { dungeonView, fitPicture, floorOf, floorView, framePins, project, type MapFrame } from "../src/core/mapinfo.ts";
 import { clip, iconSrc, layoutCells, nextPin, ownIcon, utf8Bytes } from "../src/ui/MapCanvas.tsx";
 import { filtered } from "../src/ui/Filters.tsx";
+import { REDRAWS, redrawFrame, type Redraw } from "../src/core/redraws.ts";
 import { foeClass, medalFor } from "../src/core/medals.ts";
 import { cataloguePins, facilityOf, linked, linkWords, testRequirement, type CatalogueLine } from "../src/core/catalogue.ts";
 
@@ -413,6 +414,32 @@ export default {
     const own = framePins([[0, 0, 0], [100, 0, 50]])!;
     assert.deepEqual([own.left, own.right, own.top, own.bottom], [-10, 110, -35, 85]);
     assert.equal(framePins([[0, 0, 0]]), null, "one place: no frame");
+  } },
+
+  // our redrawn maps: shown only once registered (and, by floors, once every floor's height is), as frames of their own
+  "map: a redrawn map is drawn only once it is registered": { fake: true, run: async (_game, assert) => {
+    const at = { left: -100, right: 100, top: -50, bottom: 150 };
+    const table: Record<string, Redraw> = {
+      Area: { image: "images/maps/a.png", at },
+      Unplaced: { image: "images/maps/b.png", at: null },
+      Floors: { floors: [{ name: "2F", image: "f2.png", small: "f2s.png", y: 100 },
+        { name: "1F", image: "f1.png", small: "f1s.png", y: 0 }], at },
+      HalfFloors: { floors: [{ name: "2F", image: "f2.png", small: "f2s.png", y: null }], at },
+    };
+    const area = redrawFrame("Area", table)!;
+    assert.equal(area.picture, "images/maps/a.png");
+    assert.equal(area.own, true, "the mod's own picture, not the game's");
+    assert.deepEqual([area.left, area.right, area.top, area.bottom], [-100, 100, -50, 150]);
+    assert.equal(redrawFrame("Unplaced", table), null, "not registered: not shown");
+    assert.equal(redrawFrame("HalfFloors", table), null, "a floor with no height: not shown");
+    assert.equal(redrawFrame("Nothing", table), null);
+    const fl = redrawFrame("Floors", table)!;
+    assert.equal(fl.picture, null);
+    assert.deepEqual(fl.floors.map((f) => [f.name, f.main, f.small]), [["2F", "f2.png", "f2s.png"], ["1F", "f1.png", "f1s.png"]]);
+    assert.equal(floorOf(fl.floors, { at: [0, 120, 0] }), 0, "high up: the top floor, by height");
+    assert.equal(floorOf(fl.floors, { at: [0, 20, 0] }), 1);
+    for (const [map, r] of Object.entries(REDRAWS))
+      for (const f of r.floors ?? []) assert.ok(f.image.startsWith("images/maps/") && f.small.startsWith("images/maps/"), map);
   } },
 
   // the right stick's walk: the nearest pin that way, straight ahead beating a closer one off to the side

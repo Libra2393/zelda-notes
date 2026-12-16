@@ -310,6 +310,7 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
       <Canvas
         style={s.art}
         onDraw={(d) => {
+          const pic = (name: string) => (props.frame.own ? name : `map:${name}`);
           for (const cell of cells) {
             const fit = fitPicture(cell.view ?? props.frame, cell.w, cell.h);
             const at = { x: cell.x + fit.x, y: cell.y + fit.y, w: fit.w, h: fit.h };
@@ -320,17 +321,17 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
               if (!pictures) return;
               if (f && cells.length > 1) {
                 // (All: each floor's rooms, its ground only where it has no rooms picture: one picture a floor)
-                const one = f.main ?? f.back;
-                if (one) c.image(`map:${one}`, { ...at, fit: "fill" });
+                const one = (props.frame.own && f.small) || f.main || f.back;
+                if (one) c.image(pic(one), { ...at, fit: "fill" });
               } else if (f) {
                 // (one floor chosen: the game's whole-dungeon outline under it, the floors not shown as its dark shape
                 //  (Mark: they "can remain in the black outline"); then the floor's ground and rooms, as the game's map
                 //  screen draws one. Never under All: there every floor is drawn out, not a black screen)
-                if (cells.length === 1 && props.frame.picture) c.image(`map:${props.frame.picture}`, { ...at, fit: "fill", tint: "#ffffff40" });
-                if (f.back) c.image(`map:${f.back}`, { ...at, fit: "fill" });
-                if (f.main) c.image(`map:${f.main}`, { ...at, fit: "fill" });
+                if (cells.length === 1 && props.frame.picture) c.image(pic(props.frame.picture), { ...at, fit: "fill", tint: "#ffffff40" });
+                if (f.back) c.image(pic(f.back), { ...at, fit: "fill" });
+                if (f.main) c.image(pic(f.main), { ...at, fit: "fill" });
               } else if (props.frame.picture && !props.frame.floors.length) {
-                c.image(`map:${props.frame.picture}`, { ...at, fit: "fill" });
+                c.image(pic(props.frame.picture), { ...at, fit: "fill" });
               } else {
                 // (no picture of the game's: a plain parchment ground with a faint grid, the pins' places kept)
                 c.rect({ x: cell.x, y: cell.y, w: cell.w, h: cell.h, fill: "#e9dcb9" });

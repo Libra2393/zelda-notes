@@ -35,6 +35,8 @@ interface Placement {
   actor: string;
   name?: string;
   params?: Record<string, unknown>;
+  /** The placements it points to (an exit's anchor: its way out), by id. */
+  links?: string[];
 }
 
 async function name(p: Placement, g: PinGroup, read: ContentReader): Promise<string | null> {
@@ -66,6 +68,39 @@ async function name(p: Placement, g: PinGroup, read: ContentReader): Promise<str
     return first ? shortName(first) : null;
   }
   return p.name ? read.text(l.message, p.name) : null;
+}
+
+/** What an exit's linked placements name, where the anchor names nothing itself (the Lost Woods' and the Haunted
+ *  Wasteland's anchors have no Location): the first of their texts that is a place of the game's place names, or a
+ *  map's name. Read from the player's own game: the anchor's links, then those placements' parameters. */
+async function linkedPlace(p: Placement, read: ContentReader, all: () => Promise<Placement[]>): Promise<string | null> {
+  if (!p.links?.length) return null;
+  const every = await all();
+  for (const id of p.links) {
+    const q = every.find((x) => x.id === id);
+    if (!q) continue;
+    for (const v of [...Object.values(q.params ?? {}), q.name]) {
+      if (typeof v !== "string" || !v || v.length > 64) continue;
+      const t = (await read.text("LocationMsg/Location.msbt", v).catch(() => null)) ?? (await read.mapName(v).catch(() => null));
+      if (t) return t;
+    }
+  }
+  return null;
+}
+
+/** An exit's arrow, in degrees clockwise from north on the map: its IconRotate when the game gives one, else the
+ *  anchor's own turn about y (a placement facing +x, east, turned 90; the map's north is -z), so an anchor with no
+ *  IconRotate still points its way out rather than up. */
+export function exitTurn(given: unknown, rotation?: readonly number[]): number {
+  const n = Number(given);
+  if (given !== undefined && given !== null && given !== "" && Number.isFinite(n)) return n;
+  const yaw = rotation?.[1] ?? 0;
+  return (((180 - yaw) % 360) + 360) % 360;
+}
+
+/** A parameter that is off: false, or 0 or "false" (the game's data keeps some flags as 1/0). */
+function isOff(v: unknown): boolean {
+  return v === false || v === 0 || v === "false";
 }
 
 /** A list row's name from a long text: its first sentence, cut at a word past 48 characters. */
@@ -217,6 +252,22 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
     if (debug) debug(`${spec.id} ${map}: ${found} placements${wanted ? ` of ${wanted.length} actors` : " (every actor: a rule names none)"}`);
   }
   const inArea = inSpecZone(spec, placed);
+  // the place's name as the game shows it: a zone's own (its Location's label in the game's place names, as
+  // read.mapName finds a map's), else the map's
+  const zoneName = spec.zone && "in" in spec.zone
+    ? await read.text("LocationMsg/Location.msbt", spec.zone.in).catch(() => null)
+    : null;
+  const place = zoneName ?? (spec.maps.length ? await read.mapName(spec.maps[0]).catch(() => null) : null);
+  // (an exit named after the area itself leads back into it, a loop of the Lost Woods: not a way out, not drawn)
+  const selfNames = new Set<string>([spec.name, ...(place ? [place] : [])]);
+  for (const m of spec.maps) { const t = await read.mapName(m).catch(() => null); if (t) selfNames.add(t); }
+  // (every placement of a map, read only when an exit has to follow its links)
+  const everyOf = new Map<string, Promise<Placement[]>>();
+  const every = (map: string) => () => {
+    if (!everyOf.has(map)) everyOf.set(map, Promise.resolve(read.placements(map)).then(
+      (got) => ((got as Omit<Placement, "map">[] | null) ?? []).map((q) => ({ ...q, map })), () => []));
+    return everyOf.get(map)!;
+  };
   const pins: Pin[] = [];
   const actorOf = new Map<string, string>();   // (a pin's actor, for one pin per actor)
   const nameOf = new Map<string, string>();    // (a pin's placement Name, for one pin per name)
@@ -233,6 +284,11 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
       if (g.select.actors && !g.select.actors.includes(p.actor)) continue;
       if (g.select.actorPrefix && !p.actor.startsWith(g.select.actorPrefix)) continue;
       if (g.select.param && !(p.params && g.select.param in p.params)) continue;
+      // (an exit the game keeps off its map: IsVisible false)
+      if (g.mapLabel && isOff(param(p, "IsVisible"))) {
+        if (debug) debug(`${spec.id} ${g.type}: ${p.id} not drawn: IsVisible false`);
+        continue;
+      }
       // (found again on another era's map, or the same actor again in a group of one pin per actor: the same pin,
       //  there too)
       const spot = p.position ? `${Math.round(p.position[0])},${Math.round(p.position[2])}` : null;
@@ -254,6 +310,17 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
       // label never costs the area its pins
       let named: string | null = null;
       try { named = await name(p, g, read); } catch (e) { if (debug) debug(`${spec.id} ${g.type}: no label for ${p.id}: ${String(e)}`); }
+      if (g.mapLabel) {
+        // an exit is its place's name, else what its links name; one with neither, or that leads back into the area,
+        // is not drawn: never a bare "exit 3" on the map
+        if (named === null) named = await linkedPlace(p, read, every(p.map)).catch(() => null);
+        if (debug) {   // (every exit, as the game has it: dev runs only)
+          const linked = p.links?.length ? (await every(p.map)()).filter((q) => p.links!.includes(q.id))
+            .map((q) => `${q.actor}${q.name ? `/${q.name}` : ""} ${JSON.stringify(q.params ?? {}).slice(0, 300)}`) : [];
+          debug(`${spec.id} exit ${p.map} ${p.id} at ${JSON.stringify(p.position ?? null)} rot ${JSON.stringify(p.rotation ?? null)} params=${JSON.stringify(p.params ?? {})} links=[${linked.join("; ")}] -> ${JSON.stringify(named)}`);
+        }
+        if (named === null || selfNames.has(named)) continue;
+      }
       if (debug && n === 1)   // what the game gave for this group's first pin, as it gave it (dev runs only)
         debug(`${spec.id} ${g.type}: ${p.actor} name=${p.name ?? "-"} params=${JSON.stringify(p.params ?? {})} -> label ${JSON.stringify(named)}`);
       if (debug && named === null && g.label && "dropOf" in g.label) {
@@ -283,7 +350,7 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
         }
         if (names.length) sold = `Sells: ${names.join(", ")}`;
       }
-      const turnRaw = g.mapLabel?.turn ? Number(param(p, g.mapLabel.turn)) : 0;
+      const turnRaw = g.mapLabel ? exitTurn(g.mapLabel.turn ? param(p, g.mapLabel.turn) : undefined, p.rotation) : 0;
       const more = sold ? sold : covered ? "Hidden: its entrance is covered until you open it."
         : g.label && "messageOfActor" in g.label
         ? (await actorLines(p, g.label.messageOfActor, read).catch(() => [])).join(" ")
@@ -313,12 +380,6 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
       });
     }
   }
-  // the place's name as the game shows it: a zone's own (its Location's label in the game's place names, as
-  // read.mapName finds a map's), else the map's
-  const zoneName = spec.zone && "in" in spec.zone
-    ? await read.text("LocationMsg/Location.msbt", spec.zone.in).catch(() => null)
-    : null;
-  const place = zoneName ?? (spec.maps.length ? await read.mapName(spec.maps[0]).catch(() => null) : null);
   const maps = existing.length ? existing : spec.maps;
   // with Longshot's Progress catalogue, the area's pins are its lines: the catalogue's names, needs and states, and
   // nothing it leaves out (a chest nobody can reach); the rules' placements give them their places on the map

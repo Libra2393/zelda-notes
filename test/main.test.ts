@@ -4,7 +4,7 @@
 import type { Tests } from "longshot/testing";
 import { evaluateArea, type FlagReader } from "../src/core/evaluate.ts";
 import type { AreaSpec, RuleSpec } from "../src/core/spec.ts";
-import { idDecimal, resolveArea, shortName, type ContentReader } from "../src/core/resolve.ts";
+import { exitTurn, idDecimal, resolveArea, shortName, type ContentReader } from "../src/core/resolve.ts";
 import { evaluatePlayData, type PlayDataSpec } from "../src/core/playdata.ts";
 import { dungeonView, fitPicture, floorOf, floorView, framePins, project, type MapFrame } from "../src/core/mapinfo.ts";
 import { clip, iconSrc, layoutCells, nextPin, ownIcon, utf8Bytes } from "../src/ui/MapCanvas.tsx";
@@ -589,6 +589,35 @@ export default {
     assert.deepEqual([exit.label, exit.mapLabel, exit.info], ["Castle Town", { turn: 90 }, true]);
     const r = evaluateArea(area, { flag: () => 0, exp: () => null, enumValue: () => null, enumValues: () => [], placement: () => null });
     assert.deepEqual(r.byType.map((t) => t.type), ["scarecrow", "scrub"], "an exit is no kind to tally");
+  } },
+  // exits with no Location (made-up anchors): named by what they link to, kept off the map when hidden, nameless or
+  // leading back into the area; an arrow with no IconRotate turned as the anchor is
+  "exits: links, hidden, nameless, loops back": { fake: true, run: async (_game, assert) => {
+    const all = [
+      { id: "00000000000000e1", actor: "Exit", position: [-9, 0, 0], rotation: [0, -90, 0], params: {}, links: ["00000000000000d1"] },
+      { id: "00000000000000e2", actor: "Exit", position: [9, 0, 0], rotation: [0, 90, 0], params: {}, links: ["00000000000000d2"] },
+      { id: "00000000000000e3", actor: "Exit", position: [0, 0, 9], params: {} },
+      { id: "00000000000000e4", actor: "Exit", position: [0, 0, -9], params: { Location: "Town", IsVisible: false } },
+      { id: "00000000000000e5", actor: "Exit", position: [3, 0, 3], params: {}, links: ["00000000000000d3"] },
+      { id: "00000000000000d1", actor: "Door", position: [-10, 0, 0], params: { Next: "Statue_Map" } },
+      { id: "00000000000000d2", actor: "Door", position: [10, 0, 0], params: { Spot: 3, Where: "Fort" } },
+      { id: "00000000000000d3", actor: "Door", position: [3, 0, 2], params: { Where: "Woods" } },
+    ];
+    const reader: ContentReader = {
+      placements: async (m, a) => (m === "W" ? all.filter((p) => !a || p.actor === a) : null),
+      actorName: async () => null, row: async () => null,
+      mapName: async (m) => ({ Statue_Map: "Colossus", W: "Woods" } as Record<string, string>)[m] ?? null,
+      text: async (f, l) => (f === "LocationMsg/Location.msbt" ? ({ Town: "Castle Town", Fort: "Fortress", Woods: "Woods" } as
+        Record<string, string>)[l] ?? null : null),
+    };
+    const area = await resolveArea({ id: "W", name: "W", maps: ["W"], source: "t", groups: [
+      { type: "exit", select: { actors: ["Exit"] }, label: { placeOfParam: "Location" }, done: { unreadable: "-" },
+        mapLabel: { turn: "IconRotate" }, info: true },
+    ] }, reader);
+    assert.deepEqual(area.pins.map((p) => [p.label, p.mapLabel]), [["Colossus", { turn: 270 }], ["Fortress", { turn: 90 }]],
+      "named by their links, pointing west and east; the nameless, the hidden and the loop back not drawn");
+    assert.equal(exitTurn(undefined), 180, "no turn at all: the anchor faces +z, south");
+    assert.equal(exitTurn(45, [0, 90, 0]), 45, "IconRotate first");
   } },
   // the Display Filters (made-up pins): a hidden kind out, done ones out when Incomplete only, a pin to find kept
   "filters: kinds hidden, incomplete only": { fake: true, run: async (_game, assert) => {

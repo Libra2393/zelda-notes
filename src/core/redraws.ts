@@ -26,6 +26,9 @@ export interface RedrawFloor {
   small: string;
   /** The height the floor starts at, registered with the drawing; null until then. */
   y: number | null;
+  /** The dungeon's rooms drawn on it, where height alone can't tell (a tower's floors overlap in height): a pin's
+   *  room settles its floor before its height does. */
+  rooms?: readonly number[];
 }
 
 export interface Redraw {
@@ -36,18 +39,27 @@ export interface Redraw {
   at: Registration | null;
 }
 
-const floors = (prefix: string, names: readonly string[]): RedrawFloor[] =>
-  names.map((name) => ({ name, image: `images/maps/${prefix}-${name.toLowerCase()}.png`,
-    small: `images/maps/${prefix}-${name.toLowerCase()}-small.png`, y: null }));
+const floors = (prefix: string, list: readonly [string, number, (readonly number[])?][]): RedrawFloor[] =>
+  list.map(([name, y, rooms]) => ({ name, image: `images/maps/${prefix}-${name.toLowerCase()}.png`,
+    small: `images/maps/${prefix}-${name.toLowerCase()}-small.png`, y, ...(rooms ? { rooms } : {}) }));
 
 /** By the map's name, as the areas' data name them (both eras of an area share one drawing where the app does). */
+// (registered 2026-12-17 from Mark's dev run, tools/redraw/register.py; pins off their places in world units, rms:
+//  GTG 0.36 over 23 chests, Ganon's Castle 1.8 over 11, the Lost Woods 1.1 over 7, the Haunted Wasteland 3.8 over 4.
+//  GTG's 2F is its ledge over the maze, set just under its lowest pin and over 1F's highest. Ganon's tower overlaps
+//  in height, so its floors go by room, as the app shows them; heights only as a fallback)
+const LOST_WOODS: Registration = { left: -58.4, right: 73.8, top: -105.5, bottom: 82.4 };
+const WASTELAND: Registration = { left: -197.5, right: 199.6, top: -154.4, bottom: 77.2 };
 export const REDRAWS: Readonly<Record<string, Redraw>> = {
-  GerudoTrainingGround: { floors: floors("gtg", ["2F", "1F"]), at: null },
-  InsideGanonCastle: { floors: floors("igc", ["7F", "6F", "5F", "4F", "3F", "2F", "1F"]), at: null },
-  LostWood_Child: { image: "images/maps/lost-woods.png", at: null },
-  LostWood_Adult: { image: "images/maps/lost-woods.png", at: null },
-  HountedWasteland_Child: { image: "images/maps/haunted-wasteland.png", at: null },
-  HountedWasteland_Adult: { image: "images/maps/haunted-wasteland.png", at: null },
+  GerudoTrainingGround: { floors: floors("gtg", [["2F", 104.85], ["1F", -1000]]),
+    at: { left: -66.2, right: 87.7, top: -152.8, bottom: 31.9 } },
+  InsideGanonCastle: { floors: floors("igc", [["7F", 160, [26]], ["6F", 153, [25]], ["5F", 147, [23, 24]], ["4F", 142.5, [22]],
+    ["3F", 139, [21]], ["2F", 125, [19, 20]], ["1F", -1000]]),
+    at: { left: -119.4, right: 116.6, top: -154.3, bottom: 105.6 } },
+  LostWood_Child: { image: "images/maps/lost-woods.png", at: LOST_WOODS },
+  LostWood_Adult: { image: "images/maps/lost-woods.png", at: LOST_WOODS },
+  HountedWasteland_Child: { image: "images/maps/haunted-wasteland.png", at: WASTELAND },
+  HountedWasteland_Adult: { image: "images/maps/haunted-wasteland.png", at: WASTELAND },
 };
 
 /** A map's drawing as a frame the map screen draws (own: its pictures are the mod's files, not the game's), or null
@@ -58,7 +70,7 @@ export function redrawFrame(map: string, table: Readonly<Record<string, Redraw>>
   if (!r?.at) return null;
   if (r.floors && r.floors.some((f) => f.y === null)) return null;
   const fl: Floor[] = (r.floors ?? []).map((f) => ({ name: f.name, back: null, main: f.image, small: f.small,
-    places: [], y: f.y }));
+    places: [], y: f.y, ...(f.rooms ? { rooms: f.rooms } : {}) }));
   return { location: "", picture: r.floors ? null : r.image ?? null, ...r.at,
     drawn: { left: 0, top: 0, right: 1, bottom: 1 }, floors: fl, own: true };
 }

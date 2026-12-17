@@ -440,6 +440,14 @@ export default {
     assert.equal(floorOf(fl.floors, { at: [0, 20, 0] }), 1);
     for (const [map, r] of Object.entries(REDRAWS))
       for (const f of r.floors ?? []) assert.ok(f.image.startsWith("images/maps/") && f.small.startsWith("images/maps/"), map);
+    // (a floor by room, before its height: a tower whose floors overlap in height)
+    const tower = redrawFrame("Tower", { Tower: { at, floors: [
+      { name: "3F", image: "a.png", small: "as.png", y: 50, rooms: [7] },
+      { name: "2F", image: "b.png", small: "bs.png", y: 40, rooms: [6] },
+      { name: "1F", image: "c.png", small: "cs.png", y: -1000 }] } })!;
+    assert.equal(tower.floors[floorOf(tower.floors, { at: [0, 55, 0], room: 6 })].name, "2F", "its room, though higher");
+    assert.equal(tower.floors[floorOf(tower.floors, { at: [0, 45, 0] })].name, "2F", "no room: by height");
+    assert.equal(tower.floors[floorOf(tower.floors, { at: [0, 5, 0], room: 1 })].name, "1F");
   } },
 
   // the right stick's walk: the nearest pin that way, straight ahead beating a closer one off to the side

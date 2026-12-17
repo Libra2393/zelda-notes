@@ -590,18 +590,21 @@ export default {
     const r = evaluateArea(area, { flag: () => 0, exp: () => null, enumValue: () => null, enumValues: () => [], placement: () => null });
     assert.deepEqual(r.byType.map((t) => t.type), ["scarecrow", "scrub"], "an exit is no kind to tally");
   } },
-  // exits with no Location (made-up anchors): named by what they link to, kept off the map when hidden, nameless or
-  // leading back into the area; an arrow with no IconRotate turned as the anchor is
-  "exits: links, hidden, nameless, loops back": { fake: true, run: async (_game, assert) => {
+  // exits (made-up anchors): a Location that is the area itself gives way to its link; an anchor with nothing named by
+  // the way out beside it; hidden, nameless and loop-back ones not drawn; an arrow with no IconRotate away from the
+  // middle of the map
+  "exits: links, beside, hidden, nameless, loops back": { fake: true, run: async (_game, assert) => {
     const all = [
-      { id: "00000000000000e1", actor: "Exit", position: [-9, 0, 0], rotation: [0, -90, 0], params: {}, links: ["00000000000000d1"] },
-      { id: "00000000000000e2", actor: "Exit", position: [9, 0, 0], rotation: [0, 90, 0], params: {}, links: ["00000000000000d2"] },
-      { id: "00000000000000e3", actor: "Exit", position: [0, 0, 9], params: {} },
-      { id: "00000000000000e4", actor: "Exit", position: [0, 0, -9], params: { Location: "Town", IsVisible: false } },
-      { id: "00000000000000e5", actor: "Exit", position: [3, 0, 3], params: {}, links: ["00000000000000d3"] },
-      { id: "00000000000000d1", actor: "Door", position: [-10, 0, 0], params: { Next: "Statue_Map" } },
-      { id: "00000000000000d2", actor: "Door", position: [10, 0, 0], params: { Spot: 3, Where: "Fort" } },
-      { id: "00000000000000d3", actor: "Door", position: [3, 0, 2], params: { Where: "Woods" } },
+      { id: "00000000000000e1", actor: "Exit", position: [-40, 0, 0], rotation: [0, 90, 0], params: {} },
+      { id: "00000000000000e2", actor: "Exit", position: [40, 0, 0], params: { Location: "Woods" }, links: ["00000000000000d2"] },
+      { id: "00000000000000e3", actor: "Exit", position: [0, 0, 40], params: {} },
+      { id: "00000000000000e4", actor: "Exit", position: [0, 0, -40], params: { Location: "Town", IsVisible: false } },
+      { id: "00000000000000e5", actor: "Exit", position: [0, 0, -20], params: {} },
+      { id: "00000000000000e6", actor: "Exit", position: [20, 0, 20], params: { Location: "Town", IconRotate: 135 } },
+      { id: "00000000000000d1", actor: "Gate", position: [-44, 0, 2], params: { Next: "Statue_Map" } },
+      { id: "00000000000000d2", actor: "Area", position: [90, 0, 0], params: { Where: "Fort" } },
+      { id: "00000000000000d3", actor: "Gate", position: [0, 0, -24], params: { Next: "W" } },
+      { id: "00000000000000d4", actor: "Gate", position: [0, 0, 70], params: { Next: "Statue_Map" } },
     ];
     const reader: ContentReader = {
       placements: async (m, a) => (m === "W" ? all.filter((p) => !a || p.actor === a) : null),
@@ -614,10 +617,13 @@ export default {
       { type: "exit", select: { actors: ["Exit"] }, label: { placeOfParam: "Location" }, done: { unreadable: "-" },
         mapLabel: { turn: "IconRotate" }, info: true },
     ] }, reader);
-    assert.deepEqual(area.pins.map((p) => [p.label, p.mapLabel]), [["Colossus", { turn: 270 }], ["Fortress", { turn: 90 }]],
-      "named by their links, pointing west and east; the nameless, the hidden and the loop back not drawn");
-    assert.equal(exitTurn(undefined), 180, "no turn at all: the anchor faces +z, south");
-    assert.equal(exitTurn(45, [0, 90, 0]), 45, "IconRotate first");
+    assert.deepEqual(area.pins.map((p) => [p.label, Math.round(p.mapLabel!.turn / 15) * 15]),
+      [["Colossus", 270], ["Fortress", 90], ["Castle Town", 135]],
+      "west by what is beside it, east by its link over its own name, IconRotate kept; the one with nothing beside, the hidden one and the loop back not drawn");
+    assert.equal(exitTurn(undefined, [0, 69, 0]), 69, "no IconRotate, nothing to measure from: the anchor's turn");
+    assert.equal(Math.round(exitTurn(undefined, [-180, 18.7894, -180])), 161, "a turned-over anchor read as the game's IconRotate is");
+    assert.equal(exitTurn(undefined, [0, 0, 0], [0, -5]), 0, "away from the middle: north");
+    assert.equal(exitTurn(45, [0, 90, 0], [1, 0]), 45, "IconRotate first");
   } },
   // the Display Filters (made-up pins): a hidden kind out, done ones out when Incomplete only, a pin to find kept
   "filters: kinds hidden, incomplete only": { fake: true, run: async (_game, assert) => {

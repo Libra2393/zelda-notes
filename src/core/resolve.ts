@@ -70,32 +70,68 @@ async function name(p: Placement, g: PinGroup, read: ContentReader): Promise<str
   return p.name ? read.text(l.message, p.name) : null;
 }
 
-/** What an exit's linked placements name, where the anchor names nothing itself (the Lost Woods' and the Haunted
- *  Wasteland's anchors have no Location): the first of their texts that is a place of the game's place names, or a
- *  map's name. Read from the player's own game: the anchor's links, then those placements' parameters. */
+/** A place's name in a placement's parameters: the first text of them that is a place of the game's place names, or
+ *  a map's name (LonLonRanch, HyruleField_Child), read from the player's own game. */
+async function placeIn(q: Placement, read: ContentReader): Promise<string | null> {
+  for (const v of [...Object.values(q.params ?? {}), q.name]) {
+    if (typeof v !== "string" || !v || v.length > 64) continue;
+    const t = (await read.text("LocationMsg/Location.msbt", v).catch(() => null)) ?? (await read.mapName(v).catch(() => null));
+    if (t) return t;
+  }
+  return null;
+}
+
+/** What an exit's linked placements name (Hyrule Field's anchors to Lon Lon Ranch and Lake Hylia: their own Location
+ *  is the field, their link's the place they lead to). */
 async function linkedPlace(p: Placement, read: ContentReader, all: () => Promise<Placement[]>): Promise<string | null> {
   if (!p.links?.length) return null;
   const every = await all();
   for (const id of p.links) {
     const q = every.find((x) => x.id === id);
-    if (!q) continue;
-    for (const v of [...Object.values(q.params ?? {}), q.name]) {
-      if (typeof v !== "string" || !v || v.length > 64) continue;
-      const t = (await read.text("LocationMsg/Location.msbt", v).catch(() => null)) ?? (await read.mapName(v).catch(() => null));
-      if (t) return t;
-    }
+    const t = q ? await placeIn(q, read) : null;
+    if (t) return t;
   }
   return null;
 }
 
-/** An exit's arrow, in degrees clockwise from north on the map: its IconRotate when the game gives one, else the
- *  anchor's own turn about y (a placement facing +x, east, turned 90; the map's north is -z), so an anchor with no
- *  IconRotate still points its way out rather than up. */
-export function exitTurn(given: unknown, rotation?: readonly number[]): number {
+/** How near a placement must be to an exit's anchor to name it, in world units across and up. */
+export const NEAR = { across: 15, up: 25 };
+
+/** What the placements nearest an anchor with no parameters and no links name (the Lost Woods' and the Haunted
+ *  Wasteland's anchors: the way out beside them), nearest first, within NEAR. */
+async function nearbyPlace(p: Placement, read: ContentReader, all: () => Promise<Placement[]>): Promise<string | null> {
+  if (!p.position) return null;
+  const [x, y, z] = p.position;
+  const near = (await all()).filter((q) => q.id !== p.id && q.actor !== p.actor && q.position
+    && Math.abs(q.position[1] - y) <= NEAR.up && Math.hypot(q.position[0] - x, q.position[2] - z) <= NEAR.across)
+    .sort((a, b) => Math.hypot(a.position![0] - x, a.position![2] - z) - Math.hypot(b.position![0] - x, b.position![2] - z));
+  for (const q of near) { const t = await placeIn(q, read); if (t) return t; }
+  return null;
+}
+
+/** An exit's arrow, in degrees clockwise from the map's north (up, -z): its IconRotate when the game gives one; else
+ *  pointing away from the middle of its map's pins, an exit being at the edge of where one goes (the anchors' own
+ *  turns don't say it: the Haunted Wasteland's two face opposite ways to the named exits elsewhere); else the
+ *  anchor's turn, read as the game's IconRotates are (they match it for 42 of the 51 anchors that have both). */
+export function exitTurn(given: unknown, rotation?: readonly number[], away?: readonly [number, number] | null): number {
   const n = Number(given);
   if (given !== undefined && given !== null && given !== "" && Number.isFinite(n)) return n;
-  const yaw = rotation?.[1] ?? 0;
-  return (((180 - yaw) % 360) + 360) % 360;
+  const deg = (r: number) => ((r % 360) + 360) % 360;
+  if (away && Math.hypot(away[0], away[1]) > 1e-6) return deg((Math.atan2(away[0], -away[1]) * 180) / Math.PI);
+  // (the anchor's +z turned by x, then y, then z, seen from above)
+  const [a, b] = (rotation ?? [0, 0, 0]).map((v) => (v * Math.PI) / 180);
+  const fx = Math.sin(b), fz = Math.cos(a) * Math.cos(b);   // (Rx·Ry·Rz·(0,0,1), its x and z: its turn about z leaves +z be)
+  return Math.hypot(fx, fz) < 1e-6 ? 0 : deg((Math.atan2(fx, fz) * 180) / Math.PI);
+}
+
+/** From the middle of an exit's map's pins out to the exit, across (x, z); null with nothing to measure from. */
+function awayFrom(p: Placement, inArea: readonly Placement[]): [number, number] | null {
+  if (!p.position) return null;
+  const others = inArea.filter((q) => q.map === p.map && q.position && q.id !== p.id);
+  if (others.length < 3) return null;
+  const mx = others.reduce((t, q) => t + q.position![0], 0) / others.length;
+  const mz = others.reduce((t, q) => t + q.position![2], 0) / others.length;
+  return [p.position[0] - mx, p.position[2] - mz];
 }
 
 /** A parameter that is off: false, or 0 or "false" (the game's data keeps some flags as 1/0). */
@@ -311,13 +347,27 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
       let named: string | null = null;
       try { named = await name(p, g, read); } catch (e) { if (debug) debug(`${spec.id} ${g.type}: no label for ${p.id}: ${String(e)}`); }
       if (g.mapLabel) {
-        // an exit is its place's name, else what its links name; one with neither, or that leads back into the area,
-        // is not drawn: never a bare "exit 3" on the map
-        if (named === null) named = await linkedPlace(p, read, every(p.map)).catch(() => null);
-        if (debug) {   // (every exit, as the game has it: dev runs only)
-          const linked = p.links?.length ? (await every(p.map)()).filter((q) => p.links!.includes(q.id))
+        // an exit is the place it leads to: its Location, unless that is the area itself and its links name another
+        // (Hyrule Field's to Lon Lon Ranch); else its links'; else, an anchor with neither (the Lost Woods', the
+        // Haunted Wasteland's), the nearest way out beside it. One with no name, or that leads back into the area (a
+        // loop of the Lost Woods), is not drawn: never a bare "exit 3" on the map
+        if (named === null || selfNames.has(named)) {
+          const linked = await linkedPlace(p, read, every(p.map)).catch(() => null);
+          if (linked !== null) named = linked;
+        }
+        let by = named === null ? "" : "own";
+        if (named === null && !p.links?.length && !Object.keys(p.params ?? {}).some((k) => k === "Location")) {
+          named = await nearbyPlace(p, read, every(p.map)).catch(() => null);
+          if (named !== null) by = "near";
+        }
+        if (debug) {   // (every exit, as the game has it, and what is beside a nameless one: dev runs only)
+          const all = await every(p.map)();
+          const linked = p.links?.length ? all.filter((q) => p.links!.includes(q.id))
             .map((q) => `${q.actor}${q.name ? `/${q.name}` : ""} ${JSON.stringify(q.params ?? {}).slice(0, 300)}`) : [];
-          debug(`${spec.id} exit ${p.map} ${p.id} at ${JSON.stringify(p.position ?? null)} rot ${JSON.stringify(p.rotation ?? null)} params=${JSON.stringify(p.params ?? {})} links=[${linked.join("; ")}] -> ${JSON.stringify(named)}`);
+          const beside = by === "own" || !p.position ? [] : all.filter((q) => q.id !== p.id && q.position
+            && Math.hypot(q.position[0] - p.position![0], q.position[2] - p.position![2]) <= NEAR.across)
+            .slice(0, 12).map((q) => `${q.actor}${q.name ? `/${q.name}` : ""}@${q.position!.map((v) => v.toFixed(1)).join(",")} ${JSON.stringify(q.params ?? {}).slice(0, 160)}`);
+          debug(`${spec.id} exit ${p.map} ${p.id} at ${JSON.stringify(p.position ?? null)} rot ${JSON.stringify(p.rotation ?? null)} params=${JSON.stringify(p.params ?? {})} links=[${linked.join("; ")}] beside=[${beside.join("; ")}] -> ${JSON.stringify(named)}${by ? ` (${by})` : ""}`);
         }
         if (named === null || selfNames.has(named)) continue;
       }
@@ -350,7 +400,8 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
         }
         if (names.length) sold = `Sells: ${names.join(", ")}`;
       }
-      const turnRaw = g.mapLabel ? exitTurn(g.mapLabel.turn ? param(p, g.mapLabel.turn) : undefined, p.rotation) : 0;
+      const turnRaw = g.mapLabel ? exitTurn(g.mapLabel.turn ? param(p, g.mapLabel.turn) : undefined, p.rotation,
+        awayFrom(p, inArea)) : 0;
       const more = sold ? sold : covered ? "Hidden: its entrance is covered until you open it."
         : g.label && "messageOfActor" in g.label
         ? (await actorLines(p, g.label.messageOfActor, read).catch(() => [])).join(" ")

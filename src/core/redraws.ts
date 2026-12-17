@@ -47,14 +47,15 @@ const floors = (prefix: string, list: readonly [string, number, (readonly number
 // (registered 2026-12-17 from Mark's dev run, tools/redraw/register.py; pins off their places in world units, rms:
 //  GTG 0.36 over 23 chests, Ganon's Castle 1.8 over 11, the Lost Woods 1.1 over 7, the Haunted Wasteland 3.8 over 4.
 //  GTG's 2F is its ledge over the maze, set just under its lowest pin and over 1F's highest. Ganon's tower overlaps
-//  in height, so its floors go by room, as the app shows them; heights only as a fallback)
+//  in height, so its floors go by room, as the app shows them; heights only as a fallback. The Fire Keese stairwell
+//  (room 19) is drawn on 3F, not 2F: checked in-game 2026-12-17)
 const LOST_WOODS: Registration = { left: -58.4, right: 73.8, top: -105.5, bottom: 82.4 };
 const WASTELAND: Registration = { left: -197.5, right: 199.6, top: -154.4, bottom: 77.2 };
 export const REDRAWS: Readonly<Record<string, Redraw>> = {
   GerudoTrainingGround: { floors: floors("gtg", [["2F", 104.85], ["1F", -1000]]),
     at: { left: -66.2, right: 87.7, top: -152.8, bottom: 31.9 } },
   InsideGanonCastle: { floors: floors("igc", [["7F", 160, [26]], ["6F", 153, [25]], ["5F", 147, [23, 24]], ["4F", 142.5, [22]],
-    ["3F", 139, [21]], ["2F", 125, [19, 20]], ["1F", -1000]]),
+    ["3F", 139, [19, 21]], ["2F", 125, [20]], ["1F", -1000]]),
     at: { left: -119.4, right: 116.6, top: -154.3, bottom: 105.6 } },
   LostWood_Child: { image: "images/maps/lost-woods.png", at: LOST_WOODS },
   LostWood_Adult: { image: "images/maps/lost-woods.png", at: LOST_WOODS },

@@ -220,6 +220,15 @@ export function utf8Bytes(text: string): number {
 
 /** A text cut to fit `bytes` of UTF-8 (longshot/ui's 256 for a control's label), at a word where it can be, with an
  *  ellipsis; whole characters only. */
+/** Where an exit's name goes, from its chevron at (x, y) turned `turn` degrees clockwise from up: beyond the tip, out
+ *  the way it points: ending left of a chevron pointing left, starting right of one pointing right, centred above one
+ *  pointing up and below one pointing down. `y` is the text's top; 20 px text. */
+export function exitLabelAt(p: { x: number; y: number }, turn: number): { x: number; y: number; align: "start" | "center" | "end" } {
+  const a = (turn * Math.PI) / 180, dx = Math.sin(a), dy = -Math.cos(a);
+  if (Math.abs(dx) > 0.7) return { x: p.x + Math.sign(dx) * 18, y: p.y - 11, align: dx > 0 ? "start" : "end" };
+  return { x: p.x + dx * 18, y: dy < 0 ? p.y - 16 - 22 : p.y + 16, align: "center" };
+}
+
 export function clip(text: string, bytes = 240): string {
   const size = utf8Bytes;
   if (size(text) <= bytes) return text;
@@ -342,17 +351,6 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
               }
             });
           }
-          // exits: the place's name, an arrow under it pointing the way out (the game's MapIconEntranceAnchor turn)
-          for (const p of pins) {
-            if (!p.mapLabel) continue;
-            const a = (p.mapLabel.turn * Math.PI) / 180, dx = Math.sin(a), dy = -Math.cos(a);
-            const tip = { x: p.x + dx * 10, y: p.y + dy * 10 };
-            const side = (k: number) => ({ x: p.x - dx * 4 + dy * k, y: p.y - dy * 4 - dx * k });
-            const l = side(-8), r = side(8);
-            d.path({ points: [[l.x, l.y], [tip.x, tip.y], [r.x, r.y]], stroke: "#6b3418", lineWidth: 4 });
-            d.text(clip(p.label, 80), { x: p.x - dx * 26, y: p.y - dy * 26 - 11, size: 20, color: "#6b3418", align: "center",
-              shadow: "#f3e3bd", font: "game" });
-          }
           for (const p of pins) {
             if (p.mapLabel) continue;
             if (p.id === props.selected) d.circle({ x: p.x, y: p.y, r: ICON / 2 + 5, fill: "$accent" });
@@ -380,6 +378,19 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
             }
             d.circle({ x: p.x, y: p.y, r: 9, fill: FILL[p.state] });
             if (MARK[p.state]) d.text(MARK[p.state], { x: p.x, y: p.y - 9, size: 14, color: "#1a1208", align: "center" });
+          }
+          // exits, over the pins (never buried under them): a chevron pointing the way out (the game's
+          // MapIconEntranceAnchor turn) and the place's name beyond its tip, out the way it points, as the app sets
+          // them ("Evil Desert Colossus «", "» Gerudo Fortress", a name above an arrow up and below one down)
+          for (const p of pins) {
+            if (!p.mapLabel) continue;
+            const a = (p.mapLabel.turn * Math.PI) / 180, dx = Math.sin(a), dy = -Math.cos(a);
+            const tip = { x: p.x + dx * 10, y: p.y + dy * 10 };
+            const side = (k: number) => ({ x: p.x - dx * 4 + dy * k, y: p.y - dy * 4 - dx * k });
+            const l = side(-8), r = side(8);
+            d.path({ points: [[l.x, l.y], [tip.x, tip.y], [r.x, r.y]], stroke: "#6b3418", lineWidth: 4 });
+            const at = exitLabelAt(p, p.mapLabel.turn);
+            d.text(clip(p.label, 80), { x: at.x, y: at.y, size: 20, color: "#6b3418", align: at.align, shadow: "#f3e3bd", font: "game" });
           }
         }}
       />

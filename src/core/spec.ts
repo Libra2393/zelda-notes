@@ -78,8 +78,9 @@ export interface PinGroup {
    *  ShopItemActorName0..2), each named by the game. */
   sells?: string[];
   /** Drawn as a place's name on the map, not as a pin (an exit's label, the game's MapIconEntranceAnchor): never in the
-   *  list, never counted; `turn` names the parameter holding its arrow's turn in degrees. */
-  mapLabel?: { turn?: string };
+   *  list, never counted; `turn` names the parameter holding its arrow's turn in degrees. `ownOnly`: only anchors
+   *  naming their place themselves (the app draws no other exit there: Gerudo Training Ground's south stairs). */
+  mapLabel?: { turn?: string; ownOnly?: true };
   /** Pins with a done state that the app keeps out of an area's completion (an enemy: "Complete" once its kind is
    *  defeated, yet not part of the area's %). Tallied by kind, never in the area's total. */
   uncounted?: true;

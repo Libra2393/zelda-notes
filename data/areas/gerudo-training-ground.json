@@ -186,7 +186,8 @@
         "unreadable": "an exit is a place's name, not a thing to find"
       },
       "mapLabel": {
-        "turn": "IconRotate"
+        "turn": "IconRotate",
+        "ownOnly": true
       },
       "onePerPlace": true,
       "info": true,

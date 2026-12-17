@@ -120,6 +120,45 @@ async function arrivalBeside(p: Placement, read: ContentReader, all: () => Promi
   return null;
 }
 
+/** The way-out actor over an anchor (the game's FieldAndDungeonEntranceEventRequestActor, within NEAR): the map it
+ *  sends one to in the anchor's map's era (NextBancParamNameChild / ...Adult), and whether it is a loop of the area's
+ *  own: its FirstEventName ends in the map's own name (the Lost Woods' wrong turns, Dm_SY_BancChangeGo_LostWood,
+ *  which warp one back to where one came from, so no fixed place: Mark), not a way out. */
+async function wayOutBeside(p: Placement, read: ContentReader, all: () => Promise<Placement[]>):
+    Promise<{ place: string | null; loop: boolean } | null> {
+  if (!p.position) return null;
+  const [x, y, z] = p.position;
+  const gap = (q: Placement) => Math.hypot(q.position![0] - x, q.position![2] - z);
+  const q = (await all()).filter((q) => q.id !== p.id && q.position && Math.abs(q.position[1] - y) <= NEAR.up
+    && gap(q) <= NEAR.across && Object.keys(q.params ?? {}).some((k) => k.startsWith("NextBancParamName")))
+    .sort((a, b) => gap(a) - gap(b))[0];
+  if (!q) return null;
+  const own = p.map.replace(/_(Child|Adult)$/, "");
+  const first = q.params?.FirstEventName;
+  if (typeof first === "string" && first.endsWith(`_${own}`)) return { place: null, loop: true };
+  const era = /_(Child|Adult)$/.exec(p.map)?.[1];
+  const keys = Object.keys(q.params!).filter((k) => k.startsWith("NextBancParamName"))
+    .sort((a, b) => Number(!!era && b.endsWith(era)) - Number(!!era && a.endsWith(era)));
+  for (const k of keys) {
+    const v = q.params![k];
+    const t = typeof v === "string" && v ? await placeNamed(v, read) : null;
+    if (t) return { place: t, loop: false };
+  }
+  return { place: null, loop: false };
+}
+
+/** Where one comes in beside an anchor: the nearest StartPos (an arrival point), else the horse's (DestinationAnchor
+ *  HorsePos), within NEAR; the arrow points from it out through the anchor. */
+async function comingInBeside(p: Placement, all: () => Promise<Placement[]>): Promise<[number, number, number] | null> {
+  if (!p.position) return null;
+  const [x, y, z] = p.position;
+  const gap = (q: Placement) => Math.hypot(q.position![0] - x, q.position![2] - z);
+  const near = (await all()).filter((q) => q.position && Math.abs(q.position[1] - y) <= NEAR.up && gap(q) <= NEAR.across
+    && gap(q) > 0.5).sort((a, b) => gap(a) - gap(b));
+  const q = near.find((q) => q.actor === "StartPos") ?? near.find((q) => q.actor === "DestinationAnchor" && q.name === "HorsePos");
+  return q ? q.position! : null;
+}
+
 /** A place by its key (DesertColossus, GerudoFortress_Adult): the game's place names, else its map's name in either
  *  era. */
 async function placeNamed(key: string, read: ContentReader): Promise<string | null> {
@@ -379,10 +418,22 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
           if (linked !== null) named = linked;
         }
         let by = named === null ? "" : "own";
-        if (named === null && !p.links?.length && !Object.keys(p.params ?? {}).some((k) => k === "Location")) {
-          const a = await arrivalBeside(p, read, every(p.map)).catch(() => null);
-          if (a) { named = a.place; arrival = a.at; by = "arrival"; }
+        // (a bare anchor, nothing named of its own: the way-out actor over it, else its arrival point; never in an
+        //  area whose spec says the app draws only exits that name themselves: Gerudo Training Ground's)
+        const bare = named === null && !p.links?.length && !Object.keys(p.params ?? {}).some((k) => k === "Location");
+        if (bare && !g.mapLabel.ownOnly) {
+          const w = await wayOutBeside(p, read, every(p.map)).catch(() => null);
+          if (w?.loop) by = "loop";
+          else {
+            if (w?.place) { named = w.place; by = "way out"; }
+            else {
+              const a = await arrivalBeside(p, read, every(p.map)).catch(() => null);
+              if (a) { named = a.place; arrival = a.at; by = "arrival"; }
+            }
+            if (named !== null && !arrival) arrival = await comingInBeside(p, every(p.map)).catch(() => null);
+          }
         }
+        if (bare && g.mapLabel.ownOnly) by = "own names only";
         if (debug) {   // (every exit, as the game has it, and what is beside a nameless one: dev runs only)
           const all = await every(p.map)();
           const linked = p.links?.length ? all.filter((q) => p.links!.includes(q.id))
@@ -393,7 +444,7 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
             .slice(0, 12).map((q) => `${q.actor}${q.name ? `/${q.name}` : ""}@${q.position!.map((v) => v.toFixed(1)).join(",")} ${JSON.stringify(q.params ?? {}).slice(0, 160)}`);
           debug(`${spec.id} exit ${p.map} ${p.id} at ${JSON.stringify(p.position ?? null)} rot ${JSON.stringify(p.rotation ?? null)} params=${JSON.stringify(p.params ?? {})} links=[${linked.join("; ")}] beside=[${beside.join("; ")}] -> ${JSON.stringify(named)}${by ? ` (${by})` : ""}`);
         }
-        if (named === null || selfNames.has(named)) continue;
+        if (named === null || by === "loop" || selfNames.has(named)) continue;
       }
       if (debug && n === 1)   // what the game gave for this group's first pin, as it gave it (dev runs only)
         debug(`${spec.id} ${g.type}: ${p.actor} name=${p.name ?? "-"} params=${JSON.stringify(p.params ?? {})} -> label ${JSON.stringify(named)}`);

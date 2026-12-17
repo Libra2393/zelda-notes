@@ -7,7 +7,7 @@ import type { AreaSpec, RuleSpec } from "../src/core/spec.ts";
 import { exitTurn, idDecimal, resolveArea, shortName, type ContentReader } from "../src/core/resolve.ts";
 import { evaluatePlayData, type PlayDataSpec } from "../src/core/playdata.ts";
 import { dungeonView, fitPicture, floorOf, floorView, framePins, project, type MapFrame } from "../src/core/mapinfo.ts";
-import { clip, iconSrc, layoutCells, nextPin, ownIcon, utf8Bytes } from "../src/ui/MapCanvas.tsx";
+import { clip, exitLabelAt, iconSrc, layoutCells, nextPin, ownIcon, utf8Bytes } from "../src/ui/MapCanvas.tsx";
 import { filtered } from "../src/ui/Filters.tsx";
 import { REDRAWS, redrawFrame, type Redraw } from "../src/core/redraws.ts";
 import { foeClass, medalFor } from "../src/core/medals.ts";
@@ -593,6 +593,14 @@ export default {
   // exits (made-up anchors): a Location that is the area itself gives way to its link; an anchor with nothing named by
   // the arrival point beside it (`<map>_From<place>`); one with none (a loop: sends one off, nobody arrives) not
   // drawn, nor a hidden one; an arrow with no IconRotate measured, to the nearest quarter
+  // an exit's name beyond its chevron's tip, out the way it points
+  "exits: names set beyond the chevron": { fake: true, run: async (_game, assert) => {
+    assert.deepEqual(exitLabelAt({ x: 100, y: 100 }, 270), { x: 82, y: 89, align: "end" }, "left: ends left of it");
+    assert.deepEqual(exitLabelAt({ x: 100, y: 100 }, 90), { x: 118, y: 89, align: "start" }, "right: starts right of it");
+    assert.deepEqual(exitLabelAt({ x: 100, y: 100 }, 0), { x: 100, y: 62, align: "center" }, "up: above it");
+    assert.deepEqual(exitLabelAt({ x: 100, y: 100 }, 180).align, "center");
+    assert.ok(exitLabelAt({ x: 100, y: 100 }, 180).y > 100, "down: below it");
+  } },
   "exits: links, arrivals, hidden, loops": { fake: true, run: async (_game, assert) => {
     const all = [
       { id: "00000000000000e1", actor: "Exit", position: [-40, 0, 0], rotation: [0, 90, 0], params: {} },
@@ -606,6 +614,13 @@ export default {
       { id: "00000000000000d2", actor: "Area", position: [90, 0, 0], params: { Where: "Fort" } },
       { id: "00000000000000d3", actor: "Gate", position: [0, 0, 44], params: { Next: "Colossus_Child" } },
       { id: "00000000000000d4", actor: "StartPos", name: "W_FromFort_Adult", position: [-20, 0, -26] },
+      // (a way-out actor over a bare anchor: where it sends one, its arrow from the StartPos inside; and a loop's)
+      { id: "00000000000000e8", actor: "Exit", position: [60, 0, 60], params: {} },
+      { id: "00000000000000d5", actor: "Go", position: [60, 12, 60], params: { FirstEventName: "Go", NextBancParamNameChild: "Fort" } },
+      { id: "00000000000000d6", actor: "StartPos", position: [60, 0, 55] },
+      { id: "00000000000000e9", actor: "Exit", position: [-60, 0, 60], params: {} },
+      { id: "00000000000000d7", actor: "Go", position: [-60, 12, 60], params: { FirstEventName: "Go_W", NextBancParamNameChild: "Fort" } },
+      { id: "00000000000000d8", actor: "StartPos", name: "W_FromColossus", position: [-60, 0, 56] },
     ];
     const reader: ContentReader = {
       placements: async (m, a) => (m === "W" ? all.filter((p) => !a || p.actor === a) : null),
@@ -619,8 +634,13 @@ export default {
         mapLabel: { turn: "IconRotate" }, info: true },
     ] }, reader);
     assert.deepEqual(area.pins.map((p) => [p.label, p.mapLabel!.turn]),
-      [["Colossus", 270], ["Fortress", 90], ["Castle Town", 135], ["Fortress", 0]],
-      "by arrival (its map in an era; its place names' key, era cut off), by link over its own name, IconRotate kept; the loops and the hidden one not drawn");
+      [["Colossus", 270], ["Fortress", 90], ["Castle Town", 135], ["Fortress", 0], ["Fortress", 180]],
+      "by arrival (its map in an era; its place names' key, era cut off), by link over its own name, IconRotate kept, by the way-out actor over it; the loops (its event the map's own) and the hidden one not drawn");
+    const own = await resolveArea({ id: "W", name: "W", maps: ["W"], source: "t", groups: [
+      { type: "exit", select: { actors: ["Exit"] }, label: { placeOfParam: "Location" }, done: { unreadable: "-" },
+        mapLabel: { turn: "IconRotate", ownOnly: true }, info: true },
+    ] }, reader);
+    assert.deepEqual(own.pins.map((p) => p.label), ["Fortress", "Castle Town"], "own names only: no bare anchor");
     assert.equal(exitTurn(undefined, [0, 69, 0]), 69, "no IconRotate, nothing to measure from: the anchor's turn");
     assert.equal(Math.round(exitTurn(undefined, [-180, 18.7894, -180])), 161, "a turned-over anchor read as the game's IconRotate is");
     assert.equal(exitTurn(undefined, [0, 0, 0], [7.1, 4.2]), 90, "measured: to the nearest quarter");

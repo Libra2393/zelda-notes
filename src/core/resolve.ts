@@ -75,7 +75,7 @@ async function name(p: Placement, g: PinGroup, read: ContentReader): Promise<str
 async function placeIn(q: Placement, read: ContentReader): Promise<string | null> {
   for (const v of [...Object.values(q.params ?? {}), q.name]) {
     if (typeof v !== "string" || !v || v.length > 64) continue;
-    const t = (await read.text("LocationMsg/Location.msbt", v).catch(() => null)) ?? (await read.mapName(v).catch(() => null));
+    const t = await placeNamed(v, read);
     if (t) return t;
   }
   return null;
@@ -94,30 +94,52 @@ async function linkedPlace(p: Placement, read: ContentReader, all: () => Promise
   return null;
 }
 
-/** How near a placement must be to an exit's anchor to name it, in world units across and up. */
+/** How near an arrival point must be to an exit's anchor to name it, in world units across and up. */
 export const NEAR = { across: 15, up: 25 };
 
-/** What the placements nearest an anchor with no parameters and no links name (the Lost Woods' and the Haunted
- *  Wasteland's anchors: the way out beside them), nearest first, within NEAR. */
-async function nearbyPlace(p: Placement, read: ContentReader, all: () => Promise<Placement[]>): Promise<string | null> {
+/** An arrival point's name, `<map>_From<place>`, its place's key (GerudoFortress, or one era's map: Fort_Adult). */
+const FROM = /_From([A-Za-z0-9]+(?:_(?:Child|Adult))?)$/;
+
+/** Where an anchor with no parameters and no links leads (the Lost Woods', the Haunted Wasteland's): the arrival
+ *  point beside it, the game's StartPos named `<this map>_From<place>` (HountedWasteland_FromDesertColossus), where
+ *  one comes in from that place: so a real way out. A loop of the Lost Woods sends one off to Kokiri Forest but has
+ *  nobody arriving through it, no such point: not a way out, not drawn. The place is the name's end, as the game's
+ *  place names have it (DesertColossus: "Evil Desert Colossus"), else a map of it. */
+async function arrivalBeside(p: Placement, read: ContentReader, all: () => Promise<Placement[]>):
+    Promise<{ place: string; at: [number, number, number] } | null> {
   if (!p.position) return null;
   const [x, y, z] = p.position;
-  const near = (await all()).filter((q) => q.id !== p.id && q.actor !== p.actor && q.position
+  const near = (await all()).filter((q) => q.id !== p.id && q.position && q.name && FROM.test(q.name)
     && Math.abs(q.position[1] - y) <= NEAR.up && Math.hypot(q.position[0] - x, q.position[2] - z) <= NEAR.across)
     .sort((a, b) => Math.hypot(a.position![0] - x, a.position![2] - z) - Math.hypot(b.position![0] - x, b.position![2] - z));
-  for (const q of near) { const t = await placeIn(q, read); if (t) return t; }
+  for (const q of near) {
+    const key = FROM.exec(q.name!)![1];
+    const t = await placeNamed(key, read);
+    if (t) return { place: t, at: q.position! };
+  }
+  return null;
+}
+
+/** A place by its key (DesertColossus, GerudoFortress_Adult): the game's place names, else its map's name in either
+ *  era. */
+async function placeNamed(key: string, read: ContentReader): Promise<string | null> {
+  const base = key.replace(/_(Child|Adult)$/, "");
+  for (const k of [key, base]) { const t = await read.text("LocationMsg/Location.msbt", k).catch(() => null); if (t) return t; }
+  for (const k of [key, `${base}_Child`, `${base}_Adult`, base]) { const t = await read.mapName(k).catch(() => null); if (t) return t; }
   return null;
 }
 
 /** An exit's arrow, in degrees clockwise from the map's north (up, -z): its IconRotate when the game gives one; else
- *  pointing away from the middle of its map's pins, an exit being at the edge of where one goes (the anchors' own
+ *  the way measured (from its arrival point out through the anchor, or from the middle of its map's pins), to the
+ *  nearest quarter, an exit being at the edge of where one goes (the anchors' own
  *  turns don't say it: the Haunted Wasteland's two face opposite ways to the named exits elsewhere); else the
  *  anchor's turn, read as the game's IconRotates are (they match it for 42 of the 51 anchors that have both). */
 export function exitTurn(given: unknown, rotation?: readonly number[], away?: readonly [number, number] | null): number {
   const n = Number(given);
   if (given !== undefined && given !== null && given !== "" && Number.isFinite(n)) return n;
   const deg = (r: number) => ((r % 360) + 360) % 360;
-  if (away && Math.hypot(away[0], away[1]) > 1e-6) return deg((Math.atan2(away[0], -away[1]) * 180) / Math.PI);
+  // (a way measured, not given: to the nearest quarter, as the app draws those (the Lost Woods' up, right and down))
+  if (away && Math.hypot(away[0], away[1]) > 1e-6) return deg(Math.round(Math.atan2(away[0], -away[1]) * 2 / Math.PI) * 90);
   // (the anchor's +z turned by x, then y, then z, seen from above)
   const [a, b] = (rotation ?? [0, 0, 0]).map((v) => (v * Math.PI) / 180);
   const fx = Math.sin(b), fz = Math.cos(a) * Math.cos(b);   // (Rx·Ry·Rz·(0,0,1), its x and z: its turn about z leaves +z be)
@@ -346,6 +368,7 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
       // label never costs the area its pins
       let named: string | null = null;
       try { named = await name(p, g, read); } catch (e) { if (debug) debug(`${spec.id} ${g.type}: no label for ${p.id}: ${String(e)}`); }
+      let arrival: [number, number, number] | null = null;   // (an exit's arrival point: its arrow's way)
       if (g.mapLabel) {
         // an exit is the place it leads to: its Location, unless that is the area itself and its links name another
         // (Hyrule Field's to Lon Lon Ranch); else its links'; else, an anchor with neither (the Lost Woods', the
@@ -357,15 +380,16 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
         }
         let by = named === null ? "" : "own";
         if (named === null && !p.links?.length && !Object.keys(p.params ?? {}).some((k) => k === "Location")) {
-          named = await nearbyPlace(p, read, every(p.map)).catch(() => null);
-          if (named !== null) by = "near";
+          const a = await arrivalBeside(p, read, every(p.map)).catch(() => null);
+          if (a) { named = a.place; arrival = a.at; by = "arrival"; }
         }
         if (debug) {   // (every exit, as the game has it, and what is beside a nameless one: dev runs only)
           const all = await every(p.map)();
           const linked = p.links?.length ? all.filter((q) => p.links!.includes(q.id))
             .map((q) => `${q.actor}${q.name ? `/${q.name}` : ""} ${JSON.stringify(q.params ?? {}).slice(0, 300)}`) : [];
+          const gap = (q: Placement) => Math.hypot(q.position![0] - p.position![0], q.position![2] - p.position![2]);
           const beside = by === "own" || !p.position ? [] : all.filter((q) => q.id !== p.id && q.position
-            && Math.hypot(q.position[0] - p.position![0], q.position[2] - p.position![2]) <= NEAR.across)
+            && !q.actor.startsWith("Land_") && gap(q) <= 2 * NEAR.across).sort((a, b) => gap(a) - gap(b))
             .slice(0, 12).map((q) => `${q.actor}${q.name ? `/${q.name}` : ""}@${q.position!.map((v) => v.toFixed(1)).join(",")} ${JSON.stringify(q.params ?? {}).slice(0, 160)}`);
           debug(`${spec.id} exit ${p.map} ${p.id} at ${JSON.stringify(p.position ?? null)} rot ${JSON.stringify(p.rotation ?? null)} params=${JSON.stringify(p.params ?? {})} links=[${linked.join("; ")}] beside=[${beside.join("; ")}] -> ${JSON.stringify(named)}${by ? ` (${by})` : ""}`);
         }
@@ -401,7 +425,7 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
         if (names.length) sold = `Sells: ${names.join(", ")}`;
       }
       const turnRaw = g.mapLabel ? exitTurn(g.mapLabel.turn ? param(p, g.mapLabel.turn) : undefined, p.rotation,
-        awayFrom(p, inArea)) : 0;
+        arrival && p.position ? [p.position[0] - arrival[0], p.position[2] - arrival[2]] : awayFrom(p, inArea)) : 0;
       const more = sold ? sold : covered ? "Hidden: its entrance is covered until you open it."
         : g.label && "messageOfActor" in g.label
         ? (await actorLines(p, g.label.messageOfActor, read).catch(() => [])).join(" ")

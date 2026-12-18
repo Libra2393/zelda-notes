@@ -604,7 +604,7 @@ export default {
   "exits: links, arrivals, hidden, loops": { fake: true, run: async (_game, assert) => {
     const all = [
       { id: "00000000000000e1", actor: "Exit", position: [-40, 0, 0], rotation: [0, 90, 0], params: {} },
-      { id: "00000000000000e2", actor: "Exit", position: [40, 0, 0], params: { Location: "Woods" }, links: ["00000000000000d2"] },
+      { id: "00000000000000e2", actor: "Exit", position: [40, 0, 0], params: { Location: "Woods", IconRotate: 90 }, links: ["00000000000000d2"] },
       { id: "00000000000000e3", actor: "Exit", position: [0, 0, 40], params: {} },
       { id: "00000000000000e4", actor: "Exit", position: [0, 0, -40], params: { Location: "Town", IsVisible: false } },
       { id: "00000000000000e5", actor: "Exit", position: [20, 0, -20], params: {} },
@@ -635,7 +635,7 @@ export default {
     ] }, reader);
     assert.deepEqual(area.pins.map((p) => [p.label, p.mapLabel!.turn]),
       [["Colossus", 270], ["Fortress", 90], ["Castle Town", 225], ["Fortress", 0], ["Fortress", 180]],
-      "by arrival (its map in an era; its place names' key, era cut off), by link over its own name, IconRotate kept, by the way-out actor over it; the loops (its event the map's own) and the hidden one not drawn");
+      "by arrival (its map in an era; its place names' key, era cut off), by link over its own name (its IconRotate, facing its own name, turned round: east), IconRotate kept, by the way-out actor over it; the loops (its event the map's own) and the hidden one not drawn");
     const own = await resolveArea({ id: "W", name: "W", maps: ["W"], source: "t", groups: [
       { type: "exit", select: { actors: ["Exit"] }, label: { placeOfParam: "Location" }, done: { unreadable: "-" },
         mapLabel: { turn: "IconRotate", ownOnly: true }, info: true },

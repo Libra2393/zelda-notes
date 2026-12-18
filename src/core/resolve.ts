@@ -414,6 +414,7 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
       let named: string | null = null;
       try { named = await name(p, g, read); } catch (e) { if (debug) debug(`${spec.id} ${g.type}: no label for ${p.id}: ${String(e)}`); }
       let arrival: [number, number, number] | null = null;   // (an exit's arrival point: its arrow's way)
+      let reversed = false;   // (named by its link over its own Location: its IconRotate faces that Location, back in)
       if (g.mapLabel) {
         // an exit is the place it leads to: its Location, unless that is the area itself and its links name another
         // (Hyrule Field's to Lon Lon Ranch); else its links'; else, an anchor with neither (the Lost Woods', the
@@ -421,7 +422,13 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
         // loop of the Lost Woods), is not drawn: never a bare "exit 3" on the map
         if (named === null || selfNames.has(named)) {
           const linked = await linkedPlace(p, read, every(p.map)).catch(() => null);
-          if (linked !== null) named = linked;
+          if (linked !== null) {
+            // (an anchor's IconRotate points to its own Location: Hyrule Field's anchor at the Lake Hylia path, its
+            //  Location the field, 325, back up into it; the lake side's own anchor, 150, down the path. Named for
+            //  where its link leads, it points the other way)
+            reversed = named !== null && selfNames.has(named);
+            named = linked;
+          }
         }
         let by = named === null ? "" : "own";
         // (a bare anchor, nothing named of its own: the way-out actor over it, else its arrival point; never in an
@@ -481,8 +488,11 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
         }
         if (names.length) sold = `Sells: ${names.join(", ")}`;
       }
-      const turnRaw = g.mapLabel ? exitTurn(g.mapLabel.turn ? param(p, g.mapLabel.turn) : undefined, p.rotation,
-        arrival && p.position ? [p.position[0] - arrival[0], p.position[2] - arrival[2]] : awayFrom(p, inArea)) : 0;
+      const given = g.mapLabel?.turn ? param(p, g.mapLabel.turn) : undefined;
+      const turnRaw = g.mapLabel ? exitTurn(given, p.rotation,
+        arrival && p.position ? [p.position[0] - arrival[0], p.position[2] - arrival[2]] : awayFrom(p, inArea))
+        + (reversed && given !== undefined ? 180 : 0) : 0;
+      const turnOut = ((turnRaw % 360) + 360) % 360;
       const more = sold ? sold : covered ? "Hidden: its entrance is covered until you open it."
         : g.label && "messageOfActor" in g.label
         ? (await actorLines(p, g.label.messageOfActor, read).catch(() => [])).join(" ")
@@ -502,7 +512,7 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
         ...(g.info ? { info: true } : {}),
         ...(g.uncounted ? { uncounted: true } : {}),
         ...(covered ? { covered: true } : {}),
-        ...(g.mapLabel ? { mapLabel: { turn: Number.isFinite(turnRaw) ? turnRaw : 0 }, info: true } : {}),
+        ...(g.mapLabel ? { mapLabel: { turn: Number.isFinite(turnOut) ? turnOut : 0 }, info: true } : {}),
         ...("unreadable" in g.done ? { why: g.done.unreadable }
           : "flagOfId" in g.done && g.done.why ? { why: g.done.why } : {}),
         ...(p.position ? { at: p.position } : {}),

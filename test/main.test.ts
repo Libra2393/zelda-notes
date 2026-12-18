@@ -586,7 +586,7 @@ export default {
     const [crow, scrub, exit] = area.pins;
     assert.deepEqual(crow.requires, [{ flag: "Appear_CROW_W_01" }]);
     assert.deepEqual([scrub.label, scrub.detail], ["Business Scrub", "Sells: Deku Nuts, Deku Seeds"]);
-    assert.deepEqual([exit.label, exit.mapLabel, exit.info], ["Castle Town", { turn: 90 }, true]);
+    assert.deepEqual([exit.label, exit.mapLabel, exit.info], ["Castle Town", { turn: 270 }, true], "IconRotate 90 is counter-clockwise: west");
     const r = evaluateArea(area, { flag: () => 0, exp: () => null, enumValue: () => null, enumValues: () => [], placement: () => null });
     assert.deepEqual(r.byType.map((t) => t.type), ["scarecrow", "scrub"], "an exit is no kind to tally");
   } },
@@ -634,17 +634,18 @@ export default {
         mapLabel: { turn: "IconRotate" }, info: true },
     ] }, reader);
     assert.deepEqual(area.pins.map((p) => [p.label, p.mapLabel!.turn]),
-      [["Colossus", 270], ["Fortress", 90], ["Castle Town", 135], ["Fortress", 0], ["Fortress", 180]],
+      [["Colossus", 270], ["Fortress", 90], ["Castle Town", 225], ["Fortress", 0], ["Fortress", 180]],
       "by arrival (its map in an era; its place names' key, era cut off), by link over its own name, IconRotate kept, by the way-out actor over it; the loops (its event the map's own) and the hidden one not drawn");
     const own = await resolveArea({ id: "W", name: "W", maps: ["W"], source: "t", groups: [
       { type: "exit", select: { actors: ["Exit"] }, label: { placeOfParam: "Location" }, done: { unreadable: "-" },
         mapLabel: { turn: "IconRotate", ownOnly: true }, info: true },
     ] }, reader);
     assert.deepEqual(own.pins.map((p) => p.label), ["Fortress", "Castle Town"], "own names only: no bare anchor");
-    assert.equal(exitTurn(undefined, [0, 69, 0]), 69, "no IconRotate, nothing to measure from: the anchor's turn");
-    assert.equal(Math.round(exitTurn(undefined, [-180, 18.7894, -180])), 161, "a turned-over anchor read as the game's IconRotate is");
+    assert.equal(exitTurn(undefined, [0, 69, 0]), 291, "no IconRotate, nothing to measure from: the anchor's turn, read as an IconRotate");
+    assert.equal(Math.round(exitTurn(undefined, [-180, 18.7894, -180])), 199, "a turned-over anchor read as the game's IconRotate is");
     assert.equal(exitTurn(undefined, [0, 0, 0], [7.1, 4.2]), 90, "measured: to the nearest quarter");
-    assert.equal(exitTurn(45, [0, 90, 0], [1, 0]), 45, "IconRotate first");
+    assert.equal(exitTurn(45, [0, 90, 0], [1, 0]), 315, "IconRotate first, counter-clockwise");
+    assert.deepEqual([exitTurn(90), exitTurn(270), exitTurn(355), exitTurn(180)], [270, 90, 5, 180], "Kokiri Forest's west way out, Kakariko's east and north ones, a dungeon's door");
   } },
   // the Display Filters (made-up pins): a hidden kind out, done ones out when Incomplete only, a pin to find kept
   "filters: kinds hidden, incomplete only": { fake: true, run: async (_game, assert) => {

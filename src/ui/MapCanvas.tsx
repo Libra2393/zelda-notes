@@ -385,10 +385,13 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
           for (const p of pins) {
             if (!p.mapLabel) continue;
             const a = (p.mapLabel.turn * Math.PI) / 180, dx = Math.sin(a), dy = -Math.cos(a);
-            const tip = { x: p.x + dx * 10, y: p.y + dy * 10 };
-            const side = (k: number) => ({ x: p.x - dx * 4 + dy * k, y: p.y - dy * 4 - dx * k });
-            const l = side(-8), r = side(8);
-            d.path({ points: [[l.x, l.y], [tip.x, tip.y], [r.x, r.y]], stroke: "#6b3418", lineWidth: 4 });
+            // (a double chevron, «, as the app's, on a pale halo: readable over the drawing's brown outlines)
+            for (const back of [0, 1]) for (const off of [-5, 5]) {
+              const cx = p.x + dx * off, cy = p.y + dy * off;
+              const tip = [cx + dx * 6, cy + dy * 6] as const;
+              const side = (k: number) => [cx - dx * 4 + dy * k, cy - dy * 4 - dx * k] as const;
+              d.path({ points: [side(-8), tip, side(8)], stroke: back ? "#6b3418" : "#f3e3bd", lineWidth: back ? 3.5 : 8 });
+            }
             const at = exitLabelAt(p, p.mapLabel.turn);
             d.text(clip(p.label, 80), { x: at.x, y: at.y, size: 20, color: "#6b3418", align: at.align, shadow: "#f3e3bd", font: "game" });
           }

@@ -147,15 +147,18 @@ async function wayOutBeside(p: Placement, read: ContentReader, all: () => Promis
   return { place: null, loop: false };
 }
 
-/** Where one comes in beside an anchor: the nearest StartPos (an arrival point), else the horse's (DestinationAnchor
- *  HorsePos), within NEAR; the arrow points from it out through the anchor. */
+/** Where one comes in beside an anchor, within NEAR: the nearest named StartPos (an arrival point:
+ *  HountedWasteland_FromGerudoFortress, LostWood_Entrance), else the horse's (DestinationAnchor HorsePos), else any
+ *  StartPos (an EntrancePos can stand outside, past the anchor: the Wasteland's east one); the arrow points from it
+ *  out through the anchor. */
 async function comingInBeside(p: Placement, all: () => Promise<Placement[]>): Promise<[number, number, number] | null> {
   if (!p.position) return null;
   const [x, y, z] = p.position;
   const gap = (q: Placement) => Math.hypot(q.position![0] - x, q.position![2] - z);
   const near = (await all()).filter((q) => q.position && Math.abs(q.position[1] - y) <= NEAR.up && gap(q) <= NEAR.across
     && gap(q) > 0.5).sort((a, b) => gap(a) - gap(b));
-  const q = near.find((q) => q.actor === "StartPos") ?? near.find((q) => q.actor === "DestinationAnchor" && q.name === "HorsePos");
+  const q = near.find((q) => q.actor === "StartPos" && q.name && q.name !== "EntrancePos")
+    ?? near.find((q) => q.actor === "DestinationAnchor" && q.name === "HorsePos") ?? near.find((q) => q.actor === "StartPos");
   return q ? q.position! : null;
 }
 
@@ -172,17 +175,20 @@ async function placeNamed(key: string, read: ContentReader): Promise<string | nu
  *  the way measured (from its arrival point out through the anchor, or from the middle of its map's pins), to the
  *  nearest quarter, an exit being at the edge of where one goes (the anchors' own
  *  turns don't say it: the Haunted Wasteland's two face opposite ways to the named exits elsewhere); else the
- *  anchor's turn, read as the game's IconRotates are (they match it for 42 of the 51 anchors that have both). */
+ *  anchor's turn, read as the game's IconRotates are (they match it for 42 of the 51 anchors that have both). Out in
+ *  the map's way, clockwise: the game's IconRotate is counter-clockwise. */
 export function exitTurn(given: unknown, rotation?: readonly number[], away?: readonly [number, number] | null): number {
-  const n = Number(given);
-  if (given !== undefined && given !== null && given !== "" && Number.isFinite(n)) return n;
   const deg = (r: number) => ((r % 360) + 360) % 360;
+  // (the game's IconRotate turns the other way, counter-clockwise: Kokiri Forest's way to Hyrule Field, at its west
+  //  edge, is 90; Kakariko's to the Graveyard, at its east, 270; its north way up the mountain 355)
+  const n = Number(given);
+  if (given !== undefined && given !== null && given !== "" && Number.isFinite(n)) return deg(360 - n);
   // (a way measured, not given: to the nearest quarter, as the app draws those (the Lost Woods' up, right and down))
   if (away && Math.hypot(away[0], away[1]) > 1e-6) return deg(Math.round(Math.atan2(away[0], -away[1]) * 2 / Math.PI) * 90);
   // (the anchor's +z turned by x, then y, then z, seen from above)
   const [a, b] = (rotation ?? [0, 0, 0]).map((v) => (v * Math.PI) / 180);
   const fx = Math.sin(b), fz = Math.cos(a) * Math.cos(b);   // (Rx·Ry·Rz·(0,0,1), its x and z: its turn about z leaves +z be)
-  return Math.hypot(fx, fz) < 1e-6 ? 0 : deg((Math.atan2(fx, fz) * 180) / Math.PI);
+  return Math.hypot(fx, fz) < 1e-6 ? 0 : deg(360 - (Math.atan2(fx, fz) * 180) / Math.PI);
 }
 
 /** From the middle of an exit's map's pins out to the exit, across (x, z); null with nothing to measure from. */

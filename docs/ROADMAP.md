@@ -28,6 +28,10 @@ one.
 
 ## Planned later
 
+- **A Lon Lon Ranch map of its own (Mark, 2026-12-19).** The app draws the ranch on a page of its own; ours shows
+  the ranch's pins on the whole Hyrule Field picture (its way out, Hyrule Field at the north gate, is drawn). A ranch
+  view or redraw is planned; it becomes active if the collaboration with Zelda Notes Native goes ahead.
+
 - **Hall of Fallen Foes leaderboard (Mark, 2026-12-13).** The app's Rankings tab is Nintendo's online board and
   stays out of scope. Instead: a leaderboard of the community's own for the Dream World time trials, as a feature
   of its own. Players would opt in to share their best times. It needs a place to keep the times (Longshot-side or a

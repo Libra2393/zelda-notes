@@ -147,6 +147,34 @@ async function wayOutBeside(p: Placement, read: ContentReader, all: () => Promis
   return { place: null, loop: false };
 }
 
+/** The game's way-out actor: where a scene change is set off (the edge of the field, a dungeon's door). */
+export const WAY_OUT_ACTOR = "FieldAndDungeonEntranceEventRequestActor";
+
+/** How far from its anchor an exit's way-out actor may be, in world units across (Hyrule Field's anchors stand well
+ *  inside the field, its ways out at the edge). */
+export const WAY_OUT_NEAR = 160;
+
+/** Where an exit really is: the way-out actor of its map that sends one to the place it is named for, the nearest
+ *  within WAY_OUT_NEAR, or null (a way within one map, to a zone of it: Lake Hylia, Lon Lon Ranch). The game's map
+ *  anchors stand inside the area, where its own map screen draws them; the app draws an exit at the way out. */
+async function wayOutOf(p: Placement, name: string, read: ContentReader, ways: () => Promise<Placement[]>):
+    Promise<[number, number, number] | null> {
+  if (!p.position) return null;
+  const [x, , z] = p.position;
+  let best: [number, number, number] | null = null, gap = WAY_OUT_NEAR;
+  for (const q of await ways()) {
+    if (!q.position) continue;
+    const d = Math.hypot(q.position[0] - x, q.position[2] - z);
+    if (d > gap) continue;
+    const keys = Object.keys(q.params ?? {}).filter((k) => k.startsWith("NextBancParamName"));
+    for (const k of keys) {
+      const v = q.params![k];
+      if (typeof v === "string" && v && (await placeNamed(v, read)) === name) { best = q.position; gap = d; break; }
+    }
+  }
+  return best;
+}
+
 /** Where one comes in beside an anchor, within NEAR: the nearest named StartPos (an arrival point:
  *  HountedWasteland_FromGerudoFortress, LostWood_Entrance), else the horse's (DestinationAnchor HorsePos), else any
  *  StartPos (an EntrancePos can stand outside, past the anchor: the Wasteland's east one); the arrow points from it
@@ -409,6 +437,13 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
     }
   }
   const fromOutside = new Set<string>();
+  // (each map's way-out actors, read by that actor alone: a few a map)
+  const waysOf = new Map<string, Promise<Placement[]>>();
+  const ways = (map: string) => () => {
+    if (!waysOf.has(map)) waysOf.set(map, Promise.resolve(read.placements(map, WAY_OUT_ACTOR)).then(
+      (got) => ((got as Omit<Placement, "map">[] | null) ?? []).map((q) => ({ ...q, map })), () => []));
+    return waysOf.get(map)!;
+  };
   const pins: Pin[] = [];
   const actorOf = new Map<string, string>();   // (a pin's actor, for one pin per actor)
   const nameOf = new Map<string, string>();    // (a pin's placement Name, for one pin per name)
@@ -532,6 +567,9 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
         arrival && p.position ? [p.position[0] - arrival[0], p.position[2] - arrival[2]] : awayFrom(p, inArea))
         + (reversed && given !== undefined ? 180 : 0) : 0;
       const turnOut = ((turnRaw % 360) + 360) % 360;
+      // (an exit drawn at its way out, where the app draws it, its arrow as its anchor's)
+      const out = g.mapLabel && named !== null ? await wayOutOf(p, named, read, ways(p.map)).catch(() => null) : null;
+      if (debug && g.mapLabel && named !== null) debug(`${spec.id} exit ${p.id} "${named}": ${out ? `at its way out ${JSON.stringify(out.map((n) => Math.round(n * 10) / 10))}` : "at its anchor (no way out of that name near)"}`);
       const more = sold ? sold : covered ? "Hidden: its entrance is covered until you open it."
         : g.label && "messageOfActor" in g.label
         ? (await actorLines(p, g.label.messageOfActor, read).catch(() => [])).join(" ")
@@ -554,7 +592,7 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
         ...(g.mapLabel ? { mapLabel: { turn: Number.isFinite(turnOut) ? turnOut : 0 }, info: true } : {}),
         ...("unreadable" in g.done ? { why: g.done.unreadable }
           : "flagOfId" in g.done && g.done.why ? { why: g.done.why } : {}),
-        ...(p.position ? { at: p.position } : {}),
+        ...(out ? { at: out } : p.position ? { at: p.position } : {}),
         ...(roomOf(p) !== undefined ? { room: roomOf(p) } : {}),
         map: p.map,
         maps: [p.map],

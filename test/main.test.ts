@@ -640,6 +640,9 @@ export default {
       { id: "00000000000000e4", actor: "Exit", position: [0, 0, -40], params: { Location: "Town", IsVisible: false } },
       { id: "00000000000000e5", actor: "Exit", position: [20, 0, -20], params: {} },
       { id: "00000000000000e6", actor: "Exit", position: [20, 0, 20], params: { Location: "Town", IconRotate: 135 } },
+      // (its way out: the scene change to Town, out at the edge; another to elsewhere, nearer, not taken)
+      { id: "00000000000000c1", actor: "FieldAndDungeonEntranceEventRequestActor", position: [34, 0, 44], params: { NextBancParamNameChild: "Town" } },
+      { id: "00000000000000c2", actor: "FieldAndDungeonEntranceEventRequestActor", position: [22, 0, 22], params: { NextBancParamNameChild: "Elsewhere" } },
       { id: "00000000000000e7", actor: "Exit", position: [-20, 0, -30], rotation: [90, 0, 0], params: {} },
       { id: "00000000000000d1", actor: "StartPos", name: "W_FromColossus", position: [-36, 0, 1.5] },
       { id: "00000000000000d2", actor: "Area", position: [90, 0, 0], params: { Where: "Fort" } },
@@ -701,6 +704,8 @@ export default {
     });
     assert.deepEqual(ranch.pins.map((p) => [p.label, p.mapLabel!.turn, p.at]), [["Field", 10, [0, 0, -15]]],
       "the ranch's way out: the field's anchor at its gate, linked to its zone, named by its own Location, at its own place; an exit elsewhere on the map not taken");
+    assert.deepEqual(area.pins.find((p) => p.label === "Castle Town")!.at, [34, 0, 44], "drawn at its way out, not its anchor");
+    assert.deepEqual(area.pins.find((p) => p.label === "Colossus")!.at, [-40, 0, 0], "no way out of its name near: its anchor");
     const own = await resolveArea({ id: "W", name: "W", maps: ["W"], source: "t", groups: [
       { type: "exit", select: { actors: ["Exit"] }, label: { placeOfParam: "Location" }, done: { unreadable: "-" },
         mapLabel: { turn: "IconRotate", ownOnly: true }, info: true },

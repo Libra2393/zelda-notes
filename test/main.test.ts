@@ -4,7 +4,7 @@
 import type { Tests } from "longshot/testing";
 import { evaluateArea, type AreaResult, type FlagReader } from "../src/core/evaluate.ts";
 import type { AreaSpec, RuleSpec } from "../src/core/spec.ts";
-import { exitTurn, idDecimal, resolveArea, shortName, type ContentReader } from "../src/core/resolve.ts";
+import { APP_EXITS, exitTurn, idDecimal, resolveArea, shortName, type ContentReader } from "../src/core/resolve.ts";
 import { evaluatePlayData, type PlayDataSpec } from "../src/core/playdata.ts";
 import { dungeonView, fitPicture, floorOf, floorView, framePins, project, type MapFrame } from "../src/core/mapinfo.ts";
 import { clip, exitLabelAt, iconSrc, layoutCells, nextPin, ownIcon, placePins, utf8Bytes } from "../src/ui/MapCanvas.tsx";
@@ -617,6 +617,18 @@ export default {
   // exits (made-up anchors): a Location that is the area itself gives way to its link; an anchor with nothing named by
   // the arrival point beside it (`<map>_From<place>`); one with none (a loop: sends one off, nobody arrives) not
   // drawn, nor a hidden one; an arrow with no IconRotate measured, to the nearest quarter
+  // the exits measured where the app draws them: every one of Hyrule Field's and Sacred Grove's, each inside its map
+  "exits: measured where the app draws them": { fake: true, run: async (_game, assert) => {
+    const field = ["Market", "KakarikoVillage", "ZoraRiver", "KokiriForest", "LakeHylia", "LonLonRanch", "GerudoValley"];
+    for (const k of field) {
+      const at = APP_EXITS[`HyruleField/${k}`];
+      assert.ok(at, `Hyrule Field's way to ${k}`);
+      // (inside Hyrule Field's map picture: x -534 to 488, z -171 to 565)
+      assert.ok(at[0] > -534 && at[0] < 488 && at[1] > -171 && at[1] < 565, `${k} inside the map`);
+    }
+    for (const k of ["ForestTemple", "LostWood"]) assert.ok(APP_EXITS[`SacredGrove/${k}`], `Sacred Grove's way to ${k}`);
+    assert.equal(Object.keys(APP_EXITS).length, 9, "kept short: only where the game's data doesn't put it right");
+  } },
   // an exit's name beyond its chevron's tip, out the way it points
   "exits: names set beyond the chevron": { fake: true, run: async (_game, assert) => {
     assert.deepEqual(exitLabelAt({ x: 100, y: 100 }, 270), { x: 82, y: 89, align: "end" }, "left: ends left of it");

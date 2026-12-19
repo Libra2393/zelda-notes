@@ -147,6 +147,39 @@ async function wayOutBeside(p: Placement, read: ContentReader, all: () => Promis
   return { place: null, loop: false };
 }
 
+/** Where the app draws an exit, measured by us where neither of the game's sources stands at it (its map anchors and
+ *  its way-out actors both stand inside the area): world X and Z, by area and the Location key the exit leads to (its
+ *  own, or its link's). Each measured on Mark's captures of the app (handoffs/zelda-notes/app-maps/), registered to our
+ *  own render of the same map picture (SIFT, a similarity: Hyrule Field 245 points at 0.3 px, Sacred Grove 59 at
+ *  0.4 px), and that render to the world by the anchors it drew (Hyrule Field rms 2.0 u over 7). Our observation of
+ *  where the app puts it, no table of the game's; the names still come from the game at run time. Kept short: an exit
+ *  the game's data puts right stays the game's.
+ *   HyruleField-adult.jpg px: Market (511.7, 785), KakarikoVillage (836.7, 781.7), ZoraRiver (846.7, 1003.3),
+ *   KokiriForest (828.3, 1225), LakeHylia (361.7, 1380), LonLonRanch (421.7, 1038.3), GerudoValley (30, 1012: no
+ *   chevron there in the captures, which end at the screen's edge: the canyon's mouth, where its path leaves the map);
+ *   SacredGrove-adult.jpg px: ForestTemple (462, 540), LostWood (460, 1690). The child captures put them the same. */
+export const APP_EXITS: Readonly<Record<string, readonly [number, number]>> = {
+  "HyruleField/Market": [8.5, -61.6],
+  "HyruleField/KakarikoVillage": [305.0, -64.6],
+  "HyruleField/ZoraRiver": [314.1, 137.6],
+  "HyruleField/KokiriForest": [297.3, 339.9],
+  "HyruleField/LakeHylia": [-128.5, 481.3],
+  "HyruleField/LonLonRanch": [-73.7, 169.5],
+  "HyruleField/GerudoValley": [-431.1, 145.5],
+  "SacredGrove/ForestTemple": [-5.1, -156.9],
+  "SacredGrove/LostWood": [-5.6, 121.3],
+};
+
+/** The Location key an exit's link names (its LocationArea's): where it leads, for APP_EXITS. */
+function linkedKey(p: Placement, every: readonly Placement[]): string | undefined {
+  for (const id of p.links ?? []) {
+    const q = every.find((x) => x.id === id);
+    const v = q?.params?.Location;
+    if (typeof v === "string" && v) return v;
+  }
+  return undefined;
+}
+
 /** The game's way-out actor: where a scene change is set off (the edge of the field, a dungeon's door). */
 export const WAY_OUT_ACTOR = "FieldAndDungeonEntranceEventRequestActor";
 
@@ -567,9 +600,16 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
         arrival && p.position ? [p.position[0] - arrival[0], p.position[2] - arrival[2]] : awayFrom(p, inArea))
         + (reversed && given !== undefined ? 180 : 0) : 0;
       const turnOut = ((turnRaw % 360) + 360) % 360;
-      // (an exit drawn at its way out, where the app draws it, its arrow as its anchor's)
-      const out = g.mapLabel && named !== null ? await wayOutOf(p, named, read, ways(p.map)).catch(() => null) : null;
-      if (debug && g.mapLabel && named !== null) debug(`${spec.id} exit ${p.id} "${named}": ${out ? `at its way out ${JSON.stringify(out.map((n) => Math.round(n * 10) / 10))}` : "at its anchor (no way out of that name near)"}`);
+      // (an exit drawn where the app draws it: measured (APP_EXITS) by the place it leads to, else at its way out, else
+      //  at its anchor; its arrow as its anchor's)
+      let out: [number, number, number] | null = null;
+      if (g.mapLabel && named !== null) {
+        const key = reversed ? linkedKey(p, await every(p.map)()) : param(p, "Location");
+        const app = typeof key === "string" ? APP_EXITS[`${spec.id}/${key}`] : undefined;
+        if (app) out = [app[0], p.position?.[1] ?? 0, app[1]];
+        else out = await wayOutOf(p, named, read, ways(p.map)).catch(() => null);
+      }
+      if (debug && g.mapLabel && named !== null) debug(`${spec.id} exit ${p.id} "${named}": ${out ? `at ${JSON.stringify(out.map((n) => Math.round(n * 10) / 10))} (measured or its way out)` : "at its anchor (no way out of that name near)"}`);
       const more = sold ? sold : covered ? "Hidden: its entrance is covered until you open it."
         : g.label && "messageOfActor" in g.label
         ? (await actorLines(p, g.label.messageOfActor, read).catch(() => [])).join(" ")

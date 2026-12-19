@@ -11,7 +11,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 longshot=${LONGSHOT:-"$HOME/LongshotSetup/Longshot-src/build-linux/longshot-builder"}
 profile=${1:-${LONGSHOT_PROFILE_DIR:-"$HOME/Games/LongshotProfile-console"}}
 # A copy of this mod in the profile's own mods folder claims the same id, and then neither loads: say so and stop.
-for copy in "$profile/mods/local~zelda-notes" "$profile/mods/libra2393~zelda-notes" "$profile/mods/zelda-notes"; do
+for copy in "$profile/mods/local~zelda-notes" "$profile/mods/markt93~zelda-notes" "$profile/mods/libra2393~zelda-notes" "$profile/mods/zelda-notes"; do
   if [ -e "$copy" ]; then
     echo "A copy of Zelda Notes is in the profile: $copy" >&2
     echo "Move it out of the mods folder (it blocks the linked one), then run this again." >&2

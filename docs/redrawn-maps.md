@@ -22,10 +22,10 @@ edges, Z at its top and bottom), and for a drawing by floors each floor's starti
 
 To register one:
 
-1. Play a dev run (`./play-dev.sh`, its output kept: `./play-dev.sh 2>&1 | tee run.log`) and open the map in Zelda
+1. Play a dev run (`./.dev/play-dev.sh`, its output kept: `./.dev/play-dev.sh 2>&1 | tee run.log`) and open the map in Zelda
    Notes. The dev log writes a `pin <map> ...` line for every pin, with its place in the world.
 2. Write a points file: one line a pin, `<type> <u> <v> [floor]`, where the pin sits on our drawing (its SVG's own
    units), read off your own reference.
-3. `python3 tools/redraw/register.py run.log <map> points.txt <width> <height>` prints the numbers for
+3. `python3 .dev/tools/redraw/register.py run.log <map> points.txt <width> <height>` prints the numbers for
    `redraws.ts`, and how far each pin lands from its place (rms in world units).
 4. Open the map again and check the pins sit on the drawing as they do in the app.

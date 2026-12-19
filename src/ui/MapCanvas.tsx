@@ -262,10 +262,10 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
   const pins = placePins(props.frame, props.r, props.map, props.floor, size.w, size.h);
   const cells = cellViews(props.frame, layoutCells(props.frame, props.floor, size.w, size.h), props.r, props.map);
   useStickWalk(pins, props.selected, props.onSelect, props.debug);
-  if (props.debug && props.r.pins.length && !logged.has(`${props.map}|off`)) {
+  if (props.debug && props.r.pins.length && !logged.has(`${props.r.id}|${props.map}|off`)) {
     // (dev, once a map a run: each pin whose place falls outside the picture's drawn part, with what placed it, for
     //  the pin sweep to settle against the game's own map: a wrong position, a wrong floor, or a frame that differs)
-    logged.add(`${props.map}|off`);
+    logged.add(`${props.r.id}|${props.map}|off`);
     const d = (cells[0]?.view ?? props.frame).drawn;
     for (const { pin } of props.r.pins) {
       if (!pin.at || !onMap(pin, props.map)) continue;
@@ -278,10 +278,10 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
         + `; maps ${(pin.maps ?? []).join(",")}`);
     }
   }
-  if (props.debug && props.r.pins.length && !logged.has(`${props.map}|pins`)) {
+  if (props.debug && props.r.pins.length && !logged.has(`${props.r.id}|${props.map}|pins`)) {
     // (dev, once a map a run: every pin with its place in the world, for registering a redrawn map of our own and
     //  for the pin sweep)
-    logged.add(`${props.map}|pins`);
+    logged.add(`${props.r.id}|${props.map}|pins`);
     for (const { pin } of props.r.pins) {
       if (!pin.at || !onMap(pin, props.map)) continue;
       const fl = props.frame.floors.length ? floorWhy(props.frame.floors, pin) : null;

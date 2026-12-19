@@ -361,9 +361,11 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
     ? await read.text("LocationMsg/Location.msbt", spec.zone.in).catch(() => null)
     : null;
   const place = zoneName ?? (spec.maps.length ? await read.mapName(spec.maps[0]).catch(() => null) : null);
-  // (an exit named after the area itself leads back into it, a loop of the Lost Woods: not a way out, not drawn)
+  // (an exit named after the area itself leads back into it: not a way out, not drawn. Its maps' names are its own only
+  //  when the area is its maps: an area that is a zone of another's map (Lake Hylia, of Hyrule Field's) keeps the
+  //  zone's name, so its way up to Hyrule Field, named by that map, is drawn)
   const selfNames = new Set<string>([spec.name, ...(place ? [place] : [])]);
-  for (const m of spec.maps) { const t = await read.mapName(m).catch(() => null); if (t) selfNames.add(t); }
+  if (!zoneName) for (const m of spec.maps) { const t = await read.mapName(m).catch(() => null); if (t) selfNames.add(t); }
   // (every placement of a map, read only when an exit has to follow its links)
   const everyOf = new Map<string, Promise<Placement[]>>();
   const every = (map: string) => () => {

@@ -643,6 +643,22 @@ export default {
     assert.deepEqual(area.pins.map((p) => [p.label, p.mapLabel!.turn]),
       [["Colossus", 270], ["Fortress", 90], ["Castle Town", 225], ["Fortress", 0], ["Fortress", 180]],
       "by arrival (its map in an era; its place names' key, era cut off), by link over its own name (its IconRotate, facing its own name, turned round: east), IconRotate kept, by the way-out actor over it; the loops (its event the map's own) and the hidden one not drawn");
+    // (an area that is a zone of another's map: the map's name is not its own, so its way back to that map is drawn)
+    const lake = await resolveArea({ id: "L", name: "Lake", maps: ["F"], zone: { in: "Lake" }, source: "t", groups: [
+      { type: "exit", select: { actors: ["Exit"] }, label: { placeOfParam: "Location" }, done: { unreadable: "-" },
+        mapLabel: { turn: "IconRotate" }, info: true },
+    ] }, {
+      placements: async (m, a) => (m === "F" ? [
+        { id: "00000000000000f1", actor: "Exit", position: [0, 0, 0], params: { Location: "Lake", IconRotate: 150 }, links: ["00000000000000f2"] },
+        { id: "00000000000000f2", actor: "Area", position: [0, 0, 5], params: { Location: "Field" } },
+        { id: "00000000000000f3", actor: "LocationArea", position: [0, 0, 0], scale: [20, 20, 20], params: { Location: "Lake" } },
+      ].filter((p) => !a || p.actor === a) : null),
+      actorName: async () => null, row: async () => null,
+      mapName: async (m) => (m === "F" ? "Field" : null),
+      text: async (f, l) => (f === "LocationMsg/Location.msbt" ? ({ Lake: "Lake", Field: "Field" } as Record<string, string>)[l] ?? null : null),
+    });
+    assert.deepEqual(lake.pins.map((p) => [p.label, p.mapLabel!.turn]), [["Field", 30]],
+      "a zone's way back to the map it is drawn on: named by its link, its IconRotate turned round");
     const own = await resolveArea({ id: "W", name: "W", maps: ["W"], source: "t", groups: [
       { type: "exit", select: { actors: ["Exit"] }, label: { placeOfParam: "Location" }, done: { unreadable: "-" },
         mapLabel: { turn: "IconRotate", ownOnly: true }, info: true },

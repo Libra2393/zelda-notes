@@ -1,11 +1,11 @@
 // Our own drawings of the maps the app draws in its own style (docs/roadmap: "Redrawn maps"): Gerudo Training Ground
 // and Inside Ganon's Castle, which the game has no picture of, and the Lost Woods and the Haunted Wasteland as route
 // maps, which show the way through where the game's picture does not. Each is drawn from scratch, measured against
-// the app's render (reference only: tools/redraw/ and docs/redrawn-maps.md); nothing of the game's is in them.
+// the app's render (reference only: .dev/tools/redraw/ and docs/redrawn-maps.md); nothing of the game's is in them.
 //
 // A drawing is placed over the world by its registration: the world's X at its left and right edges and its Z at
 // its top and bottom (as a MapFrame's), and for a drawing by floors each floor's starting height. These are our own
-// measurement of our own drawings, fitted to the pins' places in the player's game (tools/redraw/register.py); a
+// measurement of our own drawings, fitted to the pins' places in the player's game (.dev/tools/redraw/register.py); a
 // drawing not yet registered is not shown, and the map falls back to the game's picture or the plain ground.
 
 import type { Floor, MapFrame } from "./mapinfo.ts";
@@ -44,7 +44,7 @@ const floors = (prefix: string, list: readonly [string, number, (readonly number
     small: `images/maps/${prefix}-${name.toLowerCase()}-small.png`, y, ...(rooms ? { rooms } : {}) }));
 
 /** By the map's name, as the areas' data name them (both eras of an area share one drawing where the app does). */
-// (registered 2026-12-17 from Mark's dev run, tools/redraw/register.py; pins off their places in world units, rms:
+// (registered 2026-12-17 from Mark's dev run, .dev/tools/redraw/register.py; pins off their places in world units, rms:
 //  GTG 0.36 over 23 chests, Ganon's Castle 1.8 over 11, the Lost Woods 1.1 over 7, the Haunted Wasteland 3.8 over 4.
 //  GTG's 2F is its ledge over the maze, set just under its lowest pin and over 1F's highest. Ganon's tower overlaps
 //  in height, so its floors go by room, as the app shows them; heights only as a fallback. The Fire Keese stairwell

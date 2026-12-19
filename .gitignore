@@ -11,3 +11,5 @@ _to_delete/
 # Local backups of scripts.
 *.bak-*
 
+# Local only, never shipped or committed (a dot folder: mod pack leaves it out).
+.local/

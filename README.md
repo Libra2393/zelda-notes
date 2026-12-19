@@ -49,7 +49,7 @@ share one map and are told apart by the game's zones, which needs `read.placemen
 
 1. Build or install a Longshot with the features above, and own a legal dump of the game it runs.
 2. `Longshot mod test .` and `Longshot mod check .` in this folder: both must pass.
-3. `./play-dev.sh [profile folder]` plays with this folder linked in: saving a file reloads the mod in a couple of
+3. `./.dev/play-dev.sh [profile folder]` plays with this folder linked in: saving a file reloads the mod in a couple of
    seconds. Remove any copy of the mod from the profile's own `mods/` folder first (two copies block each other); the
    script checks. In dev runs (`dev.enabled()`) the log shows what the game returned for each area (`read:` lines).
 

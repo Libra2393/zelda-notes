@@ -10,6 +10,7 @@ import { dungeonView, fitPicture, floorOf, floorView, framePins, project, type M
 import { clip, exitLabelAt, iconSrc, layoutCells, nextPin, ownIcon, placePins, utf8Bytes } from "../src/ui/MapCanvas.tsx";
 import { filtered } from "../src/ui/Filters.tsx";
 import { REDRAWS, redrawFrame, type Redraw } from "../src/core/redraws.ts";
+import { nearestOpen, wayTo } from "../src/core/nearest.ts";
 import { foeClass, medalFor } from "../src/core/medals.ts";
 import { cataloguePins, facilityOf, linked, linkWords, testRequirement, type CatalogueLine } from "../src/core/catalogue.ts";
 
@@ -628,6 +629,23 @@ export default {
     }
     for (const k of ["ForestTemple", "LostWood"]) assert.ok(APP_EXITS[`SacredGrove/${k}`], `Sacred Grove's way to ${k}`);
     assert.equal(Object.keys(APP_EXITS).length, 9, "kept short: only where the game's data doesn't put it right");
+  } },
+  // the nearest not yet got from where Link stands (made-up pins): open ones on his map, gettable first, nearest first
+  "nearest not yet got": { fake: true, run: async (_game, assert) => {
+    const pin = (id: string, x: number, z: number, map = "M") => ({ id, type: "chest", label: id, requires: [], at: [x, 0, z] as [number, number, number], map, maps: [map] });
+    const r = { id: "A", name: "A", draft: false, done: 1, unknown: 0, total: 5, percent: 20, byType: [], pins: [
+      { pin: pin("far", 0, -100), state: "open" as const, line: "available" as const },
+      { pin: pin("near", 10, 0), state: "open" as const, line: "available" as const },
+      { pin: pin("locked", 1, 1), state: "open" as const, line: "locked" as const },
+      { pin: pin("got", 2, 0), state: "done" as const },
+      { pin: pin("elsewhere", 1, 0, "Other"), state: "open" as const },
+    ] } as unknown as AreaResult;
+    const n = nearestOpen(r, { map: "M", at: [0, 0, 0] }, "M");
+    assert.deepEqual(n.map((x) => [x.id, x.way, Math.round(x.distance)]), [["near", "E", 10], ["far", "N", 100], ["locked", "SE", 1]],
+      "gettable first, nearest first; the got one and the one on another map left out");
+    assert.deepEqual(nearestOpen(r, { map: "Other", at: [0, 0, 0] }, "M"), [], "Link on another map: none");
+    assert.deepEqual(nearestOpen(r, null, "M"), [], "Link not seen yet: none");
+    assert.deepEqual([wayTo(0, 0, 0, -5), wayTo(0, 0, 5, 5), wayTo(0, 0, -5, 0)], ["N", "SE", "W"]);
   } },
   // an exit's name beyond its chevron's tip, out the way it points
   "exits: names set beyond the chevron": { fake: true, run: async (_game, assert) => {

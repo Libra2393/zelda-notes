@@ -7,6 +7,7 @@ import { MapCanvas, onMap } from "./MapCanvas.tsx";
 import { FiltersPanel, filtered, useFilters } from "./Filters.tsx";
 import { floorOf, framePins, gameFrame, hasMapFrame, type Floor, type MapFrame } from "../core/mapinfo.ts";
 import { redrawFrame } from "../core/redraws.ts";
+import { nearestOpen } from "../core/nearest.ts";
 import { state } from "longshot/game";
 import { linkPlace } from "../core/linkPlace.ts";
 import { event } from "longshot/mods";
@@ -178,6 +179,8 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
   const filters = useFilters();
   const rf = filtered(r, filters);
   const [showFilters, setShowFilters] = useState(false);
+  // (the nearest not yet got from where Link stands, in this area on the era's map and his floor: straight lines)
+  const near = drawable && map ? nearestOpen(rf, here, map, drawable.floors) : [];
   const everyPin = r.pins.map((p) => p.pin);   // (a floor by its neighbours, for a pin with only its height)
   const listed = drawable && map ? rf.pins.filter((p) => {
     if (!p.pin.maps?.length) return true;
@@ -218,6 +221,16 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
           </Row>
         ))}
       </Row>
+      {near.length ? (
+        <Row gap="$space.2" wrap>
+          <Text style={s.type}>Nearest not yet got:</Text>
+          {near.map((n) => (
+            <Button key={n.id} onPress={() => setSelected(n.id)}>
+              {`${n.label} · ${n.way} ${Math.round(n.distance)}${n.locked ? " (not yet)" : ""}`}
+            </Button>
+          ))}
+        </Row>
+      ) : null}
       <Divider />
       </Column>
       {drawable && map ? (

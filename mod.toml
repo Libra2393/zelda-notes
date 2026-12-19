@@ -52,6 +52,24 @@ label = "Map: Gossip Stones"
 default = true
 
 [[settings]]
+id = "showExits"
+type = "toggle"
+label = "Map: Exits"
+default = true
+
+[[settings]]
+id = "showFairies"
+type = "toggle"
+label = "Map: Great Fairies"
+default = true
+
+[[settings]]
+id = "showPoes"
+type = "toggle"
+label = "Map: Big Poes"
+default = true
+
+[[settings]]
 id = "showSoil"
 type = "toggle"
 label = "Map: Fresh Soil"

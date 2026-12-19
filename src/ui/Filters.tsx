@@ -8,7 +8,7 @@ import type { SettingId } from "longshot";
 import type { AreaResult } from "../core/evaluate.ts";
 
 /** A category: the kinds of pin in it, its setting, its name, and an icon (our own PNG, or one of the game's map icons). */
-interface Category { kinds: string[]; setting: string; name: string; icon: string }
+interface Category { kinds: string[]; setting: string; name: string; icon: string | null }
 
 export const GROUPS: { name: string; categories: Category[] }[] = [
   { name: "Locations", categories: [
@@ -17,10 +17,14 @@ export const GROUPS: { name: string; categories: Category[] }[] = [
     { kinds: ["bean"], setting: "showSoil", name: "Fresh Soil", icon: "mapIcon:MapIconMagicBean_00" },
     { kinds: ["scarecrow"], setting: "showScarecrows", name: "Scarecrow Spots", icon: "images/icons/scarecrow.png" },
     { kinds: ["thought"], setting: "showThoughts", name: "Fairy Thoughts", icon: "images/icons/thought.png" },
+    // (exits: the place names and arrows the mod draws; a name drawn into our own drawings stays, being the picture)
+    { kinds: ["exit"], setting: "showExits", name: "Exits", icon: null },
   ] },
   { name: "Characters", categories: [
     { kinds: ["enemy"], setting: "showEnemies", name: "Enemies", icon: "images/icons/enemy.png" },
     { kinds: ["scrub"], setting: "showScrubs", name: "Business Scrubs", icon: "images/icons/scrub.png" },
+    { kinds: ["fairy"], setting: "showFairies", name: "Great Fairies", icon: "mapIcon:MapIconGreatFairy_00" },
+    { kinds: ["poe"], setting: "showPoes", name: "Big Poes", icon: "mapIcon:MapIconGhostShop_00" },
   ] },
   { name: "Treasures", categories: [
     { kinds: ["skulltula"], setting: "showSkulltulas", name: "Gold Skulltulas", icon: "mapIcon:MapIconCollectSkullSign_00" },
@@ -57,7 +61,8 @@ export function filtered(r: AreaResult, f: { hidden: Set<string>; incompleteOnly
 function Toggle(props: { c: Category }) {
   const [on, set] = useSetting(props.c.setting as SettingId);
   const shown = on !== false;
-  const icon = props.c.icon.startsWith("mapIcon:")
+  const icon = props.c.icon === null ? <Text style={{ size: { width: 28 } }}>»</Text>
+    : props.c.icon.startsWith("mapIcon:")
     ? <Icon mapIcon={props.c.icon.slice(8)} style={{ size: { width: 28, height: 28 } }} />
     : <Image src={props.c.icon} style={{ size: { width: 28, height: 28 } }} />;
   return (

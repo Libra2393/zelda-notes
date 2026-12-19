@@ -59,10 +59,17 @@ const floors = (prefix: string, list: readonly [string, number, (readonly number
 //   the paths but the Sacred Grove stage's two Business Scrubs, just past the drawn corridor's end, as in the app's;
 //  Lake Hylia, both eras the same framing, cropped (30, 320)-(864, 940): rms 0.6 over 3 (the way to Hyrule Field's
 //   anchor, the west tip's Gossip Stone, the central island's Gold Skulltula); every pin of both eras within the
-//   shore, the southwest islet's pipe on its edge.
+//   shore, the southwest islet's pipe on its edge;
+//  Lon Lon Ranch, each era its own framing: Child cropped (60, 210)-(800, 910), rms 1.0 over 3 (its gate, the
+//   Super Cuccos' tree, the tower); Adult cropped (90, 260)-(760, 900), rms 2.0 over the same 3; every pin on its
+//   building, tree or tower (the silo's heart at the tower's west end).
+//   (its pins from a dev run's lines, 2026-12-19)
 // Their exit names are drawn in: the mod's own are not drawn over them (baked).
 const LOST_WOODS: Registration = { left: -66.79, right: 107.02, top: -102.28, bottom: 91.81 };
 const LAKE: Registration = { left: -344.03, right: -30.9, top: 380.35, bottom: 613.13 };
+const RANCH_CHILD: Registration = { left: -165.22, right: -12.23, top: 161.95, bottom: 306.67 };
+const RANCH_ADULT: Registration = { left: -166.09, right: -7.24, top: 155.28, bottom: 307.02 };
+const RANCH_GATE: readonly Registration[] = [{ left: 0.5, top: 0, right: 0.85, bottom: 0.24 }];
 const ALL: readonly Registration[] = [{ left: 0, top: 0, right: 1, bottom: 1 }];
 const LAKE_FIELD_WAY: readonly Registration[] = [{ left: 0.7, top: 0, right: 1, bottom: 0.16 }];
 const WASTELAND: Registration = { left: -197.5, right: 199.6, top: -154.4, bottom: 77.2 };
@@ -77,6 +84,8 @@ export const REDRAWS: Readonly<Record<string, Redraw>> = {
   // (an area drawn on another's map, by area and map: Lake Hylia on Hyrule Field's)
   "LakeHylia/HyruleField_Child": { image: "images/maps/lake-hylia-child.png", at: LAKE, baked: LAKE_FIELD_WAY },
   "LakeHylia/HyruleField_Adult": { image: "images/maps/lake-hylia-adult.png", at: LAKE, baked: LAKE_FIELD_WAY },
+  "LonLonRanch/HyruleField_Child": { image: "images/maps/lon-lon-ranch-child.png", at: RANCH_CHILD, baked: RANCH_GATE },
+  "LonLonRanch/HyruleField_Adult": { image: "images/maps/lon-lon-ranch-adult.png", at: RANCH_ADULT, baked: RANCH_GATE },
   HountedWasteland_Child: { image: "images/maps/haunted-wasteland.png", at: WASTELAND },
   HountedWasteland_Adult: { image: "images/maps/haunted-wasteland.png", at: WASTELAND },
 };

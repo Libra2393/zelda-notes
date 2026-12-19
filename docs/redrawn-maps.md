@@ -4,14 +4,14 @@ Zelda Notes draws some maps in our own hand, where the app draws its own and the
 
 | Map | Drawing | Why |
 | --- | --- | --- |
-| Gerudo Training Ground (2F, 1F) | `art/maps/gtg-*.svg` | the game has no picture of it |
-| Inside Ganon's Castle (7F to 1F) | `art/maps/igc-*.svg` | the game has no picture of it |
-| Lost Woods (both eras) | `art/maps/lost-woods.svg` | a route map: it shows the way through |
-| Haunted Wasteland (both eras) | `art/maps/haunted-wasteland.svg` | a route map: the flags to follow |
+| Gerudo Training Ground (2F, 1F) | `.dev/art/maps/gtg-*.svg` | the game has no picture of it |
+| Inside Ganon's Castle (7F to 1F) | `.dev/art/maps/igc-*.svg` | the game has no picture of it |
+| Lost Woods (both eras) | `.dev/art/maps/lost-woods.svg` | a route map: it shows the way through |
+| Haunted Wasteland (both eras) | `.dev/art/maps/haunted-wasteland.svg` | a route map: the flags to follow |
 
 Each was drawn from scratch and measured against the app's render, which was a reference only. Nothing of the
 game's or the app's is in the drawings or in this repository: no pictures, names or positions. The SVGs are the
-source; `images/maps/*.png` are rendered from them (the mod draws PNGs), with no text and no exit chevrons, because
+source, kept on GitHub (`.dev/` is not in the mod's package); `images/maps/*.png` are rendered from them (the mod draws PNGs), with no text and no exit chevrons, because
 the mod draws exits live, as it draws pins.
 
 ## Registration

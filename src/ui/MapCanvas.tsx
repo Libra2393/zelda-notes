@@ -36,7 +36,7 @@ const ICONS: Record<string, { icon: string; taken?: string }> = {
   poe: { icon: "MapIconGhostShop_00" },
 };
 
-/** Our own icons, for the kinds the game's map screen has none of (redrawn in the app's style, clean-room: art/icons/
+/** Our own icons, for the kinds the game's map screen has none of (redrawn in the app's style, clean-room: .dev/art/icons/ on GitHub
  *  holds their sources): a PNG of the mod's folder, its taken variant once done. A covered grotto has its own. */
 const OWN: Record<string, { icon: string; taken?: string; covered?: string }> = {
   thought: { icon: "images/icons/thought.png", taken: "images/icons/thought-read.png" },

@@ -20,13 +20,9 @@ one.
 
 - **Events.** The app's red-diamond category (a small, curated set: the Happy Mask Shopkeeper on the Field road,
   the frogs with their own icon). What an Event is in the game's data waits on a few card taps in the app.
-- **Exit arrows.** The exits' names are drawn; their arrows wait on a live check of the game's IconRotate.
-- **Hall of Fallen Foes.** The 25 foes and 3 trials, recorded or not, and in the Hall or not, from the save. Best
+- **Hall of Fallen Foes** (groundwork only, not shipped). The 25 foes and 3 trials, recorded or not, and in the Hall or not, from the save. Best
   times wait on Longshot reading float flags. Medals wait on Mark's ruling on the app's thresholds.
-- **Redrawn maps.** Gerudo Training Ground, Inside Ganon's Castle, and the Lost Woods and Haunted Wasteland as route
-  maps, drawn from scratch and in the mod (docs/redrawn-maps.md); each shows once it is registered over the world.
-- **Longshot issues.** #4011 (map frames) and #4012 (floor state layers): the mod picks up their fixes as they
-  land.
+- **Longshot issues.** #4012 (floor state layers): the mod picks up its fix as it lands.
 - **My Play Data:** more of the app's stats and medals.
 - **Translations.** The catalogue's texts are in English and French; the mod's own words are English only so far.
 
@@ -44,6 +40,12 @@ This version of the game calls the Haunted Wasteland **Mirage Desert** and the D
 Colossus**; the mod uses the game's own names.
 
 ## Done (December 2026)
+
+- Redrawn maps: Gerudo Training Ground, Inside Ganon's Castle, and the Lost Woods and Mirage Desert as route maps,
+  registered over the world (docs/redrawn-maps.md).
+- Exit names with their arrows, from the game's own anchors (a link over a place's own name, the arrival point
+  beside a bare one; the Lost Woods' loops left out).
+- Longshot #4011 (map frames) fixed upstream; the mod lands right with no change.
 
 - Display Filters (the app's Completion Progress and categories), kept as the mod's settings.
 - Gossip Stones (rumor-first, a pin to find), Hidden Holes (covered ones marked), Fairy Thoughts, Scarecrow Spots,

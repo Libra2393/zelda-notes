@@ -2,8 +2,11 @@
 id = "markt93/zelda-notes"
 replaces = ["libra2393/zelda-notes"]
 name = "Zelda Notes"
-version = "0.1.0"
+version = "0.3.0"
 license = "MIT"
+author = "Mark Taylor"
+description = "A companion window for Ocarina of Time: every area's map with its chests, Gold Skulltulas, hearts, grottos, Gossip Stone rumors and exits, tracked live from your own save, plus faithful redraws of the places the game draws no map of. Browse any area from anywhere. It reads your own game at runtime: nothing of Nintendo's ships in the mod."
+sourceCode = "https://github.com/Libra2393/zelda-notes"
 api = "0.1"
 runtime = "js"
 entry = "src/main.tsx"

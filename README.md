@@ -6,7 +6,14 @@ ZELDA NOTES app's Map and My Play Data screens drawn over the game, read live fr
 - **Opens** from the pause menu's System page (ZELDA NOTES) or the `N` key (Minus + right stick); `N`, B or Esc close it.
 - **Every area's map**, with the game's own map picture: chests, Pieces of Heart, Gold Skulltulas, magic bean spots,
   Big Poes and fairies, each with its name, what it holds, what it needs ("Hookshot - Adult Link") and whether you can
-  get it now. The D-pad or the right stick walks the pins; the Child / Adult buttons switch an area's era.
+  get it now. The D-pad or the right stick walks the pins; the Child / Adult buttons switch an area's era. Browse any
+  area from anywhere, not just the one Link is in.
+- **Redrawn maps where the game has none:** Gerudo Training Ground, Inside Ganon's Castle, and the Lost Woods and the
+  Mirage Desert as route maps that show the way through, drawn from scratch in the app's style
+  ([docs/redrawn-maps.md](docs/redrawn-maps.md)).
+- **Exits** named and pointed the way out, **Gossip Stones** with their rumors (read from your own game), hidden
+  holes, Fairy Thoughts, Scarecrow spots, Business Scrubs and what they sell, and enemies.
+- **My Play Data:** the app's play stats and medals, from your save.
 - **Reads only your own game.** The list of what there is to get is Longshot's own Progress catalogue
   (`longshot/progress`); where each thing is comes from your game's map files, and whether it is done from your save.
   The mod ships no game data: no texts, no ids, no pictures.
@@ -14,19 +21,36 @@ ZELDA NOTES app's Map and My Play Data screens drawn over the game, read live fr
 
 ## Status
 
-All 32 areas, field and dungeon, read from the Progress catalogue. Every area shows the game's map picture with the
-pins on it in the game's own map icons; dungeons whole or floor by floor. Checked live on a 100% save and an in-progress
-save (December 2026).
+Beta (0.3.0). All 32 areas, field and dungeon, read from the Progress catalogue. Every area shows the game's map
+picture, or our redraw, with the pins on it in the game's own map icons; dungeons whole or floor by floor. Checked
+live on a 100% save and an in-progress save (December 2026).
 
-Being worked on: [docs/ROADMAP.md](docs/ROADMAP.md). The big one is the **live map**: our pins drawn on the game's own
-map screen for the area Link is in.
+Not in yet, plainly: the Hall of Fallen Foes (groundwork only, no screen); silver rupees, Master Quest and shops (not
+read); a filter toggle for fairies, Poes and exits. Known issues: stacked enemy dots can select the wrong one. Being
+worked on: [docs/ROADMAP.md](docs/ROADMAP.md). The big one is the **live map**: our pins drawn on the game's own map
+screen for the area Link is in.
+
+## How it differs from Longshot's own Progress window
+
+Longshot 4.2 has a Progress window of its own. Zelda Notes is the app's screens instead: each area's map with the pins
+where they really are (never moved to declutter), redraws of the maps the game never drew, rumors and exit names read
+from your own game at runtime, and any area browsable from anywhere. It needs no extracted game files (no romfs), and
+ships none.
+
+## Permissions
+
+- `state.read`, `content.read`, `items.read`: your save's progress and your game's map files, read only.
+- `input.read`, `input.write` (medium): only while the Zelda Notes window is open, the controller drives the window and
+  Link stands still. It never presses buttons for you or rumbles.
+- `ui.window`, `ui.pausemenu`: the window, and its button on the pause menu's System page.
+
+See also nicuvam's zelda-notes-native, another Longshot take on the same idea built around the game's own map screen.
+The two are separate projects and share no code, data or art.
 
 ## What it needs
 
-A Longshot nightly from mid-December 2026 on: `longshot/progress` and the map screen's pictures and icons
-(`content.read.mapFrame`, `<Image map>`, `<Icon mapIcon>`, Longshot #3908). Hyrule Field, Lake Hylia and Lon Lon Ranch
-share one map and are told apart by the game's zones, which needs `read.placements`' rotation and scale (Longshot
-#3796, under review): without it those three areas can't be read yet.
+Longshot 4.2.0 or later (its `longshot/progress` and the map screen's pictures and icons), and your own legal copy of
+the game. Tested live on Longshot nightly-1690; on 4.2.0, its tests and checks pass (live check in progress).
 
 ## Layout
 
@@ -44,6 +68,7 @@ share one map and are told apart by the game's zones, which needs `read.placemen
 | `data/areas/*.json` | one spec per area: its maps, its catalogue places, the actors whose placements give positions |
 | `data/playdata/`, `data/names/` | My Play Data's stats, and flag *names* (identifiers only, never values) |
 | `test/` | `Longshot mod test`: a fake game; the tests hold no game data |
+| `.dev/` | not in the package: the dev script, the redraws' SVG sources (`.dev/art/`) and the registration tool |
 
 ## Developing
 

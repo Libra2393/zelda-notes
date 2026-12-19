@@ -5,7 +5,7 @@ Not shipped in the package (.dev/). Mark reviews these in the submit preview bef
 - **id:** markt93/zelda-notes (replaces libra2393/zelda-notes)
 - **version:** 0.3.0, **prerelease = true** (beta first, Mark 2026-12-19).
   Caution (unverified): a release that is only a pre-release may not show on browse cards. Check the preview.
-- **summary** (149 bytes): Every area's map with chests, Skulltulas, rumors and exits tracked live from your save, plus faithful redraws of the maps the game never drew.
+- **summary** (142 bytes): Every area's map with chests, Skulltulas, rumors and exits tracked live from your save, plus faithful redraws of the maps the game never drew.
 - **tags:** map, tracker, completion, 100-percent, guide, ui
 - **licence:** MIT · **source:** https://github.com/Libra2393/zelda-notes · **author:** Mark Taylor
 

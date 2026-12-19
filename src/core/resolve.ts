@@ -374,6 +374,21 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
       (got) => ((got as Omit<Placement, "map">[] | null) ?? []).map((q) => ({ ...q, map })), () => []));
     return everyOf.get(map)!;
   };
+  // (a zone's ways in from outside it: an exit anchor just outside the zone whose link is the zone itself (Hyrule
+  //  Field's anchor at Lon Lon Ranch's north gate, linked to LocationArea_LonLonRanch). The ranch has no anchor of its
+  //  own, but the app draws its way out there: this one, at its own place, named by its own Location (Hyrule Field)
+  //  and pointing as its IconRotate does, toward that Location. Kept only where the zone has no exit of that name of
+  //  its own (the lake has one, f59412, beside the field's))
+  const waysIn: Placement[] = [];
+  if (spec.zone && "in" in spec.zone) {
+    const zone = spec.zone.in;
+    for (const p of placed) {
+      if (!p.links?.length || inArea.includes(p)) continue;
+      const linked = (await every(p.map)()).filter((q) => p.links!.includes(q.id));
+      if (linked.some((q) => q.actor.startsWith("LocationArea") && q.params?.Location === zone)) waysIn.push(p);
+    }
+  }
+  const fromOutside = new Set<string>();
   const pins: Pin[] = [];
   const actorOf = new Map<string, string>();   // (a pin's actor, for one pin per actor)
   const nameOf = new Map<string, string>();    // (a pin's placement Name, for one pin per name)
@@ -384,7 +399,8 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
   for (const g of spec.groups) {
     let n = 0;
     let looked = 0;
-    for (const p of inArea) {
+    for (const p of g.mapLabel ? [...inArea, ...waysIn] : inArea) {
+      if (g.mapLabel && waysIn.includes(p)) fromOutside.add(p.id);
       if (++looked % 100 === 0) await pause();
       if (g.select.actor && p.actor !== g.select.actor) continue;
       if (g.select.actors && !g.select.actors.includes(p.actor)) continue;
@@ -523,6 +539,14 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
         map: p.map,
         maps: [p.map],
       });
+    }
+  }
+  // (a way in from outside the zone whose name the zone's own exits already draw: the zone's own stands, not both)
+  for (let i = pins.length - 1; i >= 0; i--) {
+    const q = pins[i];
+    if (fromOutside.has(q.id) && pins.some((o) => o !== q && o.type === q.type && !fromOutside.has(o.id) && o.label === q.label)) {
+      if (debug) debug(`${spec.id} exit ${q.id} "${q.label}": a way in from outside, the zone's own exit of that name drawn instead`);
+      pins.splice(i, 1);
     }
   }
   const maps = existing.length ? existing : spec.maps;

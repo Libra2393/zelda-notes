@@ -652,13 +652,31 @@ export default {
         { id: "00000000000000f1", actor: "Exit", position: [0, 0, 0], params: { Location: "Lake", IconRotate: 150 }, links: ["00000000000000f2"] },
         { id: "00000000000000f2", actor: "Area", position: [0, 0, 5], params: { Location: "Field" } },
         { id: "00000000000000f3", actor: "LocationArea", position: [0, 0, 0], scale: [20, 20, 20], params: { Location: "Lake" } },
+        // (the field's own anchor just outside the lake, linked to the lake's zone: a way in, but the lake draws its own)
+        { id: "00000000000000f4", actor: "Exit", position: [0, 0, -25], params: { Location: "Field", IconRotate: 325 }, links: ["00000000000000f3"] },
       ].filter((p) => !a || p.actor === a) : null),
       actorName: async () => null, row: async () => null,
       mapName: async (m) => (m === "F" ? "Field" : null),
       text: async (f, l) => (f === "LocationMsg/Location.msbt" ? ({ Lake: "Lake", Field: "Field" } as Record<string, string>)[l] ?? null : null),
     });
     assert.deepEqual(lake.pins.map((p) => [p.label, p.mapLabel!.turn]), [["Field", 30]],
-      "a zone's way back to the map it is drawn on: named by its link, its IconRotate turned round");
+      "a zone's way back to the map it is drawn on: named by its link, its IconRotate turned round; the field's anchor outside, of the same name, not drawn twice");
+    // (a zone with no anchor of its own: the anchor just outside it, linked to its zone, is its way out, at its own place)
+    const ranch = await resolveArea({ id: "R", name: "Ranch", maps: ["F"], zone: { in: "Ranch" }, source: "t", groups: [
+      { type: "exit", select: { actors: ["Exit"] }, label: { placeOfParam: "Location" }, done: { unreadable: "-" },
+        mapLabel: { turn: "IconRotate" }, info: true },
+    ] }, {
+      placements: async (m, a) => (m === "F" ? [
+        { id: "00000000000000a1", actor: "LocationArea_Ranch", position: [0, 0, 0], scale: [10, 10, 10], params: { Location: "Ranch" } },
+        { id: "00000000000000a2", actor: "LocationArea", position: [0, 0, 0], scale: [10, 10, 10], params: { Location: "Ranch" } },
+        { id: "00000000000000a3", actor: "Exit", position: [0, 0, -15], params: { Location: "Field", IconRotate: 350 }, links: ["00000000000000a1"] },
+        { id: "00000000000000a4", actor: "Exit", position: [40, 0, 0], params: { Location: "Town", IconRotate: 90 } },
+      ].filter((p) => !a || p.actor === a) : null),
+      actorName: async () => null, row: async () => null, mapName: async (m) => (m === "F" ? "Field" : null),
+      text: async (f, l) => (f === "LocationMsg/Location.msbt" ? ({ Ranch: "Ranch", Field: "Field", Town: "Town" } as Record<string, string>)[l] ?? null : null),
+    });
+    assert.deepEqual(ranch.pins.map((p) => [p.label, p.mapLabel!.turn, p.at]), [["Field", 10, [0, 0, -15]]],
+      "the ranch's way out: the field's anchor at its gate, linked to its zone, named by its own Location, at its own place; an exit elsewhere on the map not taken");
     const own = await resolveArea({ id: "W", name: "W", maps: ["W"], source: "t", groups: [
       { type: "exit", select: { actors: ["Exit"] }, label: { placeOfParam: "Location" }, done: { unreadable: "-" },
         mapLabel: { turn: "IconRotate", ownOnly: true }, info: true },

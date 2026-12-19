@@ -3,7 +3,7 @@
 // runs and the settings page shows them too. Events, the app's last one, comes when Zelda Notes has it.
 
 import { Icon, Image, Text, styles, useSetting } from "longshot/ui";
-import { Button, Column, Row } from "longshot/ui/kit";
+import { Button, Column, PageBody, Row } from "longshot/ui/kit";
 import type { SettingId } from "longshot";
 import type { AreaResult } from "../core/evaluate.ts";
 
@@ -33,6 +33,9 @@ const s = styles({
   head: { fontWeight: "bold" },
   group: { color: "$muted" },
   tile: { flexShrink: 0 },
+  // (the panel scrolls in the side column's height, as the pin list does: every group reachable, by the pad too)
+  panel: { flexGrow: 1, minSize: { height: 0 } },
+  line: { flexShrink: 0 },
 });
 
 /** The filters as they are now: the kinds hidden, and whether done pins are hidden. */
@@ -68,22 +71,22 @@ function Toggle(props: { c: Category }) {
 export function FiltersPanel(props: { onClose: () => void }) {
   const [completion, setCompletion] = useSetting("completion" as SettingId);
   return (
-    <Column gap="$space.3">
-      <Row justify="between">
+    <PageBody page="filters" style={s.panel}>
+      <Row justify="between" style={s.line}>
         <Text style={s.head}>Display Filters</Text>
         <Button onPress={props.onClose}>Close</Button>
       </Row>
-      <Text style={s.group}>Completion Progress</Text>
-      <Row gap="$space.2">
+      <Text style={[s.group, s.line]}>Completion Progress</Text>
+      <Row gap="$space.2" style={s.line}>
         <Button onPress={() => setCompletion(1 as never)}>{`${(completion as unknown) === 1 ? "● " : ""}Incomplete only`}</Button>
         <Button onPress={() => setCompletion(0 as never)}>{`${(completion as unknown) !== 1 ? "● " : ""}All`}</Button>
       </Row>
       {GROUPS.map((g) => (
-        <Column key={g.name} gap="$space.2">
+        <Column key={g.name} gap="$space.2" style={s.line}>
           <Text style={s.group}>{g.name}</Text>
           <Row gap="$space.2" wrap>{g.categories.map((c) => <Toggle key={c.setting} c={c} />)}</Row>
         </Column>
       ))}
-    </Column>
+    </PageBody>
   );
 }

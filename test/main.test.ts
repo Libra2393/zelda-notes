@@ -448,6 +448,16 @@ export default {
     assert.equal(tower.floors[floorOf(tower.floors, { at: [0, 55, 0], room: 6 })].name, "2F", "its room, though higher");
     assert.equal(tower.floors[floorOf(tower.floors, { at: [0, 45, 0] })].name, "2F", "no room: by height");
     assert.equal(tower.floors[floorOf(tower.floors, { at: [0, 5, 0], room: 1 })].name, "1F");
+    // (a pin with only its height takes the floor of a settled pin about it: a scarecrow at B3's height among B4's rooms)
+    const temple = redrawFrame("Temple", { Temple: { at, floors: [
+      { name: "B3", image: "a.png", small: "as.png", y: 45 },
+      { name: "B4", image: "b.png", small: "bs.png", y: -1000, rooms: [18] }] } })!;
+    const crow = { at: [-157.3, 52.5, -29.8] as [number, number, number] };
+    const master = { at: [-171.8, 41.3, -38.3] as [number, number, number], room: 18 };
+    const far = { at: [40, 52.5, 40] as [number, number, number] };
+    assert.equal(temple.floors[floorOf(temple.floors, crow)].name, "B3", "alone: by height");
+    assert.equal(temple.floors[floorOf(temple.floors, crow, [crow, master])].name, "B4", "by the settled pin beside it");
+    assert.equal(temple.floors[floorOf(temple.floors, far, [far, master])].name, "B3", "none near: by height");
     // (an area drawn on another's map, by area and map; where the drawing names its exits itself, ours aren't drawn)
     const shared: Record<string, Redraw> = {
       Field: { image: "images/maps/field.png", at },

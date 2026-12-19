@@ -178,11 +178,12 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
   const filters = useFilters();
   const rf = filtered(r, filters);
   const [showFilters, setShowFilters] = useState(false);
+  const everyPin = r.pins.map((p) => p.pin);   // (a floor by its neighbours, for a pin with only its height)
   const listed = drawable && map ? rf.pins.filter((p) => {
     if (!p.pin.maps?.length) return true;
     if (!onMap(p.pin, map)) return false;
     if (!floor) return true;
-    const at = floorOf(drawable.floors, p.pin);
+    const at = floorOf(drawable.floors, p.pin, everyPin);
     return at === shownAt || at < 0;
   }) : rf.pins;
   const pinList = showFilters ? <FiltersPanel onClose={() => setShowFilters(false)} />

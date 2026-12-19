@@ -132,9 +132,10 @@ export function placePins(frame: MapFrame, r: AreaResult, map: string, floor: Fl
   const edge = ICON / 2 + 2;
   const inside = (v: number, lo: number, size: number) => Math.min(lo + size - edge, Math.max(lo + edge, v));
   const out: Placed[] = [];
+  const everyPin = r.pins.map((p) => p.pin);
   for (const { pin, state, line } of r.pins) {
     if (!pin.at || !onMap(pin, map)) continue;
-    const own = frame.floors.length ? floorOf(frame.floors, pin) : -1;
+    const own = frame.floors.length ? floorOf(frame.floors, pin, everyPin) : -1;
     const cell = cells.find((c) => c.floor === own);
     if (!cell) continue;
     const fit = fitPicture(cell.view ?? frame, cell.w, cell.h);
@@ -273,7 +274,7 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
       if (!pin.at || !onMap(pin, props.map)) continue;
       const { u, v } = project(props.frame, pin.at[0], pin.at[2]);
       if (u >= d.left && u <= d.right && v >= d.top && v <= d.bottom) continue;
-      const fl = props.frame.floors.length ? floorWhy(props.frame.floors, pin) : null;
+      const fl = props.frame.floors.length ? floorWhy(props.frame.floors, pin, props.r.pins.map((q) => q.pin)) : null;
       props.debug(`off the drawing: ${props.map} ${pin.type} ${pin.id} "${clip(pin.label, 60)}" at (${pin.at.map((n) => n.toFixed(1)).join(", ")}) `
         + `u ${u.toFixed(3)} v ${v.toFixed(3)} (drawn ${d.left.toFixed(2)}-${d.right.toFixed(2)} x ${d.top.toFixed(2)}-${d.bottom.toFixed(2)})`
         + (fl ? `; floor ${fl.floor >= 0 ? props.frame.floors[fl.floor].name : "none"} by ${fl.by}` : "")
@@ -286,7 +287,7 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
     logged.add(`${props.r.id}|${props.map}|pins`);
     for (const { pin } of props.r.pins) {
       if (!pin.at || !onMap(pin, props.map)) continue;
-      const fl = props.frame.floors.length ? floorWhy(props.frame.floors, pin) : null;
+      const fl = props.frame.floors.length ? floorWhy(props.frame.floors, pin, props.r.pins.map((q) => q.pin)) : null;
       props.debug(`pin ${props.map} ${pin.type} ${pin.id} "${clip(pin.label, 60)}" at (${pin.at.map((n) => n.toFixed(1)).join(", ")})`
         + (pin.room !== undefined ? ` room ${pin.room}` : "")
         + (fl ? `; floor ${fl.floor >= 0 ? props.frame.floors[fl.floor].name : "none"} by ${fl.by}` : "")
@@ -299,7 +300,7 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
     const by = new Map<string, string[]>();
     for (const { pin } of props.r.pins) {
       if (!pin.at || !onMap(pin, props.map)) continue;
-      const fl = floorWhy(props.frame.floors, pin);
+      const fl = floorWhy(props.frame.floors, pin, props.r.pins.map((q) => q.pin));
       const name = fl.floor >= 0 ? props.frame.floors[fl.floor].name : "none";
       by.set(name, [...(by.get(name) ?? []), `${pin.type} "${clip(pin.label, 40)}" (${fl.by})`]);
     }

@@ -27,14 +27,46 @@ export interface Floor {
  *  nothing tells: first by its placements (the floor that shows one of them), then by its room (the first floor that
  *  has it), then by its height (the highest floor it stands at or above the start of). One floor only: a pin drawn on
  *  every floor sat in the black between other floors' rooms (Mark's Spirit Temple photos). */
-export function floorOf(floors: readonly Floor[], pin: { placements?: readonly string[]; room?: number;
-  at?: readonly [number, number, number] }): number {
-  return floorWhy(floors, pin).floor;
+export function floorOf(floors: readonly Floor[], pin: FloorPin, others?: readonly FloorPin[]): number {
+  return floorWhy(floors, pin, others).floor;
 }
 
+type FloorPin = { placements?: readonly string[]; room?: number; at?: readonly [number, number, number] };
+
+/** How near a pin settled by places or room must be for a pin with only its height to share its floor: across, and in
+ *  height (Shadow Temple's scarecrows, at B3's height over B4's rooms: Mark, pins only on their own floor). */
+export const NEIGHBOUR = { across: 20, up: 15 };
+
 /** floorOf, and which of its rules settled it (for the dev log's pin sweep). */
-export function floorWhy(floors: readonly Floor[], pin: { placements?: readonly string[]; room?: number;
-  at?: readonly [number, number, number] }): { floor: number; by: "places" | "room" | "height" | "nothing" } {
+export function floorWhy(floors: readonly Floor[], pin: FloorPin, others?: readonly FloorPin[]):
+    { floor: number; by: "places" | "room" | "neighbour" | "height" | "nothing" } {
+  const settled = settledFloor(floors, pin);
+  if (settled) return settled;
+  // (only its height: the floor of the nearest pin about it that its places or room settle, when there is one near
+  //  enough; height alone put a scarecrow standing among B4's rooms on B3)
+  if (pin.at && others?.length) {
+    let best = -1, score = Infinity;
+    for (const o of others) {
+      if (o === pin || !o.at) continue;
+      const across = Math.hypot(o.at[0] - pin.at[0], o.at[2] - pin.at[2]), up = Math.abs(o.at[1] - pin.at[1]);
+      if (across > NEIGHBOUR.across || up > NEIGHBOUR.up) continue;
+      const s = Math.hypot(across, 2 * up);
+      if (s >= score) continue;
+      const f = settledFloor(floors, o);
+      if (f) { best = f.floor; score = s; }
+    }
+    if (best >= 0) return { floor: best, by: "neighbour" };
+  }
+  if (pin.at) {
+    const y = pin.at[1];
+    const i = floors.findIndex((f) => typeof f.y === "number" && y >= f.y);
+    if (i >= 0) return { floor: i, by: "height" };
+  }
+  return { floor: -1, by: "nothing" };
+}
+
+/** A pin's floor by its placements or its room, or null. */
+function settledFloor(floors: readonly Floor[], pin: FloorPin): { floor: number; by: "places" | "room" } | null {
   const ids = pin.placements ?? [];
   let i = floors.findIndex((f) => ids.some((id) => f.places.includes(id)));
   if (i >= 0) return { floor: i, by: "places" };
@@ -42,12 +74,7 @@ export function floorWhy(floors: readonly Floor[], pin: { placements?: readonly 
     i = floors.findIndex((f) => f.rooms?.includes(pin.room!));
     if (i >= 0) return { floor: i, by: "room" };
   }
-  if (pin.at) {
-    const y = pin.at[1];
-    i = floors.findIndex((f) => typeof f.y === "number" && y >= f.y);
-    if (i >= 0) return { floor: i, by: "height" };
-  }
-  return { floor: -1, by: "nothing" };
+  return null;
 }
 
 export interface MapFrame {

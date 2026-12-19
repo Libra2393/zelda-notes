@@ -222,11 +222,24 @@ export function utf8Bytes(text: string): number {
  *  ellipsis; whole characters only. */
 /** Where an exit's name goes, from its chevron at (x, y) turned `turn` degrees clockwise from up: beyond the tip, out
  *  the way it points: ending left of a chevron pointing left, starting right of one pointing right, centred above one
- *  pointing up and below one pointing down. `y` is the text's top; 20 px text. */
-export function exitLabelAt(p: { x: number; y: number }, turn: number): { x: number; y: number; align: "start" | "center" | "end" } {
+ *  pointing up and below one pointing down. `y` is the text's top; 20 px text. Within `box` (the canvas): a name that
+ *  would fall off it goes on the chevron's other side instead (an exit at the drawing's edge, its chevron kept just
+ *  inside like any pin, pointing out: the Lake Hylia map's way up to Hyrule Field), the chevron left where it is. */
+export function exitLabelAt(p: { x: number; y: number }, turn: number, box?: { w: number; h: number }, label = ""):
+    { x: number; y: number; align: "start" | "center" | "end" } {
   const a = (turn * Math.PI) / 180, dx = Math.sin(a), dy = -Math.cos(a);
-  if (Math.abs(dx) > 0.7) return { x: p.x + Math.sign(dx) * 18, y: p.y - 11, align: dx > 0 ? "start" : "end" };
-  return { x: p.x + dx * 18, y: dy < 0 ? p.y - 16 - 22 : p.y + 16, align: "center" };
+  const wide = label.length * 10, half = wide / 2;   // (the game font at 20 px: about 10 px a letter)
+  if (Math.abs(dx) > 0.7) {
+    let right = dx > 0;
+    if (box && right && p.x + 18 + wide > box.w) right = false;
+    else if (box && !right && p.x - 18 - wide < 0) right = true;
+    return { x: p.x + (right ? 18 : -18), y: p.y - 11, align: right ? "start" : "end" };
+  }
+  let up = dy < 0;
+  if (box && up && p.y - 38 < 0) up = false;
+  else if (box && !up && p.y + 16 + 22 > box.h) up = true;
+  const x = box ? Math.min(box.w - half, Math.max(half, p.x + dx * 18)) : p.x + dx * 18;
+  return { x, y: up ? p.y - 16 - 22 : p.y + 16, align: "center" };
 }
 
 export function clip(text: string, bytes = 240): string {
@@ -392,7 +405,7 @@ export function MapCanvas(props: { frame: MapFrame; floor: Floor | null; r: Area
               const side = (k: number) => [cx - dx * 4 + dy * k, cy - dy * 4 - dx * k] as const;
               d.path({ points: [side(-8), tip, side(8)], stroke: back ? "#6b3418" : "#f3e3bd", lineWidth: back ? 3.5 : 8 });
             }
-            const at = exitLabelAt(p, p.mapLabel.turn);
+            const at = exitLabelAt(p, p.mapLabel.turn, { w: size.w, h: size.h }, clip(p.label, 80));
             d.text(clip(p.label, 80), { x: at.x, y: at.y, size: 20, color: "#6b3418", align: at.align, shadow: "#f3e3bd", font: "game" });
           }
         }}

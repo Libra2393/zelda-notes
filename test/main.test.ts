@@ -600,6 +600,13 @@ export default {
     assert.deepEqual(exitLabelAt({ x: 100, y: 100 }, 0), { x: 100, y: 62, align: "center" }, "up: above it");
     assert.deepEqual(exitLabelAt({ x: 100, y: 100 }, 180).align, "center");
     assert.ok(exitLabelAt({ x: 100, y: 100 }, 180).y > 100, "down: below it");
+    // (at the canvas's edge: the name on the chevron's other side, the chevron where it is)
+    const box = { w: 800, h: 600 };
+    assert.deepEqual(exitLabelAt({ x: 400, y: 16 }, 30, box, "Hyrule Field"), { x: 409, y: 32, align: "center" }, "up at the top: below it");
+    assert.equal(exitLabelAt({ x: 400, y: 590 }, 180, box, "Kokiri Forest").y, 590 - 38, "down at the bottom: above it");
+    assert.deepEqual(exitLabelAt({ x: 790, y: 300 }, 90, box, "Gerudo Fortress"), { x: 772, y: 289, align: "end" }, "right at the right edge: left of it");
+    assert.deepEqual(exitLabelAt({ x: 10, y: 300 }, 270, box, "Evil Desert Colossus"), { x: 28, y: 289, align: "start" }, "left at the left edge: right of it");
+    assert.deepEqual(exitLabelAt({ x: 400, y: 300 }, 90, box, "Gerudo Fortress"), { x: 418, y: 289, align: "start" }, "room enough: as before");
   } },
   "exits: links, arrivals, hidden, loops": { fake: true, run: async (_game, assert) => {
     const all = [

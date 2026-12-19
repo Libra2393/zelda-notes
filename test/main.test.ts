@@ -7,7 +7,7 @@ import type { AreaSpec, RuleSpec } from "../src/core/spec.ts";
 import { idDecimal, resolveArea, type ContentReader } from "../src/core/resolve.ts";
 import { evaluatePlayData, type PlayDataSpec } from "../src/core/playdata.ts";
 import { areaOf, loadMapInfo, pictureOf, project } from "../src/core/mapinfo.ts";
-import { nextPin } from "../src/ui/MapCanvas.tsx";
+import { nextPin, markerShape } from "../src/ui/MapCanvas.tsx";
 import { cataloguePins, linked, linkWords, type CatalogueLine } from "../src/core/catalogue.ts";
 
 const spec: AreaSpec = {
@@ -351,9 +351,15 @@ export default {
     assert.equal(await loadMapInfo(async () => null), null, "no files: no map");
   } },
 
+  "map: each pin kind has its own marker shape": { fake: true, run: async (_game, assert) => {
+    assert.deepEqual(["chest", "heart", "skulltula", "bean", "poe", "fairy"].map(markerShape),
+      ["chest", "heart", "skulltula", "bean", "poe", "fairy"]);
+    assert.equal(markerShape("gossipStone"), "circle", "unknown kinds fall back to a circle");
+  } },
+
   // the right stick's walk: the nearest pin that way, straight ahead beating a closer one off to the side
   "map: a push of the stick goes to the pin that way": { fake: true, run: async (_game, assert) => {
-    const pin = (id: string, x: number, y: number) => ({ id, label: id, state: "open" as const, x, y });
+    const pin = (id: string, x: number, y: number) => ({ id, label: id, state: "open" as const, kind: "chest", x, y });
     const a = pin("a", 100, 100), right = pin("right", 300, 105), up = pin("up", 105, 20), offside = pin("off", 160, 160);
     const pins = [a, right, up, offside];
     assert.equal(nextPin(pins, a, 1, 0)?.id, "right", "straight right beats the closer pin down-right");

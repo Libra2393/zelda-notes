@@ -25,7 +25,69 @@ const FILL: Record<PinState, string> = { done: "$good", open: "#ffffff", unknown
 const LOCKED = "#b8ad99";
 const MARK: Record<PinState, string> = { done: "✓", open: "", unknown: "?" };
 
-export interface Placed { id: string; label: string; state: PinState; x: number; y: number; locked?: boolean }
+type Draw = { circle(o: { x: number; y: number; r: number; fill?: string }): void; text(s: string, o: { x: number; y: number; size?: number; color?: string; align?: string }): void; image(src: string, o: { x: number; y: number; w: number; h: number; fit?: string }): void };
+
+/** The marker shape name for a pin kind (drawn by the mod, no pictures shipped). */
+export function markerShape(kind: string): "chest" | "heart" | "skulltula" | "bean" | "poe" | "fairy" | "circle" {
+  if (kind === "heart") return "heart";
+  if (kind === "skulltula") return "skulltula";
+  if (kind === "bean") return "bean";
+  if (kind === "poe") return "poe";
+  if (kind === "fairy") return "fairy";
+  if (kind === "chest") return "chest";
+  return "circle";
+}
+
+function drawShape(d: Draw, kind: string, x: number, y: number, r: number, fill: string) {
+  const shape = markerShape(kind);
+  if (shape === "heart") {
+    const s = r * 0.55;
+    d.circle({ x: x - s, y: y - s * 0.35, r: r * 0.55, fill });
+    d.circle({ x: x + s, y: y - s * 0.35, r: r * 0.55, fill });
+    d.circle({ x, y: y + s * 0.55, r: r * 0.6, fill });
+    return;
+  }
+  if (shape === "skulltula") {
+    d.circle({ x, y, r: r * 0.72, fill });
+    for (const sx of [-1, 1]) {
+      for (const sy of [-1, 1]) d.circle({ x: x + sx * r * 0.78, y: y + sy * r * 0.55, r: r * 0.24, fill });
+    }
+    return;
+  }
+  if (shape === "bean") {
+    d.circle({ x: x - r * 0.2, y: y + r * 0.05, r: r * 0.75, fill });
+    d.circle({ x: x + r * 0.35, y: y - r * 0.15, r: r * 0.55, fill });
+    return;
+  }
+  if (shape === "poe") {
+    d.circle({ x, y: y - r * 0.15, r: r * 0.82, fill });
+    d.circle({ x, y: y + r * 0.72, r: r * 0.32, fill });
+    return;
+  }
+  if (shape === "fairy") {
+    d.circle({ x, y, r: r * 0.52, fill });
+    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+      d.circle({ x: x + dx * r * 0.78, y: y + dy * r * 0.78, r: r * 0.28, fill });
+    }
+    return;
+  }
+  if (shape === "chest") {
+    d.circle({ x, y, r, fill });
+    d.circle({ x, y: y + r * 0.15, r: r * 0.22, fill: "#3a2a1a" });
+    return;
+  }
+  d.circle({ x, y, r, fill });
+}
+
+/** Draw one pin marker: a kind-specific shape in the state color, with a state mark when needed. */
+export function drawPin(d: Draw, kind: string, state: PinState, x: number, y: number, selected: boolean, locked: boolean) {
+  if (selected) d.circle({ x, y, r: 17, fill: "$accent" });
+  drawShape(d, kind, x, y, 11, "#3a2a1a");
+  drawShape(d, kind, x, y, 9, locked && state === "open" ? LOCKED : FILL[state]);
+  if (MARK[state]) d.text(MARK[state], { x, y: y - 9, size: 14, color: "#1a1208", align: "center" });
+}
+
+export interface Placed { id: string; label: string; state: PinState; kind: string; x: number; y: number; locked?: boolean }
 
 /** The area's pins placed on `map`'s picture: the pins found on that map (an era's: a pin in both eras is on both),
  *  as the app's map shows each era's own. Null when the game has no picture or no camera for it. */
@@ -42,7 +104,7 @@ export function placePins(info: MapInfo, r: AreaResult, map: string, debug?: (li
   const on = r.pins.filter((p) => p.pin.at && (p.pin.maps ?? (p.pin.map ? [p.pin.map] : [])).some(onMap));
   const pins = on.map(({ pin, state, line }) => {
     const { u, v } = project(capture, pin.at![0], pin.at![2]);
-    return { id: pin.id, label: pin.label, state, x: u * W, y: v * H, ...(line === "locked" ? { locked: true } : {}) };
+    return { id: pin.id, label: pin.label, state, kind: pin.type, x: u * W, y: v * H, ...(line === "locked" ? { locked: true } : {}) };
   });
   if (debug && !logged.has(map)) {   // (once a map a run: what the projection made of it, for a check by eye)
     logged.add(map);
@@ -122,11 +184,8 @@ export function MapCanvas(props: { picture: string; pins: Placed[]; selected: st
         onDraw={(d) => {
           d.image(`game:${props.picture}`, { x: 0, y: 0, w: W, h: H, fit: "fill" });
           for (const p of shown) {
-            if (p.id === props.selected) d.circle({ x: p.x, y: p.y, r: 17, fill: "$accent" });
-            d.circle({ x: p.x, y: p.y, r: 11, fill: "#3a2a1a" });
             // (an open pin the save can't get yet: a dimmer white, as the app greys what is out of reach)
-            d.circle({ x: p.x, y: p.y, r: 9, fill: p.locked && p.state === "open" ? LOCKED : FILL[p.state] });
-            if (MARK[p.state]) d.text(MARK[p.state], { x: p.x, y: p.y - 9, size: 14, color: "#1a1208", align: "center" });
+            drawPin(d, p.kind, p.state, p.x, p.y, p.id === props.selected, !!p.locked);
           }
         }}
       />

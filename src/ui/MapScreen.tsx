@@ -12,6 +12,7 @@ import type { AreaSpec, ShippedSpec } from "../core/spec.ts";
 import { evaluateArea, type AreaResult, type PinState } from "../core/evaluate.ts";
 import { gameReader } from "../core/gameReader.ts";
 import { areaStore, shown } from "../core/areas.ts";
+import { kindShown, toggleKind, visibleResult, type HiddenKinds } from "../core/pinFilters.ts";
 
 export const s = styles({
   // rounded as the game's own panels are
@@ -99,7 +100,7 @@ function EraSwitch(props: { era: Era; onChange: (era: Era) => void }) {
 }
 
 function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; onBack: () => void;
-  debug?: (line: string) => void }) {
+  hidden: HiddenKinds; onToggleKind: (kind: string) => void; debug?: (line: string) => void }) {
   const r = useGame(() => evaluateArea(props.area, gameReader), same);
   const [show] = useSetting("mapArt");
   const info = useMapInfo();
@@ -108,8 +109,13 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
   const era: Era = picked ?? (age === "adult" ? "adult" : "child");
   const [selected, setSelected] = useState<string | null>(null);
   const map = eraMap(props.area, era, info);
-  const placed = show && info && map ? placePins(info, r, map, props.debug) : null;
-  const pinList = <PinList r={r} onSelect={setSelected} />;
+  // the Display Filters (props.hidden, held by the Map so they stay across areas): hidden kinds leave the map, the
+  // list and the stick's walk, but not the tallies or the percent above (visibleResult keeps the full counts)
+  const filtered = visibleResult(r, props.hidden);
+  // a pin whose kind is hidden now is no longer selected: not ringed on the map, and its card clears
+  const shownSelected = filtered.pins.some((p) => p.pin.id === selected) ? selected : null;
+  const placed = show && info && map ? placePins(info, filtered, map, props.debug) : null;
+  const pinList = <PinList r={filtered} onSelect={setSelected} />;
   return (
     <Column style={s.body}>
       <Column style={s.head}>
@@ -126,29 +132,35 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
       {props.failed ? <Text style={s.draft}>Couldn't read this area from your game (it's tried again next time the Map opens): {props.failed}</Text> : null}
       {r.draft ? <Text style={s.draft}>Draft pin list — not the app's yet</Text> : null}
       {unreadable(r).map((line) => <Text key={line} style={s.dim}>{line}</Text>)}
+      <Text style={[s.dim, s.small]}>Display filters: tap a kind to show or hide its pins</Text>
       <Card>
-        {r.byType.map((t) => (
-          <Row key={t.type} justify="between">
-            <Text style={s.type}>{t.label ?? t.type}</Text>
-            <Text>{t.done} / {t.total}</Text>
-          </Row>
-        ))}
+        {r.byType.map((t) => {
+          const shown = kindShown(props.hidden, t.type);
+          return (
+            <Button key={t.type} onPress={() => props.onToggleKind(t.type)}>
+              <Row justify="between" style={s.row}>
+                <Text style={shown ? s.type : [s.type, s.dim]}>{`${shown ? "● " : "○ "}${t.label ?? t.type}`}</Text>
+                <Text>{t.done} / {t.total}</Text>
+              </Row>
+            </Button>
+          );
+        })}
       </Card>
       <Divider />
       </Column>
       {placed ? (
         <Row style={s.split}>
-          <MapCanvas picture={placed.picture} pins={placed.pins} selected={selected} onSelect={setSelected}
+          <MapCanvas picture={placed.picture} pins={placed.pins} selected={shownSelected} onSelect={setSelected}
             debug={props.debug} />
           <Column style={s.side}>
-            <PinCard r={r} id={selected} />
+            <PinCard r={r} id={shownSelected} />
             {pinList}
           </Column>
         </Row>
       ) : (
         // (no picture: the card above the list, so a pin chosen in the list still says what it is)
         <Column style={s.split}>
-          <PinCard r={r} id={selected} />
+          <PinCard r={r} id={shownSelected} />
           {pinList}
         </Column>
       )}
@@ -239,6 +251,8 @@ function AreaList(props: { areas: readonly ShippedSpec[]; focus: number; debug?:
 export function MapScreen(props: { areas: readonly ShippedSpec[]; start: number; debug?: (line: string) => void }) {
   // the area open (Link's, as the Map opens), or null for the list of every area
   const [open, setOpen] = useState<number | null>(props.start >= 0 ? props.start : null);
+  // the Display Filters: the kinds hidden on the map, held here so the choice stays while areas are switched
+  const [hidden, setHidden] = useState<HiddenKinds>(new Set<string>());
   const [last, setLast] = useState(Math.max(0, props.start));
   useSyncExternalStore(areaStore.subscribe, areaStore.version);
   const at = open === null ? null : Math.min(open, props.areas.length - 1);
@@ -246,6 +260,7 @@ export function MapScreen(props: { areas: readonly ShippedSpec[]; start: number;
   if (props.areas.length === 0) return <Text>Reading the areas…</Text>;
   return current !== null && at !== null ? (
     <AreaView key={props.areas[at].id} area={current.area} loading={current.loading} failed={current.failed}
+      hidden={hidden} onToggleKind={(kind) => setHidden(toggleKind(hidden, kind))}
       debug={props.debug}
       onBack={() => { setLast(at); setOpen(null); }} />
   ) : (

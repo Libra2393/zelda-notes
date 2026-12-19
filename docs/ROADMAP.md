@@ -24,7 +24,6 @@ one.
 - **People, story and Gossip Stone pins.** The catalogue's story, quest, trade and minigame lines, placed where their
   people are.
 - **The app's icons.** Marker shapes like the app's for each kind, drawn by the mod (no app or game pictures shipped).
-- **Pin filters.** Show or hide each kind on the map, as the app's Display Filters do.
 - **My Play Data:** more of the app's stats and medals.
 - **Translations.** The catalogue's texts are in English and French; the mod's own words are English only so far.
 
@@ -40,3 +39,4 @@ Colossus**; the mod uses the game's own names.
 - Sold Big Poes counted by the Poe Collector's counter (Longshot's catalogue misses them: upstream issue #3912).
 - The game's map pictures per area and era, with each area's own camera.
 - My Play Data: 21 stats, 14 medals.
+- Pin filters: each kind's tally row shows or hides that kind on the map and in its list (the app's Display Filters).

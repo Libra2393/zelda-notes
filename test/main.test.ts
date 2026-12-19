@@ -8,6 +8,7 @@ import { idDecimal, resolveArea, type ContentReader } from "../src/core/resolve.
 import { evaluatePlayData, type PlayDataSpec } from "../src/core/playdata.ts";
 import { areaOf, loadMapInfo, pictureOf, project } from "../src/core/mapinfo.ts";
 import { nextPin } from "../src/ui/MapCanvas.tsx";
+import { kindShown, toggleKind, visiblePins, visibleResult } from "../src/core/pinFilters.ts";
 import { cataloguePins, linked, linkWords, type CatalogueLine } from "../src/core/catalogue.ts";
 
 const spec: AreaSpec = {
@@ -40,6 +41,45 @@ export default {
   "the core: a counter reaching its value completes the pin": { fake: true, run: async (_game, assert) => {
     const r = evaluateArea(spec, reader({ A: 0, N: 3 }, "One"));
     assert.deepEqual(r.pins.map((p) => p.state), ["open", "done", "open", "unknown"]);
+  } },
+
+  // the Display Filters: hiding a kind leaves the map and the list, never the tallies; toggling again brings it back
+  "pin filters: a hidden kind is not shown, but still counted": { fake: true, run: async (_game, assert) => {
+    const r = evaluateArea(spec, reader({ A: 1, N: 2 }, "Three"));
+    const none = new Set<string>();
+    assert.equal(visibleResult(r, none), r, "nothing hidden: the result itself");
+    assert.equal(kindShown(none, "chest"), true);
+    const hidden = toggleKind(none, "chest");
+    assert.deepEqual([...none], [], "the set given is left as it was");
+    assert.equal(kindShown(hidden, "chest"), false);
+    assert.equal(kindShown(hidden, "story"), true);
+    assert.deepEqual(visiblePins(r.pins, hidden).map((p) => p.pin.id), ["c", "d"], "only the story pins show");
+    const shown = visibleResult(r, hidden);
+    assert.deepEqual(shown.pins.map((p) => p.pin.id), ["c", "d"]);
+    assert.deepEqual([shown.done, shown.total, shown.percent], [2, 4, 50], "the percent is still the whole area's");
+    assert.deepEqual(shown.byType, r.byType, "the tallies still count the hidden kind");
+    assert.deepEqual([...toggleKind(hidden, "chest")], [], "tapping the kind again shows it");
+    assert.deepEqual(visibleResult(r, toggleKind(hidden, "kind-not-in-the-area")).pins.map((p) => p.pin.id),
+      ["c", "d"], "a hidden kind the area has not got changes nothing else");
+  } },
+
+  // the window's path: the tally rows are the filters; pressing one hides its kind (its tally and count stay) and
+  // pressing it again shows it. The kind pressed is whichever the catalogue names first among the usual ones.
+  "pin filters: a kind's tally row hides and shows the kind": { fake: true, run: async (game, assert) => {
+    game.enterMap("KokiriForest_Child");
+    await game.frames(2);
+    game.input.tapKey("N");
+    await game.waitFor(() => /\d+%/.test(game.ui.text()) && /Display filters/.test(game.ui.text()), 300);
+    const kinds = ["Treasure Chests", "Chests", "Gold Skulltulas", "Skulltulas", "Pieces of Heart", "Magic Beans",
+      "Big Poes", "Fairies", "chest", "skulltula", "heart", "bean", "poe", "fairy"];
+    const kind = kinds.find((k) => game.ui.text().includes(`● ${k}`));
+    assert.ok(kind, "a shown kind in the filters: " + game.ui.text().slice(0, 400));
+    game.ui.activate(kind!);
+    await game.waitFor(() => game.ui.text().includes(`○ ${kind!}`), 300);
+    assert.match(game.ui.text(), new RegExp(`${kind}.*\\d+ / \\d+|\\d+ / \\d+.*${kind}`, "s"),
+      "the kind's tally and count stay while it is hidden: " + game.ui.text().slice(0, 400));
+    game.ui.activate(kind!);
+    await game.waitFor(() => game.ui.text().includes(`● ${kind!}`), 300);
   } },
 
   // the window's path: the Map opens on the area of Link's map and its read finishes. (The fake game's

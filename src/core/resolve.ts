@@ -370,8 +370,13 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
   // (every placement of a map, read only when an exit has to follow its links)
   const everyOf = new Map<string, Promise<Placement[]>>();
   const every = (map: string) => () => {
-    if (!everyOf.has(map)) everyOf.set(map, Promise.resolve(read.placements(map)).then(
-      (got) => ((got as Omit<Placement, "map">[] | null) ?? []).map((q) => ({ ...q, map })), () => []));
+    // (a whole field map is thousands of placements: copied a few hundred a frame)
+    if (!everyOf.has(map)) everyOf.set(map, Promise.resolve(read.placements(map)).then(async (got) => {
+      const all = (got as Omit<Placement, "map">[] | null) ?? [];
+      const out: Placement[] = [];
+      for (let i = 0; i < all.length; i++) { out.push({ ...all[i], map }); if (i % 300 === 299) await pause(); }
+      return out;
+    }, () => []));
     return everyOf.get(map)!;
   };
   // (a zone's ways in from outside it: an exit anchor just outside the zone whose link is the zone itself (Hyrule
@@ -379,13 +384,28 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
   //  own, but the app draws its way out there: this one, at its own place, named by its own Location (Hyrule Field)
   //  and pointing as its IconRotate does, toward that Location. Kept only where the zone has no exit of that name of
   //  its own (the lake has one, f59412, beside the field's))
+  //  (only the exit groups' own actors are looked at, each map's placements indexed once, and a pause every 100: a
+  //  zone area's map is the whole field, thousands of placements, and a frame has 8 ms)
   const waysIn: Placement[] = [];
   if (spec.zone && "in" in spec.zone) {
     const zone = spec.zone.in;
+    const exitActors = new Set(spec.groups.filter((g) => g.mapLabel).flatMap((g) => [
+      ...(g.select.actor ? [g.select.actor] : []), ...(g.select.actors ?? [])]));
+    const inside = new Set(inArea.map((p) => p.id + "@" + p.map));
+    const byId = new Map<string, Map<string, Placement>>();
+    let looked = 0;
     for (const p of placed) {
-      if (!p.links?.length || inArea.includes(p)) continue;
-      const linked = (await every(p.map)()).filter((q) => p.links!.includes(q.id));
-      if (linked.some((q) => q.actor.startsWith("LocationArea") && q.params?.Location === zone)) waysIn.push(p);
+      if (++looked % 100 === 0) await pause();
+      if (!p.links?.length || !exitActors.has(p.actor) || inside.has(p.id + "@" + p.map)) continue;
+      if (!byId.has(p.map)) {
+        const index = new Map<string, Placement>();
+        let n = 0;
+        for (const q of await every(p.map)()) { index.set(q.id, q); if (++n % 300 === 0) await pause(); }
+        byId.set(p.map, index);
+      }
+      const index = byId.get(p.map)!;
+      if (p.links.some((id) => { const q = index.get(id); return !!q && q.actor.startsWith("LocationArea") && q.params?.Location === zone; }))
+        waysIn.push(p);
     }
   }
   const fromOutside = new Set<string>();
@@ -400,7 +420,7 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
     let n = 0;
     let looked = 0;
     for (const p of g.mapLabel ? [...inArea, ...waysIn] : inArea) {
-      if (g.mapLabel && waysIn.includes(p)) fromOutside.add(p.id);
+      if (g.mapLabel && waysIn.length && waysIn.includes(p)) fromOutside.add(p.id);
       if (++looked % 100 === 0) await pause();
       if (g.select.actor && p.actor !== g.select.actor) continue;
       if (g.select.actors && !g.select.actors.includes(p.actor)) continue;

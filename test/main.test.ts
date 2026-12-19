@@ -2,12 +2,12 @@
 // of its own; the window over the fake game's flags.
 
 import type { Tests } from "longshot/testing";
-import { evaluateArea, type FlagReader } from "../src/core/evaluate.ts";
+import { evaluateArea, type AreaResult, type FlagReader } from "../src/core/evaluate.ts";
 import type { AreaSpec, RuleSpec } from "../src/core/spec.ts";
 import { exitTurn, idDecimal, resolveArea, shortName, type ContentReader } from "../src/core/resolve.ts";
 import { evaluatePlayData, type PlayDataSpec } from "../src/core/playdata.ts";
 import { dungeonView, fitPicture, floorOf, floorView, framePins, project, type MapFrame } from "../src/core/mapinfo.ts";
-import { clip, exitLabelAt, iconSrc, layoutCells, nextPin, ownIcon, utf8Bytes } from "../src/ui/MapCanvas.tsx";
+import { clip, exitLabelAt, iconSrc, layoutCells, nextPin, ownIcon, placePins, utf8Bytes } from "../src/ui/MapCanvas.tsx";
 import { filtered } from "../src/ui/Filters.tsx";
 import { REDRAWS, redrawFrame, type Redraw } from "../src/core/redraws.ts";
 import { foeClass, medalFor } from "../src/core/medals.ts";
@@ -448,6 +448,20 @@ export default {
     assert.equal(tower.floors[floorOf(tower.floors, { at: [0, 55, 0], room: 6 })].name, "2F", "its room, though higher");
     assert.equal(tower.floors[floorOf(tower.floors, { at: [0, 45, 0] })].name, "2F", "no room: by height");
     assert.equal(tower.floors[floorOf(tower.floors, { at: [0, 5, 0], room: 1 })].name, "1F");
+    // (an area drawn on another's map, by area and map; where the drawing names its exits itself, ours aren't drawn)
+    const shared: Record<string, Redraw> = {
+      Field: { image: "images/maps/field.png", at },
+      "Lake/Field": { image: "images/maps/lake.png", at, baked: [{ left: 0.5, top: 0, right: 1, bottom: 0.5 }] },
+    };
+    assert.equal(redrawFrame("Field", shared)!.picture, "images/maps/field.png", "the map's own");
+    assert.equal(redrawFrame("Field", shared, "Lake")!.picture, "images/maps/lake.png", "the area's, on that map");
+    assert.equal(redrawFrame("Field", shared, "Other")!.picture, "images/maps/field.png", "another area: the map's");
+    const lakeFrame = redrawFrame("Field", shared, "Lake")!;
+    const exit = (id: string, x: number, z: number) => ({ pin: { id, type: "exit", label: id, requires: [], at: [x, 0, z] as [number, number, number],
+      map: "Field", maps: ["Field"], mapLabel: { turn: 0 }, info: true }, state: "unknown" as const });
+    const placedExits = placePins(lakeFrame, { id: "Lake", name: "Lake", draft: false, done: 0, unknown: 2, total: 0, byType: [],
+      pins: [exit("baked", 50, 0), exit("ours", -50, 100)] } as unknown as AreaResult, "Field", null, 800, 800);
+    assert.deepEqual(placedExits.map((p) => p.id), ["ours"], "the exit the drawing names (top right) not drawn again; the other drawn");
   } },
 
   // the right stick's walk: the nearest pin that way, straight ahead beating a closer one off to the side

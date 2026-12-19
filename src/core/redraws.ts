@@ -37,6 +37,9 @@ export interface Redraw {
   floors?: readonly RedrawFloor[];
   /** Null until registered: then not shown. */
   at: Registration | null;
+  /** Where the drawing carries its own exit names and chevrons (Mark's drawings bake them in), as fractions of the
+   *  picture: an exit there is not drawn again over it. */
+  baked?: readonly Registration[];
 }
 
 const floors = (prefix: string, list: readonly [string, number, (readonly number[])?][]): RedrawFloor[] =>
@@ -49,7 +52,19 @@ const floors = (prefix: string, list: readonly [string, number, (readonly number
 //  GTG's 2F is its ledge over the maze, set just under its lowest pin and over 1F's highest. Ganon's tower overlaps
 //  in height, so its floors go by room, as the app shows them; heights only as a fallback. The Fire Keese stairwell
 //  (room 19) is drawn on 3F, not 2F: checked in-game 2026-12-17)
-const LOST_WOODS: Registration = { left: -58.4, right: 73.8, top: -105.5, bottom: 82.4 };
+// Mark's own drawings (2026-12-19), cropped of parchment for fit (his ruling: full resolution, maps fit), their
+// originals in .dev/art/maps/mark/. Registered from the game's own places (tools: .dev/tools/redraw/), world units:
+//  the Lost Woods, lost-woods-mark-final-1013.jpg cropped (180, 290)-(780, 960): rms 2.2 over 11 points (its
+//   junctions and its four exits' anchors), worst 4.3 (Kokiri Forest's chevron, drawn a little south); every pin on
+//   the paths but the Sacred Grove stage's two Business Scrubs, just past the drawn corridor's end, as in the app's;
+//  Lake Hylia, both eras the same framing, cropped (30, 320)-(864, 940): rms 0.6 over 3 (the way to Hyrule Field's
+//   anchor, the west tip's Gossip Stone, the central island's Gold Skulltula); every pin of both eras within the
+//   shore, the southwest islet's pipe on its edge.
+// Their exit names are drawn in: the mod's own are not drawn over them (baked).
+const LOST_WOODS: Registration = { left: -66.79, right: 107.02, top: -102.28, bottom: 91.81 };
+const LAKE: Registration = { left: -344.03, right: -30.9, top: 380.35, bottom: 613.13 };
+const ALL: readonly Registration[] = [{ left: 0, top: 0, right: 1, bottom: 1 }];
+const LAKE_FIELD_WAY: readonly Registration[] = [{ left: 0.7, top: 0, right: 1, bottom: 0.16 }];
 const WASTELAND: Registration = { left: -197.5, right: 199.6, top: -154.4, bottom: 77.2 };
 export const REDRAWS: Readonly<Record<string, Redraw>> = {
   GerudoTrainingGround: { floors: floors("gtg", [["2F", 104.85], ["1F", -1000]]),
@@ -57,8 +72,11 @@ export const REDRAWS: Readonly<Record<string, Redraw>> = {
   InsideGanonCastle: { floors: floors("igc", [["7F", 160, [26]], ["6F", 153, [25]], ["5F", 147, [23, 24]], ["4F", 142.5, [22]],
     ["3F", 139, [19, 21]], ["2F", 125, [20]], ["1F", -1000]]),
     at: { left: -119.4, right: 116.6, top: -154.3, bottom: 105.6 } },
-  LostWood_Child: { image: "images/maps/lost-woods.png", at: LOST_WOODS },
-  LostWood_Adult: { image: "images/maps/lost-woods.png", at: LOST_WOODS },
+  LostWood_Child: { image: "images/maps/lost-woods.png", at: LOST_WOODS, baked: ALL },
+  LostWood_Adult: { image: "images/maps/lost-woods.png", at: LOST_WOODS, baked: ALL },
+  // (an area drawn on another's map, by area and map: Lake Hylia on Hyrule Field's)
+  "LakeHylia/HyruleField_Child": { image: "images/maps/lake-hylia-child.png", at: LAKE, baked: LAKE_FIELD_WAY },
+  "LakeHylia/HyruleField_Adult": { image: "images/maps/lake-hylia-adult.png", at: LAKE, baked: LAKE_FIELD_WAY },
   HountedWasteland_Child: { image: "images/maps/haunted-wasteland.png", at: WASTELAND },
   HountedWasteland_Adult: { image: "images/maps/haunted-wasteland.png", at: WASTELAND },
 };
@@ -66,12 +84,12 @@ export const REDRAWS: Readonly<Record<string, Redraw>> = {
 /** A map's drawing as a frame the map screen draws (own: its pictures are the mod's files, not the game's), or null
  *  when there is none or it is not registered yet. A drawing by floors needs every floor's height too, or its pins
  *  could not be put on their floors. */
-export function redrawFrame(map: string, table: Readonly<Record<string, Redraw>> = REDRAWS): MapFrame | null {
-  const r = table[map];
+export function redrawFrame(map: string, table: Readonly<Record<string, Redraw>> = REDRAWS, area?: string): MapFrame | null {
+  const r = (area ? table[`${area}/${map}`] : undefined) ?? table[map];
   if (!r?.at) return null;
   if (r.floors && r.floors.some((f) => f.y === null)) return null;
   const fl: Floor[] = (r.floors ?? []).map((f) => ({ name: f.name, back: null, main: f.image, small: f.small,
     places: [], y: f.y, ...(f.rooms ? { rooms: f.rooms } : {}) }));
   return { location: "", picture: r.floors ? null : r.image ?? null, ...r.at,
-    drawn: { left: 0, top: 0, right: 1, bottom: 1 }, floors: fl, own: true };
+    drawn: { left: 0, top: 0, right: 1, bottom: 1 }, floors: fl, own: true, ...(r.baked ? { baked: r.baked } : {}) };
 }

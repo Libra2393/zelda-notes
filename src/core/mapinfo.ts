@@ -64,6 +64,8 @@ export interface MapFrame {
   floors: readonly Floor[];
   /** Its pictures are the mod's own files (our redrawn maps, core/redraws.ts), not the game's "map:" pictures. */
   own?: true;
+  /** (our own drawings) where the picture draws exits itself, as fractions of it: those are not drawn again */
+  baked?: readonly { left: number; top: number; right: number; bottom: number }[];
 }
 
 /** How a map's frame is read: content.read.mapFrame in the game, a fake in tests. */

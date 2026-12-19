@@ -160,7 +160,7 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
   // (only once the game has said it has none: not while its frame is still being read)
   // (our own drawing of the map, once registered: it shows the way where the game's picture does not, and draws the
   //  maps the game has none of; core/redraws.ts)
-  const redrawn = show && map ? redrawFrame(map) : null;
+  const redrawn = show && map ? redrawFrame(map, undefined, props.area.id) : null;
   const drawable = redrawn ?? pictured ?? (show && map && frame === null && hasMapFrame()
     ? framePins(r.pins.filter((p) => p.pin.at && onMap(p.pin, map)).map((p) => p.pin.at!)) : null);
   // (a dungeon the game has no whole picture of, Spirit Temple's: its first floor, and no "All")

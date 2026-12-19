@@ -139,6 +139,8 @@ export function placePins(frame: MapFrame, r: AreaResult, map: string, floor: Fl
     if (!cell) continue;
     const fit = fitPicture(cell.view ?? frame, cell.w, cell.h);
     const { u, v } = project(frame, pin.at[0], pin.at[2]);
+    // (an exit our drawing names itself: not drawn again over it)
+    if (pin.mapLabel && frame.baked?.some((b) => u >= b.left && u <= b.right && v >= b.top && v <= b.bottom)) continue;
     out.push({ id: pin.id, label: pin.label, type: pin.type, state,
       x: inside(cell.x + fit.x + u * fit.w, cell.x, cell.w), y: inside(cell.y + fit.y + v * fit.h, cell.y, cell.h),
       ...(line === "locked" ? { locked: true } : {}), ...(pin.info ? { info: true } : {}),

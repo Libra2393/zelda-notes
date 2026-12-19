@@ -26,9 +26,21 @@ picture, or our redraw, with the pins on it in the game's own map icons; dungeon
 live on a 100% save and an in-progress save (December 2026).
 
 Not in yet, plainly: the Hall of Fallen Foes (groundwork only, no screen); silver rupees, Master Quest and shops (not
-read); a filter toggle for fairies, Poes and exits. Known issues: stacked enemy dots can select the wrong one. Being
-worked on: [docs/ROADMAP.md](docs/ROADMAP.md). The big one is the **live map**: our pins drawn on the game's own map
-screen for the area Link is in.
+read); a filter toggle for fairies, Poes and exits; My Play Data's hearts lost and game overs (Longshot doesn't give
+mods those counters yet).
+
+Known issues in this beta:
+- Some exits outside Hyrule Field and Sacred Grove sit a little inside the area rather than at the way out
+  (Kakariko Village and Kokiri Forest among them). Kokiri Forest's arrow on Hyrule Field points north-east where the
+  app's points east, and Gerudo Valley's is placed at the canyon's mouth (the app captures we measured from end before
+  it).
+- Lake Hylia shows "2 pins this build can't read".
+- The Mirage Desert map is our earlier redraw; Mark's own drawing comes in a later release.
+- Stacked enemy dots can select the wrong one.
+- The first open reads all 32 areas, which takes a little while on a busy PC.
+
+Being worked on: [docs/ROADMAP.md](docs/ROADMAP.md). The big one is the **live map**: our pins drawn on the game's own
+map screen for the area Link is in.
 
 ## How it differs from Longshot's own Progress window
 
@@ -50,7 +62,7 @@ The two are separate projects and share no code, data or art.
 ## What it needs
 
 Longshot 4.2.0 or later (its `longshot/progress` and the map screen's pictures and icons), and your own legal copy of
-the game. Tested live on Longshot nightly-1690; on 4.2.0, its tests and checks pass (live check in progress).
+the game. Tested live on Longshot 4.2.0 (packed, on a 100% save).
 
 ## Layout
 

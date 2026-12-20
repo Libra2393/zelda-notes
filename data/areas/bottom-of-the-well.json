@@ -196,6 +196,32 @@
       "besideCatalogue": true
     },
     {
+      "type": "silver",
+      "typeLabel": "Silver Rupee",
+      "select": {
+        "actors": [
+          "Obj_RupeeToken_Silver"
+        ]
+      },
+      "label": {
+        "text": "Silver Rupee"
+      },
+      "done": {
+        "placement": true
+      },
+      "uncounted": true,
+      "besideCatalogue": true,
+      "shareIds": {
+        "BottomOfTheWell": [
+          "silver.bottom_of_the_well.silver_rupee_4",
+          "silver.bottom_of_the_well.silver_rupee_3",
+          "silver.bottom_of_the_well.silver_rupee_2",
+          "silver.bottom_of_the_well.silver_rupee_5",
+          "silver.bottom_of_the_well.silver_rupee"
+        ]
+      }
+    },
+    {
       "type": "exit",
       "typeLabel": "Exit",
       "select": {

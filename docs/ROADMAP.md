@@ -22,7 +22,7 @@ are working towards a merge, which Nicu has offered to hand over for maintenance
 this mod to use his row ids, so the two line up when they merge.
 
 - **Shared ids.** Where Longshot's Progress catalogue has an id, both mods use it. Elsewhere, both use Hero's Chronicle's
-  `<kind>.<area>.<name>` ids (groups as `.group_N`): silver rupees, songs, Hidden Holes and Business Scrubs, then
+  `<kind>.<area>.<name>` ids (groups as `.group_N`): silver rupees (done: all 85), songs, Hidden Holes and Business Scrubs, then
   Fairy Thoughts, Gossip Stones and Big Poes. Each record is matched by meaning (the dungeon, the room, which one it is).
   Every record's contents still come from the player's own game and our census; only the id names are shared.
 - **Kinds he has that we don't yet:** places (shops, minigames, Great Fairies), gifts, cows and warp pads.

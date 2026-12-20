@@ -45,6 +45,9 @@ export interface Pin {
   needs?: string;
   detail?: string;
   typeLabel?: string;
+  /** Its id shared with nicuvam's Hero's Chronicle (`silver.shadow_temple.silver_rupee_3`), where the two mods have
+   *  agreed one: for the link between them, never shown. */
+  shareId?: string;
 }
 
 /** A spec as the mod ships it: rules for finding an area's pins in the player's own game (a RuleSpec), or pins already
@@ -103,6 +106,10 @@ export interface PinGroup {
   /** Kept beside Longshot's Progress catalogue: pins of a kind the catalogue has no lines for (a Fairy Thought). Where
    *  the catalogue is read, the area's other groups only place its lines; these groups still make pins of their own. */
   besideCatalogue?: true;
+  /** Hero's Chronicle's ids for these pins, by map: the n-th is the n-th placement of the group on that map, by id,
+   *  smallest first (its rule, with nicuvam's permission). Names only, his; where each one is still comes from the
+   *  player's game. */
+  shareIds?: Record<string, string[]>;
 }
 
 /** A message of the game's named after the placement's actor: the actor's name with `from` turned into `to`, then

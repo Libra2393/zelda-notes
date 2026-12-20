@@ -70,6 +70,12 @@ label = "Map: Big Poes"
 default = true
 
 [[settings]]
+id = "showSilver"
+type = "toggle"
+label = "Map: Silver Rupees"
+default = true
+
+[[settings]]
 id = "showSoil"
 type = "toggle"
 label = "Map: Fresh Soil"

@@ -14,7 +14,8 @@ official companion app's Map and My Play Data screens drawn over the game, read 
   Mirage Desert as route maps that show the way through, drawn from scratch in the app's style, plus Lake Hylia and
   Lon Lon Ranch drawn closer up ([docs/redrawn-maps.md](docs/redrawn-maps.md)).
 - **Exits** named and pointed the way out, **Gossip Stones** with their rumors (read from your own game), hidden
-  holes, Fairy Thoughts, Scarecrow spots, Business Scrubs and what they sell, and enemies.
+  holes, Fairy Thoughts, Scarecrow spots, Business Scrubs and what they sell, silver rupees (each one, in the six
+  dungeons that have them; tallied beside the area's completion), and enemies.
 - **Nearest not yet got:** the closest few things Link still hasn't collected, on his map and floor, gettable ones
   first; choosing one selects its pin.
 - **Filters:** the app's categories, each on or off, including Exits, Great Fairies and Big Poes.
@@ -62,7 +63,7 @@ ships none.
 
 See also nicuvam's Hero's Chronicle, the live map on the game's own map screen; the two
 are separate projects, working towards linking up. They share no code, data or art; with nicuvam's permission, this
-mod is moving to Hero's Chronicle's row ids, so the two line up.
+mod is moving to Hero's Chronicle's row ids, so the two line up (silver rupees use them already).
 
 ## What it needs
 

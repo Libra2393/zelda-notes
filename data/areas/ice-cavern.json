@@ -196,6 +196,37 @@
       "besideCatalogue": true
     },
     {
+      "type": "silver",
+      "typeLabel": "Silver Rupee",
+      "select": {
+        "actors": [
+          "Obj_RupeeToken_Silver"
+        ]
+      },
+      "label": {
+        "text": "Silver Rupee"
+      },
+      "done": {
+        "placement": true
+      },
+      "uncounted": true,
+      "besideCatalogue": true,
+      "shareIds": {
+        "IceCavern": [
+          "silver.ice_cavern.silver_rupee_7",
+          "silver.ice_cavern.silver_rupee_5",
+          "silver.ice_cavern.silver_rupee",
+          "silver.ice_cavern.silver_rupee_2",
+          "silver.ice_cavern.silver_rupee_3",
+          "silver.ice_cavern.silver_rupee_10",
+          "silver.ice_cavern.silver_rupee_4",
+          "silver.ice_cavern.silver_rupee_8",
+          "silver.ice_cavern.silver_rupee_9",
+          "silver.ice_cavern.silver_rupee_6"
+        ]
+      }
+    },
+    {
       "type": "exit",
       "typeLabel": "Exit",
       "select": {

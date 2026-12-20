@@ -172,6 +172,42 @@
       "besideCatalogue": true
     },
     {
+      "type": "silver",
+      "typeLabel": "Silver Rupee",
+      "select": {
+        "actors": [
+          "Obj_RupeeToken_Silver"
+        ]
+      },
+      "label": {
+        "text": "Silver Rupee"
+      },
+      "done": {
+        "placement": true
+      },
+      "uncounted": true,
+      "besideCatalogue": true,
+      "shareIds": {
+        "SpiritTemple": [
+          "silver.spirit_temple.silver_rupee_14",
+          "silver.spirit_temple.silver_rupee_15",
+          "silver.spirit_temple.silver_rupee_3",
+          "silver.spirit_temple.silver_rupee_8",
+          "silver.spirit_temple.silver_rupee_7",
+          "silver.spirit_temple.silver_rupee_9",
+          "silver.spirit_temple.silver_rupee_12",
+          "silver.spirit_temple.silver_rupee_13",
+          "silver.spirit_temple.silver_rupee",
+          "silver.spirit_temple.silver_rupee_2",
+          "silver.spirit_temple.silver_rupee_6",
+          "silver.spirit_temple.silver_rupee_5",
+          "silver.spirit_temple.silver_rupee_10",
+          "silver.spirit_temple.silver_rupee_11",
+          "silver.spirit_temple.silver_rupee_4"
+        ]
+      }
+    },
+    {
       "type": "exit",
       "typeLabel": "Exit",
       "select": {

@@ -487,6 +487,15 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
   for (const g of spec.groups) {
     let n = 0;
     let looked = 0;
+    // (Hero's Chronicle's ids, by its rule: the n-th of the group's placements on a map, by id, smallest first)
+    const shareOf = new Map<string, string>();
+    for (const [map, names] of Object.entries(g.shareIds ?? {})) {
+      const ids = inArea.filter((p) => p.map === map && (!g.select.actor || p.actor === g.select.actor)
+        && (!g.select.actors || g.select.actors.includes(p.actor))).map((p) => p.id)
+        .sort((a, b) => { const x = BigInt(`0x${a}`), y = BigInt(`0x${b}`); return x < y ? -1 : x > y ? 1 : 0; });
+      if (debug && ids.length !== names.length) debug(`${spec.id} ${g.type}: ${ids.length} on ${map}, ${names.length} shared ids`);
+      ids.forEach((id, i) => { if (names[i]) shareOf.set(id, names[i]); });
+    }
     for (const p of g.mapLabel ? [...inArea, ...waysIn] : inArea) {
       if (g.mapLabel && waysIn.length && waysIn.includes(p)) fromOutside.add(p.id);
       if (++looked % 100 === 0) await pause();
@@ -626,6 +635,7 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
           : "flagOfName" in g.done && p.name ? [{ flag: g.done.flagOfName + p.name }] : [],
         ...(more ? { detail: more } : {}),
         ...(g.typeLabel ? { typeLabel: g.typeLabel } : {}),
+        ...(shareOf.has(p.id) ? { shareId: shareOf.get(p.id) } : {}),
         ...(g.info ? { info: true } : {}),
         ...(g.uncounted ? { uncounted: true } : {}),
         ...(covered ? { covered: true } : {}),

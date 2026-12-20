@@ -347,6 +347,28 @@ export default {
     assert.equal(clip("short"), "short");
   } },
 
+  // a shared id (Hero's Chronicle's rule): the n-th of the group's placements on a map, by id as a number, smallest first;
+  // counted beside the area's completion; done by its placement (made-up ids and names)
+  "pins: shared ids by placement rank": { fake: true, run: async (_game, assert) => {
+    const reader: ContentReader = {
+      placements: async (m, a) => (m === "Cave" ? [
+        { id: "00000000000000a0", actor: "Token", position: [3, 0, 0] },
+        { id: "000000000000000f", actor: "Token", position: [1, 0, 0] },
+        { id: "0000000000000010", actor: "Other", position: [9, 0, 0] },
+        { id: "00000000000000ff", actor: "Token", position: [2, 0, 0] }].filter((p) => !a || p.actor === a) : null),
+      actorName: async () => null, row: async () => null, mapName: async () => null, text: async () => null,
+    };
+    const area = await resolveArea({ id: "Cave", name: "Cave", maps: ["Cave"], source: "t", catalogue: { places: ["Cave"] },
+      groups: [{ type: "silver", typeLabel: "Silver", select: { actors: ["Token"] }, label: { text: "Silver" },
+        done: { placement: true }, uncounted: true, besideCatalogue: true,
+        shareIds: { Cave: ["s.cave.first", "s.cave.second", "s.cave.third"] } }] },
+      reader, undefined, async () => {}, { lines: async () => [], text: () => null });
+    const by = Object.fromEntries(area.pins.map((p) => [p.id, p.shareId]));
+    assert.deepEqual(by, { "00000000000000a0": "s.cave.second", "000000000000000f": "s.cave.first",
+      "00000000000000ff": "s.cave.third" }, "ranked by id, not by order or place");
+    assert.ok(area.pins.every((p) => p.uncounted && p.requires[0] && "placement" in p.requires[0]));
+  } },
+
   // made-up flags and families: the engine's rules, the unreadable ones shown rather than counted as 0, the medals
   "play data: sums, counts, single flags, rules and medals from the save": { fake: true, run: async (game, assert) => {
     const save: Record<string, number> = { "Kill.A": 3, "Kill.B": 0, "Kill.C": 12, "Met.X": 1, "Met.Y": 0, "Rupees": 250 };

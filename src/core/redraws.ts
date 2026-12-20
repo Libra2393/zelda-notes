@@ -73,7 +73,8 @@ const RANCH_GATE: readonly Registration[] = [{ left: 0.5, top: 0, right: 0.85, b
 const ALL: readonly Registration[] = [{ left: 0, top: 0, right: 1, bottom: 1 }];
 const LAKE_FIELD_WAY: readonly Registration[] = [{ left: 0.7, top: 0, right: 1, bottom: 0.16 }];
 // Mirage Desert (the Haunted Wasteland), Mark's drawing with Muse's 36 px move of the building (approved Dec 20), the
-//  whole 1376x768 frame, uncropped: 3.1753 px per unit through both gates (the west at 348,339, the Gerudo one at
+//  whole frame, uncropped, shipped at 1200x670 (drawn at 1376x768, over Longshot's 4 MiB decoded cap for an image;
+//  the full size is kept in .dev/art): 3.1753 px per unit at full size through both gates (the west at 348,339, the Gerudo one at
 //  1079,699), the chest and the Skulltula on the drawn building. Its "Desert Colossus" name and chevron are drawn in
 //  on the west; the Gerudo gate in the south-east is not, so that exit stays the mod's.
 const WASTELAND: Registration = { left: -216.85, right: 216.49, top: -162.45, bottom: 79.42 };

@@ -28,8 +28,9 @@ export function NotesWindow(props: {
   onClose: () => void;
 }) {
   const [screen, setScreen] = useState(0);
+  // (no title: Longshot names a window by its mod, "<name>: <title>" with one, the name alone without)
   return (
-    <Window title="Hero's Field Notes" fullscreen closeOn={props.closeOn} onClose={props.onClose}>
+    <Window fullscreen closeOn={props.closeOn} onClose={props.onClose}>
       <Tabs titles={SCREENS} selected={screen} onChange={setScreen} style={s.tabs}>
         {/* one child per tab, always: an empty fragment is dropped, and the tabs after it would find no panel */}
         {screen === 0 ? <MapScreen areas={props.areas} start={props.start} debug={props.debug} /> : <Text key="map"> </Text>}

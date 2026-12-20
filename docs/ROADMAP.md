@@ -16,6 +16,20 @@ one.
 - **Hero's Field Notes side:** a HUD layer over the game's picture, projected as the window's map is, then through the pane
   and the pan/zoom.
 
+### Linking up with Hero's Chronicle (with nicuvam; approved Dec 20, 2026)
+nicuvam's Hero's Chronicle (`nicuvam/zelda-notes-native`) is the live map on the game's own map screen. The two mods
+are working towards a merge, which Nicu has offered to hand over for maintenance. On Dec 20 he gave direct approval for
+this mod to use his row ids, so the two line up when they merge.
+
+- **Shared ids.** Where Longshot's Progress catalogue has an id, both mods use it. Elsewhere, both use Hero's Chronicle's
+  `<kind>.<area>.<name>` ids (groups as `.group_N`): silver rupees, songs, Hidden Holes and Business Scrubs, then
+  Fairy Thoughts, Gossip Stones and Big Poes. Each record is matched by meaning (the dungeon, the room, which one it is).
+  Every record's contents still come from the player's own game and our census; only the id names are shared.
+- **Kinds he has that we don't yet:** places (shops, minigames, Great Fairies), gifts, cows and warp pads.
+- **Level-2 interop:** the mods share only `{id, page}`, with events first and no coordinates crossing between them.
+  This gets prototyped on a Longshot nightly, and ships once stable catches up.
+- **Before any hand-over:** an MIT provenance check of the code to be taken on.
+
 ## Open
 
 - **Events.** The app's red-diamond category (a small, curated set: the Happy Mask Shopkeeper on the Field road,

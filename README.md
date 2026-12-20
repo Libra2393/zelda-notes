@@ -59,7 +59,8 @@ ships none.
 - `ui.window`, `ui.pausemenu`: the window, and its button on the pause menu's System page.
 
 See also nicuvam's Hero's Chronicle, the live map on the game's own map screen; the two
-are separate projects, working towards linking up, and share no code, data or art.
+are separate projects, working towards linking up. They share no code, data or art; this mod uses Hero's Chronicle's
+row ids, with nicuvam's permission, so the two line up.
 
 ## What it needs
 

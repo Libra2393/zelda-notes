@@ -173,6 +173,27 @@
       "besideCatalogue": true
     },
     {
+      "type": "key",
+      "typeLabel": "Small Key",
+      "select": {
+        "actors": [
+          "Obj_Dungeon_SmallKey_GerudoFortress_01",
+          "Obj_Dungeon_SmallKey_GerudoFortress_02",
+          "Obj_Dungeon_SmallKey_GerudoFortress_03",
+          "Obj_Dungeon_SmallKey_GerudoFortress_04"
+        ],
+        "unnamed": true
+      },
+      "label": {
+        "actor": true
+      },
+      "done": {
+        "unreadable": "which of the game's flags marks this key taken is still being checked"
+      },
+      "uncounted": true,
+      "besideCatalogue": true
+    },
+    {
       "type": "exit",
       "typeLabel": "Exit",
       "select": {

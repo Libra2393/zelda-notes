@@ -222,6 +222,24 @@
       }
     },
     {
+      "type": "key",
+      "typeLabel": "Small Key",
+      "select": {
+        "actors": [
+          "Obj_Dungeon_SmallKey"
+        ],
+        "unnamed": true
+      },
+      "label": {
+        "actor": true
+      },
+      "done": {
+        "unreadable": "which of the game's flags marks this key taken is still being checked"
+      },
+      "uncounted": true,
+      "besideCatalogue": true
+    },
+    {
       "type": "exit",
       "typeLabel": "Exit",
       "select": {

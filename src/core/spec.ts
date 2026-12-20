@@ -62,7 +62,10 @@ export interface PinGroup {
    *  start of the actor's name, by a parameter key; every one given must match. Name the actors: the game then hands
    *  over only theirs (read.placements' actor filter). actorPrefix alone reads every placement of the maps, thousands
    *  in a dungeon: kept for a look in a dev run, not for a shipped spec. */
-  select: { actor?: string; actors?: string[]; actorPrefix?: string; param?: string };
+  select: { actor?: string; actors?: string[]; actorPrefix?: string; param?: string;
+    /** Only placements with no Name: the thing itself, not the copy an event places for its scene (a Gerudo thief's
+     *  key: one on the floor, and a SmallKeyForEvent_NN the thief drops). */
+    unnamed?: true };
   /** What a pin is called, in the player's language: the actor its parameter names (a chest's drop), the actor
    *  itself, or a message of the game's labelled by the placement's Name (a Gossip Stone's rumor). Left to the type and
    *  a number when the game names nothing. */

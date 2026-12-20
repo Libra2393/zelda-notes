@@ -503,6 +503,7 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
       if (g.select.actors && !g.select.actors.includes(p.actor)) continue;
       if (g.select.actorPrefix && !p.actor.startsWith(g.select.actorPrefix)) continue;
       if (g.select.param && !(p.params && g.select.param in p.params)) continue;
+      if (g.select.unnamed && p.name) continue;
       // (an exit the game keeps off its map: IsVisible false)
       if (g.mapLabel && isOff(param(p, "IsVisible"))) {
         if (debug) debug(`${spec.id} ${g.type}: ${p.id} not drawn: IsVisible false`);

@@ -76,6 +76,12 @@ label = "Map: Silver Rupees (extra)"
 default = false
 
 [[settings]]
+id = "showKeys"
+type = "toggle"
+label = "Map: Loose Small Keys (extra)"
+default = false
+
+[[settings]]
 id = "showSoil"
 type = "toggle"
 label = "Map: Fresh Soil"

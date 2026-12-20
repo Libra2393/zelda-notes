@@ -32,6 +32,7 @@ export const GROUPS: { name: string; categories: Category[] }[] = [
     { kinds: ["chest"], setting: "showChests", name: "Treasure Chests", icon: "mapIcon:MapIconTreasure_00" },
     // (an extra the app doesn't show: off until the player turns it on, so the map stays the app's)
     { kinds: ["silver"], setting: "showSilver", name: "Silver Rupees", icon: "images/icons/silver.png" },
+    { kinds: ["key"], setting: "showKeys", name: "Loose Small Keys", icon: "images/icons/key.png" },
   ] },
 ];
 

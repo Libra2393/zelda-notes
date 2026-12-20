@@ -11,10 +11,13 @@ official companion app's Map and My Play Data screens drawn over the game, read 
   get it now. The D-pad or the right stick walks the pins; the Child / Adult buttons switch an area's era. Browse any
   area from anywhere, not just the one Link is in.
 - **Redrawn maps where the game has none:** Gerudo Training Ground, Inside Ganon's Castle, and the Lost Woods and the
-  Mirage Desert as route maps that show the way through, drawn from scratch in the app's style
-  ([docs/redrawn-maps.md](docs/redrawn-maps.md)).
+  Mirage Desert as route maps that show the way through, drawn from scratch in the app's style, plus Lake Hylia and
+  Lon Lon Ranch drawn closer up ([docs/redrawn-maps.md](docs/redrawn-maps.md)).
 - **Exits** named and pointed the way out, **Gossip Stones** with their rumors (read from your own game), hidden
   holes, Fairy Thoughts, Scarecrow spots, Business Scrubs and what they sell, and enemies.
+- **Nearest not yet got:** the closest few things Link still hasn't collected, on his map and floor, gettable ones
+  first; choosing one selects its pin.
+- **Filters:** the app's categories, each on or off, including Exits, Great Fairies and Big Poes.
 - **My Play Data:** the app's play stats and medals, from your save.
 - **Reads only your own game.** The list of what there is to get is Longshot's own Progress catalogue
   (`longshot/progress`); where each thing is comes from your game's map files, and whether it is done from your save.
@@ -23,7 +26,7 @@ official companion app's Map and My Play Data screens drawn over the game, read 
 
 ## Status
 
-Beta (0.3.0). All 32 areas, field and dungeon, read from the Progress catalogue. Every area shows the game's map
+Beta (0.3.1). All 32 areas, field and dungeon, read from the Progress catalogue. Every area shows the game's map
 picture, or our redraw, with the pins on it in the game's own map icons; dungeons whole or floor by floor. Checked
 live on a 100% save and an in-progress save (December 2026).
 
@@ -37,7 +40,6 @@ Known issues in this beta:
   app's points east, and Gerudo Valley's is placed at the canyon's mouth (the app captures we measured from end before
   it).
 - Lake Hylia shows "2 pins this build can't read".
-- The Mirage Desert map is our earlier redraw; Mark's own drawing comes in a later release.
 - Stacked enemy dots can select the wrong one.
 - The first open reads all 32 areas, which takes a little while on a busy PC.
 

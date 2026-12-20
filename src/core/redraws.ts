@@ -48,7 +48,7 @@ const floors = (prefix: string, list: readonly [string, number, (readonly number
 
 /** By the map's name, as the areas' data name them (both eras of an area share one drawing where the app does). */
 // (registered 2026-12-17 from Mark's dev run, .dev/tools/redraw/register.py; pins off their places in world units, rms:
-//  GTG 0.36 over 23 chests, Ganon's Castle 1.8 over 11, the Lost Woods 1.1 over 7, the Haunted Wasteland 3.8 over 4.
+//  GTG 0.36 over 23 chests, Ganon's Castle 1.8 over 11, the Lost Woods 1.1 over 7, the Haunted Wasteland 3.8 over 4 (its first drawing; now Mark's, below).
 //  GTG's 2F is its ledge over the maze, set just under its lowest pin and over 1F's highest. Ganon's tower overlaps
 //  in height, so its floors go by room, as the app shows them; heights only as a fallback. The Fire Keese stairwell
 //  (room 19) is drawn on 3F, not 2F: checked in-game 2026-12-17)
@@ -72,7 +72,12 @@ const RANCH_ADULT: Registration = { left: -166.09, right: -7.24, top: 155.28, bo
 const RANCH_GATE: readonly Registration[] = [{ left: 0.5, top: 0, right: 0.85, bottom: 0.24 }];
 const ALL: readonly Registration[] = [{ left: 0, top: 0, right: 1, bottom: 1 }];
 const LAKE_FIELD_WAY: readonly Registration[] = [{ left: 0.7, top: 0, right: 1, bottom: 0.16 }];
-const WASTELAND: Registration = { left: -197.5, right: 199.6, top: -154.4, bottom: 77.2 };
+// Mirage Desert (the Haunted Wasteland), Mark's drawing with Muse's 36 px move of the building (approved Dec 20), the
+//  whole 1376x768 frame, uncropped: 3.1753 px per unit through both gates (the west at 348,339, the Gerudo one at
+//  1079,699), the chest and the Skulltula on the drawn building. Its "Desert Colossus" name and chevron are drawn in
+//  on the west; the Gerudo gate in the south-east is not, so that exit stays the mod's.
+const WASTELAND: Registration = { left: -216.85, right: 216.49, top: -162.45, bottom: 79.42 };
+const COLOSSUS_WAY: readonly Registration[] = [{ left: 0, top: 0.36, right: 0.3, bottom: 0.52 }];
 export const REDRAWS: Readonly<Record<string, Redraw>> = {
   GerudoTrainingGround: { floors: floors("gtg", [["2F", 104.85], ["1F", -1000]]),
     at: { left: -66.2, right: 87.7, top: -152.8, bottom: 31.9 } },
@@ -86,8 +91,8 @@ export const REDRAWS: Readonly<Record<string, Redraw>> = {
   "LakeHylia/HyruleField_Adult": { image: "images/maps/lake-hylia-adult.png", at: LAKE, baked: LAKE_FIELD_WAY },
   "LonLonRanch/HyruleField_Child": { image: "images/maps/lon-lon-ranch-child.png", at: RANCH_CHILD, baked: RANCH_GATE },
   "LonLonRanch/HyruleField_Adult": { image: "images/maps/lon-lon-ranch-adult.png", at: RANCH_ADULT, baked: RANCH_GATE },
-  HountedWasteland_Child: { image: "images/maps/haunted-wasteland.png", at: WASTELAND },
-  HountedWasteland_Adult: { image: "images/maps/haunted-wasteland.png", at: WASTELAND },
+  HountedWasteland_Child: { image: "images/maps/haunted-wasteland.png", at: WASTELAND, baked: COLOSSUS_WAY },
+  HountedWasteland_Adult: { image: "images/maps/haunted-wasteland.png", at: WASTELAND, baked: COLOSSUS_WAY },
 };
 
 /** A map's drawing as a frame the map screen draws (own: its pictures are the mod's files, not the game's), or null

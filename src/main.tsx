@@ -1,5 +1,5 @@
-// Zelda Notes for Longshot: the ZELDA NOTES companion, inside the game. Opened from the pause menu's button or the
-// "Open Zelda Notes" key (N, or Minus + right stick); the same key, B or Esc closes it. The Map opens on the area Link
+// Hero's Field Notes for Longshot: a companion to the game's own companion app, inside the game. Opened from the pause
+// menu's button or the "Open Hero's Field Notes" key (N, or Minus + right stick); the same key, B or Esc closes it. The Map opens on the area Link
 // is in, with every area one press away (their list, each with its completion).
 
 import longshot from "longshot";
@@ -46,7 +46,7 @@ function takeController(): void {
       draft.cancel();
     }, { exclusive: true });
   } catch (e) {
-    log.warn(`the controller stays the game's while Zelda Notes is open (${String(e)})`);
+    log.warn(`the controller stays the game's while Hero's Field Notes is open (${String(e)})`);
   }
 }
 
@@ -90,9 +90,9 @@ action("open").pressed.on(toggle);
 
 if (longshot.has("game.pauseMenu.addButton")) {
   try {
-    pauseMenu.addButton({ label: "ZELDA NOTES" }).pressed.on(toggle);
+    pauseMenu.addButton({ label: "FIELD NOTES" }).pressed.on(toggle);
   } catch (e) {
-    log.warn(`no room on the pause menu for Zelda Notes (${String(e)}); the key still opens it`);
+    log.warn(`no room on the pause menu for Hero's Field Notes (${String(e)}); the key still opens it`);
   }
 }
 

@@ -1,9 +1,11 @@
-# Zelda Notes for Longshot
+# Hero's Field Notes for Longshot
+
+*(formerly Zelda Notes; renamed to keep Nintendo's trademarks out of the name. The mod's id stays `markt93/zelda-notes`, so installs keep updating.)*
 
 A companion inside the game for [Longshot](https://git.magicbean.dev/MagicBeanDev/Longshot) (Ocarina of Time): the
-ZELDA NOTES app's Map and My Play Data screens drawn over the game, read live from your own save.
+official companion app's Map and My Play Data screens drawn over the game, read live from your own save.
 
-- **Opens** from the pause menu's System page (ZELDA NOTES) or the `N` key (Minus + right stick); `N`, B or Esc close it.
+- **Opens** from the pause menu's System page (FIELD NOTES) or the `N` key (Minus + right stick); `N`, B or Esc close it.
 - **Every area's map**, with the game's own map picture: chests, Pieces of Heart, Gold Skulltulas, magic bean spots,
   Big Poes and fairies, each with its name, what it holds, what it needs ("Hookshot - Adult Link") and whether you can
   get it now. The D-pad or the right stick walks the pins; the Child / Adult buttons switch an area's era. Browse any
@@ -44,7 +46,7 @@ map screen for the area Link is in.
 
 ## How it differs from Longshot's own Progress window
 
-Longshot 4.2 has a Progress window of its own. Zelda Notes is the app's screens instead: each area's map with the pins
+Longshot 4.2 has a Progress window of its own. Hero's Field Notes is the app's screens instead: each area's map with the pins
 where they really are (never moved to declutter), redraws of the maps the game never drew, rumors and exit names read
 from your own game at runtime, and any area browsable from anywhere. It needs no extracted game files (no romfs), and
 ships none.
@@ -52,12 +54,12 @@ ships none.
 ## Permissions
 
 - `state.read`, `content.read`, `items.read`: your save's progress and your game's map files, read only.
-- `input.read`, `input.write` (medium): only while the Zelda Notes window is open, the controller drives the window and
+- `input.read`, `input.write` (medium): only while the Field Notes window is open, the controller drives the window and
   Link stands still. It never presses buttons for you or rumbles.
 - `ui.window`, `ui.pausemenu`: the window, and its button on the pause menu's System page.
 
-See also nicuvam's zelda-notes-native, another Longshot take on the same idea built around the game's own map screen.
-The two are separate projects and share no code, data or art.
+See also nicuvam's Hero's Chronicle, the live map on the game's own map screen; the two
+are separate projects, working towards linking up, and share no code, data or art.
 
 ## What it needs
 

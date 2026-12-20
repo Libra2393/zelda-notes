@@ -1,6 +1,6 @@
 // The map's Display Filters, as the app has them: Completion Progress (All, or Incomplete only), then its categories
 // by group (Locations, Characters, Treasures), each shown or hidden. Kept as the mod's settings, so they last between
-// runs and the settings page shows them too. Events, the app's last one, comes when Zelda Notes has it.
+// runs and the settings page shows them too. Events, the app's last one, comes when Hero's Field Notes has it.
 
 import { Icon, Image, Text, styles, useSetting } from "longshot/ui";
 import { Button, Column, PageBody, Row } from "longshot/ui/kit";

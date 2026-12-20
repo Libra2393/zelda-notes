@@ -1,4 +1,4 @@
-// The Zelda Notes window: its screens as tabs (L and R switch them), the Map first.
+// The Hero's Field Notes window: its screens as tabs (L and R switch them), the Map first.
 
 import { Text, Window, styles, useState } from "longshot/ui";
 import { Tabs } from "longshot/ui/kit";
@@ -29,7 +29,7 @@ export function NotesWindow(props: {
 }) {
   const [screen, setScreen] = useState(0);
   return (
-    <Window title="Zelda Notes" fullscreen closeOn={props.closeOn} onClose={props.onClose}>
+    <Window title="Hero's Field Notes" fullscreen closeOn={props.closeOn} onClose={props.onClose}>
       <Tabs titles={SCREENS} selected={screen} onChange={setScreen} style={s.tabs}>
         {/* one child per tab, always: an empty fragment is dropped, and the tabs after it would find no panel */}
         {screen === 0 ? <MapScreen areas={props.areas} start={props.start} debug={props.debug} /> : <Text key="map"> </Text>}

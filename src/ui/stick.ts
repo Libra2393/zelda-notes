@@ -1,4 +1,4 @@
-// The right stick as the player holds it, for the map's pin walk. While Zelda Notes holds the controller, the
+// The right stick as the player holds it, for the map's pin walk. While Hero's Field Notes holds the controller, the
 // filter that keeps it from the game sees it first, each game frame, and notes it here; pad.state() is the other way
 // to read it (and the only one when the filter isn't on).
 

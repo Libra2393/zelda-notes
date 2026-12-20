@@ -5,7 +5,7 @@ What's being built, what's open, and what each piece needs. Take an open item by
 ## Being built
 
 ### The live map (owner: Libra2393 with Claude and Muse)
-Our pins on the game's own map screen, for the area Link is in; the Zelda Notes window stays for browsing other
+Our pins on the game's own map screen, for the area Link is in; the Hero's Field Notes window stays for browsing other
 areas. The game already marks what's collected with a check; the live map adds what isn't (behind a "show
 uncollected" setting, off by default, for spoilers). The right stick walks the pins; a small card names the selected
 one.
@@ -13,7 +13,7 @@ one.
 - **Longshot side:** a read-only `game.mapMenu` feature: whether the map screen is open (and not the minimap), which
   map, era and floor it shows, where the picture is on screen, its pan and zoom, opened/closed events. Needs the map
   screen's sites pinned in the game (in progress).
-- **Zelda Notes side:** a HUD layer over the game's picture, projected as the window's map is, then through the pane
+- **Hero's Field Notes side:** a HUD layer over the game's picture, projected as the window's map is, then through the pane
   and the pan/zoom.
 
 ## Open

@@ -1,4 +1,4 @@
-// Zelda Notes's tests: `Longshot mod test` runs them headless over a fake game. The pure core is tested with a reader
+// Field Notes's tests: `Longshot mod test` runs them headless over a fake game. The pure core is tested with a reader
 // of its own; the window over the fake game's flags.
 
 import type { Tests } from "longshot/testing";
@@ -52,7 +52,7 @@ export default {
   "the Map opens on the area Link is in and its read finishes": { fake: true, run: async (game, assert) => {
     game.enterMap("KokiriForest_Child");
     await game.frames(2); // the mod's first frames: its key is bound
-    game.input.tapKey("N"); // the default "Open Zelda Notes" key, likely before the areas are read: the window catches up
+    game.input.tapKey("N"); // the default "Open Hero's Field Notes" key, likely before the areas are read: the window catches up
     await game.waitFor(() => /\d+%/.test(game.ui.text()), 300);
     assert.match(game.ui.text(), /Kokiri Forest/);
     assert.equal(game.logs.filter((l) => l.text.startsWith("could not read")).length, 0);

@@ -1,7 +1,7 @@
 #:schema ./types/mod.schema.json
 id = "markt93/zelda-notes"
 replaces = ["libra2393/zelda-notes"]
-name = "Zelda Notes"
+name = "Hero's Field Notes"
 version = "0.3.0"
 license = "MIT"
 author = "Mark Taylor"
@@ -21,7 +21,7 @@ builds = ["*"]
 [[settings]]
 id = "open"
 type = "keybind"
-label = "Open Zelda Notes"
+label = "Open Hero's Field Notes"
 default = "N"
 pad = "minus+rs"
 
@@ -32,7 +32,7 @@ label = "Show the game's map in each area (needs a Longshot with content.read.pa
 default = true
 
 # The map's Display Filters, as the app has them: what the map shows (Completion Progress) and its categories, kept
-# between runs. The Zelda Notes window's Filters panel sets them too.
+# between runs. The Field Notes window's Filters panel sets them too.
 [[settings]]
 id = "completion"
 type = "choice"

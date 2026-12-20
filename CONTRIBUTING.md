@@ -1,4 +1,4 @@
-# Contributing to Zelda Notes
+# Contributing to Hero's Field Notes
 
 Thanks for helping. Many hands get features done quickly; these rules keep the project safe and the work easy to
 review.
@@ -40,22 +40,22 @@ review.
 
 ## Longshot itself
 
-Some features Zelda Notes uses are being added to Longshot (the game's map data, its textures, the live map's
+Some features Hero's Field Notes uses are being added to Longshot (the game's map data, its textures, the live map's
 screen state). That work goes to Longshot's own repository under its rules (its `CONTRIBUTING.md` and `AGENTS.md`),
 not here.
 
 ## Getting around while you check pins: the warp tool
 
-**Zelda Notes Warp (dev)** is a separate developer's mod that lives in a sibling folder, `zelda-notes-warp` (next to
-this repo, not inside it: a mod's folder is the whole mod, and the warp must not become part of Zelda Notes). Zelda
+**Field Notes Warp (dev)** is a separate developer's mod that lives in a sibling folder, `zelda-notes-warp` (next to
+this repo, not inside it: a mod's folder is the whole mod, and the warp must not become part of Hero's Field Notes). Zelda
 Notes never moves Link; the warp does (it asks for `state.write`, so it is `multiplayer = "host"`), so it stays out of
-the release. Run it beside Zelda Notes.
+the release. Run it beside Hero's Field Notes.
 
-- **Warp to a pin:** in Zelda Notes' Map select a pin, close the window, press **Warp** (F8, or Minus + D-pad Up).
-  Link is taken to that pin's map (through the game's own map change) and set down on the pin. Zelda Notes only
+- **Warp to a pin:** in Field Notes' Map select a pin, close the window, press **Warp** (F8, or Minus + D-pad Up).
+  Link is taken to that pin's map (through the game's own map change) and set down on the pin. Hero's Field Notes only
   announces the selected pin (its `selected` event, no permission); it writes nothing.
 - **A route:** put stops in the warp's `route.json` (`[{ "label", "map", "at": [x, y, z] }]`, see
   `route.example.json`), then **Next** / **Back** (F9 / F7, or Minus + D-pad Right / Left). The file is read again at
-  each press. Positions come from your own game (Zelda Notes' dev log), so `route.json` is git-ignored: never commit
+  each press. Positions come from your own game (Field Notes' dev log), so `route.json` is git-ignored: never commit
   it.
 - Every warp is logged (`warp: ...`, then where Link ended up), so a check driven from the log can confirm the arrival.

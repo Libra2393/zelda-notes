@@ -1,6 +1,6 @@
 # Redrawn maps
 
-Zelda Notes draws some maps in our own hand, where the app draws its own and the game's picture can't stand in:
+Hero's Field Notes draws some maps in our own hand, where the app draws its own and the game's picture can't stand in:
 
 | Map | Drawing | Why |
 | --- | --- | --- |

@@ -30,8 +30,8 @@ The mod ships no game data. The list of what there is to get comes from Longshot
 thing is comes from your game's files, and whether it's done comes from your save.
 
 A companion piece, nicuvam's Hero's Chronicle, puts a live map on the game's own map screen. The two projects are
-working towards linking up, and this mod already uses Hero's Chronicle's row ids, with nicuvam's permission. No link
-between the two mods ships yet.
+working towards linking up, including shared row ids, with nicuvam's permission. No link between the two mods
+ships yet.
 
 ## Changelog
 ### 0.3.1

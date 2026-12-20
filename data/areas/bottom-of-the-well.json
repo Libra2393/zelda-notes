@@ -234,7 +234,7 @@
         "actor": true
       },
       "done": {
-        "unreadable": "which of the game's flags marks this key taken is still being checked"
+        "flag": "BottomOfTheWell_Level_Room_03_Get_SmallKey"
       },
       "uncounted": true,
       "besideCatalogue": true

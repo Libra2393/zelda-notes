@@ -49,6 +49,7 @@ export const CATEGORY: Record<string, string> = {
   grotto: "Hidden Holes", gossip: "Gossip Stones", bean: "Fresh Soil", thought: "Fairy Thoughts", scarecrow: "Scarecrow Spots",
   scrub: "Business Scrubs", enemy: "Enemies",
   skulltula: "Gold Skulltulas", heart: "Pieces of Heart", chest: "Treasure Chests",
+  silver: "Silver Rupees", key: "Small Keys",
 };
 
 const MARK: Record<PinState, string> = { done: "✓", open: "○", unknown: "?" };
@@ -178,6 +179,9 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
   const shownAt = floor && drawable ? drawable.floors.indexOf(floor) : -1;
   const filters = useFilters();
   const rf = filtered(r, filters);
+  // (a kind out of the completion whose filter is off, an extra the app doesn't show: gone from the header too, its
+  //  tally and its "?" line, so the area reads as the app's)
+  const extraOff = (type: string) => filters.hidden.has(type) && r.pins.every((p) => p.pin.type !== type || p.pin.uncounted);
   const [showFilters, setShowFilters] = useState(false);
   // (the nearest not yet got from where Link stands, in this area on the era's map and his floor: straight lines)
   const near = drawable && map ? nearestOpen(rf, here, map, drawable.floors) : [];
@@ -211,10 +215,10 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
       {props.loading ? <Text style={s.dim}>Reading this area from your game…</Text> : null}
       {props.failed ? <Text style={s.draft}>Couldn't read this area from your game (it's tried again next time the Map opens): {props.failed}</Text> : null}
       {r.draft ? <Text style={s.draft}>Draft pin list — not the app's yet</Text> : null}
-      {unreadable(r).map((line) => <Text key={line} style={s.dim}>{line}</Text>)}
+      {unreadable({ ...r, pins: r.pins.filter((p) => !extraOff(p.pin.type)) }).map((line) => <Text key={line} style={s.dim}>{line}</Text>)}
       {/* (the tallies on one line, wrapping: the map gets the height) */}
       <Row gap="$space.4" wrap>
-        {r.byType.map((t) => (
+        {r.byType.filter((t) => !extraOff(t.type)).map((t) => (
           <Row key={t.type} gap="$space.1">
             <Text style={s.type}>{CATEGORY[t.type] ?? t.label ?? t.type}</Text>
             <Text>{t.info ? `${t.total}` : `${t.done} / ${t.total}`}</Text>

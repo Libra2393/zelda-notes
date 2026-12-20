@@ -188,7 +188,10 @@
         "actor": true
       },
       "done": {
-        "unreadable": "which of the game's flags marks this key taken is still being checked"
+        "flagOfActor": {
+          "from": "Obj_Dungeon_SmallKey_GerudoFortress_",
+          "to": "IsGet_SmallKey_GerudoFortress.SmallKey"
+        }
       },
       "uncounted": true,
       "besideCatalogue": true

@@ -244,7 +244,7 @@
         "actor": true
       },
       "done": {
-        "unreadable": "which of the game's flags marks this key taken is still being checked"
+        "flag": "ShadowTemple_Level_Room_13_GetKey"
       },
       "uncounted": true,
       "besideCatalogue": true

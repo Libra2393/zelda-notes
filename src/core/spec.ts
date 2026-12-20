@@ -75,10 +75,12 @@ export interface PinGroup {
    *  "night"), and the era when the area has both (its map's _Child or _Adult). */
   notes?: { params?: Record<string, string>; era?: boolean };
   /** What completes one: its placement flag; a flag named by the placement's id (`IsTreasureBoxOpen.` + the id in
-   *  decimal, as Longshot's flag names document a chest's; `why` is shown while this Longshot can't read it); or
-   *  nothing readable yet (the pin shows as "?", saying why). */
+   *  decimal, as Longshot's flag names document a chest's; `why` is shown while this Longshot can't read it); a flag named
+   *  after the actor (Gerudo Fortress's keys: `_01` -> `SmallKey01`, the numbers matched by suffix, not yet proven on a
+   *  save with only some taken); one flag for the whole group, for a group of one (a dungeon's loose key, by its room);
+   *  or nothing readable yet (the pin shows as "?", saying why). */
   done: { placement: true } | { flagOfId: string; why?: string } | { flagOfActor: { from: string; to: string } }
-    | { flagOfName: string }
+    | { flagOfName: string } | { flag: string }
     | { unreadable: string };
   /** What a pin's card lists as sold, from the placement's parameters naming item actors (a Business Scrub's
    *  ShopItemActorName0..2), each named by the game. */

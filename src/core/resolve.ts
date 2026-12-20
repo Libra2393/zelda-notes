@@ -633,7 +633,8 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
         requires: "placement" in g.done ? [{ placement: p.id }]
           : "flagOfId" in g.done ? [{ flagOrPlacement: { flag: g.done.flagOfId + idDecimal(p.id), id: p.id } }]
           : "flagOfActor" in g.done ? [{ flag: p.actor.replace(g.done.flagOfActor.from, g.done.flagOfActor.to) }]
-          : "flagOfName" in g.done && p.name ? [{ flag: g.done.flagOfName + p.name }] : [],
+          : "flagOfName" in g.done && p.name ? [{ flag: g.done.flagOfName + p.name }]
+          : "flag" in g.done ? [{ flag: g.done.flag }] : [],
         ...(more ? { detail: more } : {}),
         ...(g.typeLabel ? { typeLabel: g.typeLabel } : {}),
         ...(shareOf.has(p.id) ? { shareId: shareOf.get(p.id) } : {}),

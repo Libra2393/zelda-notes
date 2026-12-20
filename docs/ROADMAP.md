@@ -26,6 +26,8 @@ this mod to use his row ids, so the two line up when they merge.
   Fairy Thoughts, Gossip Stones and Big Poes. Each record is matched by meaning (the dungeon, the room, which one it is).
   Every record's contents still come from the player's own game and our census; only the id names are shared.
 - **Kinds he has that we don't yet:** places (shops, minigames, Great Fairies), gifts, cows and warp pads.
+- **Every completion item mapped** (Mark, Dec 20), the app's or not, so the mod can support a randomizer later. What
+  the app doesn't show ships as an extra, its filter off by default: silver rupees first, then songs and the rest.
 - **Level-2 interop:** the mods share only `{id, page}`, with events first and no coordinates crossing between them.
   This gets prototyped on a Longshot nightly, and ships once stable catches up.
 - **Before any hand-over:** an MIT provenance check of the code to be taken on.

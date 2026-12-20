@@ -72,8 +72,8 @@ default = true
 [[settings]]
 id = "showSilver"
 type = "toggle"
-label = "Map: Silver Rupees"
-default = true
+label = "Map: Silver Rupees (extra)"
+default = false
 
 [[settings]]
 id = "showSoil"

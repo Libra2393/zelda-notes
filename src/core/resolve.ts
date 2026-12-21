@@ -344,18 +344,18 @@ function zonesOf(placed: Placement[]): Zone[] {
 /** Whether a point is in a zone: shape 1 (the actor's default) a box whose scale is its half-size, turned about Y
  *  (radians); shape 3 a cylinder about Y of radius scale.x, its height not tested (the lake's: as a sphere or a short
  *  cylinder it misses the pins about the lake, as a column it holds them). Another shape: null, not known. */
-function inZone(z: Zone, pos: [number, number, number]): boolean | null {
+function inZone(z: Zone, pos: [number, number, number], anyHeight = false): boolean | null {
   const dx = pos[0] - z.at[0], dy = pos[1] - z.at[1], dz = pos[2] - z.at[2];
   if (z.shape === 3) return dx * dx + dz * dz <= z.size[0] * z.size[0];
   if (z.shape !== 1) return null;
   const c = Math.cos(-z.turn), s = Math.sin(-z.turn);
   const lx = c * dx + s * dz, lz = -s * dx + c * dz;
-  return Math.abs(lx) <= z.size[0] && Math.abs(dy) <= z.size[1] && Math.abs(lz) <= z.size[2];
+  return Math.abs(lx) <= z.size[0] && (anyHeight || Math.abs(dy) <= z.size[1]) && Math.abs(lz) <= z.size[2];
 }
 
 /** The placements of the spec's zone (all of them when it has none). A zone it names that the game does not have, or
  *  of a shape not known, fails the area: an honest error, never pins from the wrong zone. */
-function inSpecZone(spec: RuleSpec, placed: Placement[]): Placement[] {
+function inSpecZone(spec: RuleSpec, placed: Placement[], anyHeight = false): Placement[] {
   if (!spec.zone) return placed;
   const zones = zonesOf(placed);
   const want = "in" in spec.zone ? [spec.zone.in] : spec.zone.notIn;
@@ -367,7 +367,7 @@ function inSpecZone(spec: RuleSpec, placed: Placement[]): Placement[] {
   });
   return placed.filter((p) => {
     if (!p.position) return false;
-    const hits = named.map((z) => inZone(z, p.position!) === true);
+    const hits = named.map((z) => inZone(z, p.position!, anyHeight) === true);
     return "in" in spec.zone! ? hits[0] : !hits.some(Boolean);
   });
 }
@@ -623,7 +623,12 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
           out = [app[0], p.position?.[1] ?? 0, app[1]];
           if (app.length === 3) turnOut = ((app[2] % 360) + 360) % 360;
         }
-        else out = await wayOutOf(p, named, read, ways(p.map)).catch(() => null);
+        else {
+          // (at its way out across, at its anchor's height: its floor is the doorway's, not the stairs' top, as Gerudo
+          //  Training Ground's way out stands on 2F's height above its 1F door)
+          const w = await wayOutOf(p, named, read, ways(p.map)).catch(() => null);
+          out = w ? [w[0], p.position?.[1] ?? w[1], w[2]] : null;
+        }
       }
       if (debug && g.mapLabel && named !== null) debug(`${spec.id} exit ${p.id} "${named}": ${out ? `at ${JSON.stringify(out.map((n) => Math.round(n * 10) / 10))} (measured or its way out)` : "at its anchor (no way out of that name near)"}`);
       const more = sold ? sold : covered ? "Hidden: its entrance is covered until you open it."
@@ -660,9 +665,21 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
     //  on no map, done by its flag all the same)
     if (g.one) {
       const name = (await read.actorName(g.one.item).catch(() => null)) ?? g.typeLabel ?? g.type;
-      const mine = pins.splice(before);
+      let mine = pins.splice(before);
+      // (a teacher over or under the zone's box, in its bounds across: Malon in Lon Lon Ranch's house, above the
+      //  ranch's zone)
+      if (!mine.length && spec.zone && "in" in spec.zone) {
+        const across = inSpecZone(spec, placed, true).filter((p) => (!g.select.actors || g.select.actors.includes(p.actor))
+          && (!g.select.actor || p.actor === g.select.actor));
+        if (debug) debug(`${spec.id} ${g.one.item}: none in the zone; ${across.length} in its bounds across`);
+        const q = across[0];
+        if (q) mine = [{ id: q.id, type: g.type, label: name, requires: [], at: q.position, map: q.map, maps: [q.map] }];
+      }
       const first = mine[0];
-      const pin: Pin = first ? { ...first, label: name, id: `${g.type}:${g.one.item}` } : {
+      // (on every map a placement of it is found on: Bonooru on both eras' Hyrule Field, at the first's spot)
+      const maps = [...new Set(mine.flatMap((m) => m.maps ?? (m.map ? [m.map] : [])))];
+      const pin: Pin = first ? { ...first, label: name, id: `${g.type}:${g.one.item}`, maps,
+        requires: "flag" in g.done ? [{ flag: g.done.flag }] : first.requires } : {
         id: `${g.type}:${g.one.item}`, type: g.type, label: name,
         requires: "flag" in g.done ? [{ flag: g.done.flag }] : [],
         ...(g.typeLabel ? { typeLabel: g.typeLabel } : {}),

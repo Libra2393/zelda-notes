@@ -489,6 +489,7 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
   for (const g of spec.groups) {
     let n = 0;
     let looked = 0;
+    const before = pins.length;
     // (Hero's Chronicle's ids, by its rule: the n-th of the group's placements on a map, by id, smallest first)
     const shareOf = new Map<string, string>();
     for (const [map, names] of Object.entries(g.shareIds ?? {})) {
@@ -654,6 +655,23 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
         map: p.map,
         maps: [p.map],
       });
+    }
+    // (one thing named after an item, a song: at its teacher's placement when the area's maps have one, else listed
+    //  on no map, done by its flag all the same)
+    if (g.one) {
+      const name = (await read.actorName(g.one.item).catch(() => null)) ?? g.typeLabel ?? g.type;
+      const mine = pins.splice(before);
+      const first = mine[0];
+      const pin: Pin = first ? { ...first, label: name, id: `${g.type}:${g.one.item}` } : {
+        id: `${g.type}:${g.one.item}`, type: g.type, label: name,
+        requires: "flag" in g.done ? [{ flag: g.done.flag }] : [],
+        ...(g.typeLabel ? { typeLabel: g.typeLabel } : {}),
+        ...(g.uncounted ? { uncounted: true } : {}),
+        ...("unreadable" in g.done ? { why: g.done.unreadable } : {}),
+        maps: [],
+      };
+      pins.push(pin);
+      if (g.besideCatalogue) beside.add(pin.id);
     }
   }
   // (a way in from outside the zone whose name the zone's own exits already draw: the zone's own stands, not both)

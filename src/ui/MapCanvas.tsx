@@ -47,6 +47,7 @@ const OWN: Record<string, { icon: string; taken?: string; covered?: string }> = 
   grotto: { icon: "images/icons/grotto.png", covered: "images/icons/grotto-covered.png" },
   silver: { icon: "images/icons/silver.png", taken: "images/icons/silver-done.png" },
   key: { icon: "images/icons/key.png", taken: "images/icons/key-done.png" },
+  song: { icon: "images/icons/song.png", taken: "images/icons/song-done.png" },
 };
 
 /** One of our own icons for a pin, or null for a kind that has none. */

@@ -115,6 +115,10 @@ export interface PinGroup {
    *  smallest first (its rule, with nicuvam's permission). Names only, his; where each one is still comes from the
    *  player's game. */
   shareIds?: Record<string, string[]>;
+  /** One thing, named after an item actor by the game (a song: Item_Melody_SariaSong, "Saria's Song"): one pin, at the
+   *  first placement its select finds (the teacher), or on no map when none is placed (Sheik's songs: an event), in
+   *  the list all the same. */
+  one?: { item: string };
 }
 
 /** A message of the game's named after the placement's actor: the actor's name with `from` turned into `to`, then

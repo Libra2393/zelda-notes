@@ -198,6 +198,21 @@
       "besideCatalogue": true
     },
     {
+      "type": "song",
+      "typeLabel": "Song",
+      "select": {
+        "actors": []
+      },
+      "one": {
+        "item": "Item_Melody_SunSong"
+      },
+      "done": {
+        "flag": "IsGet.Item_Melody_SunSong"
+      },
+      "uncounted": true,
+      "besideCatalogue": true
+    },
+    {
       "type": "exit",
       "typeLabel": "Exit",
       "select": {

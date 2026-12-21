@@ -369,6 +369,28 @@ export default {
     assert.ok(area.pins.every((p) => p.uncounted && p.requires[0] && "placement" in p.requires[0]));
   } },
 
+  // one thing named after an item (a song): at its teacher's placement, or on no map when none is placed; done by its
+  // flag (made-up names)
+  "pins: one per item, placed or listed only": { fake: true, run: async (_game, assert) => {
+    const reader: ContentReader = {
+      placements: async (m) => (m === "Glade" ? [{ id: "00000000000000a1", actor: "Teacher", position: [5, 0, 7] }] : null),
+      actorName: async (a) => (a === "Tune_A" ? "Tune A" : a === "Tune_B" ? "Tune B" : null),
+      row: async () => null, mapName: async () => null, text: async () => null,
+    };
+    const area = await resolveArea({ id: "Glade", name: "Glade", maps: ["Glade"], source: "t", catalogue: { places: ["Glade"] },
+      groups: [
+        { type: "song", typeLabel: "Song", select: { actors: ["Teacher"] }, one: { item: "Tune_A" },
+          done: { flag: "Got.Tune_A" }, uncounted: true, besideCatalogue: true },
+        { type: "song", typeLabel: "Song", select: { actors: [] }, one: { item: "Tune_B" },
+          done: { flag: "Got.Tune_B" }, uncounted: true, besideCatalogue: true }] },
+      reader, undefined, async () => {}, { lines: async () => [], text: () => null });
+    const [a, b] = area.pins;
+    assert.deepEqual([a.id, a.label, a.at, a.requires], ["song:Tune_A", "Tune A", [5, 0, 7], [{ flag: "Got.Tune_A" }]], "at its teacher");
+    assert.deepEqual([b.id, b.label, b.at, b.maps, b.requires], ["song:Tune_B", "Tune B", undefined, [], [{ flag: "Got.Tune_B" }]],
+      "on no map, listed all the same");
+    assert.ok(a.uncounted && b.uncounted);
+  } },
+
   // made-up flags and families: the engine's rules, the unreadable ones shown rather than counted as 0, the medals
   "play data: sums, counts, single flags, rules and medals from the save": { fake: true, run: async (game, assert) => {
     const save: Record<string, number> = { "Kill.A": 3, "Kill.B": 0, "Kill.C": 12, "Met.X": 1, "Met.Y": 0, "Rupees": 250 };

@@ -173,6 +173,38 @@
       "besideCatalogue": true
     },
     {
+      "type": "song",
+      "typeLabel": "Song",
+      "select": {
+        "actors": [
+          "Npc_Kokiri_Saria_Child_SacredForestMeadow"
+        ]
+      },
+      "one": {
+        "item": "Item_Melody_SariaSong"
+      },
+      "done": {
+        "flag": "IsGet.Item_Melody_SariaSong"
+      },
+      "uncounted": true,
+      "besideCatalogue": true
+    },
+    {
+      "type": "song",
+      "typeLabel": "Song",
+      "select": {
+        "actors": []
+      },
+      "one": {
+        "item": "Item_Melody_ForestMinuet"
+      },
+      "done": {
+        "flag": "IsGet.Item_Melody_ForestMinuet"
+      },
+      "uncounted": true,
+      "besideCatalogue": true
+    },
+    {
       "type": "exit",
       "typeLabel": "Exit",
       "select": {

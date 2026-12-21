@@ -173,6 +173,23 @@
       "besideCatalogue": true
     },
     {
+      "type": "song",
+      "typeLabel": "Song",
+      "select": {
+        "actors": [
+          "Npc_Hylia_Zelda_Child"
+        ]
+      },
+      "one": {
+        "item": "Item_Melody_ZeldaLullaby"
+      },
+      "done": {
+        "flag": "IsGet.Item_Melody_ZeldaLullaby"
+      },
+      "uncounted": true,
+      "besideCatalogue": true
+    },
+    {
       "type": "exit",
       "typeLabel": "Exit",
       "select": {

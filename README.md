@@ -18,8 +18,9 @@ complete picture of what there is to find.
 - **Exits** named and pointed the way out, **Gossip Stones** with their rumors (read from your own game), hidden
   holes, Fairy Thoughts, Scarecrow spots, Business Scrubs and what they sell, and enemies.
 - **Beyond the app:** silver rupees, each one in the six dungeons
-  that have them, and the six loose small keys (Bottom of the Well, Shadow Temple, Gerudo Fortress's four), tallied
-  beside the area's completion.
+  that have them, the six loose small keys (Bottom of the Well, Shadow Temple, Gerudo Fortress's four), and the 13
+  songs where they're taught (Sheik's in the list, as the game places no one there), tallied beside the area's
+  completion.
 - **Nearest not yet got:** the closest few things Link still hasn't collected, on his map and floor, gettable ones
   first; choosing one selects its pin.
 - **Filters:** the app's categories, each on or off, including Exits, Great Fairies and Big Poes.

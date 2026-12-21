@@ -173,6 +173,21 @@
       "besideCatalogue": true
     },
     {
+      "type": "song",
+      "typeLabel": "Song",
+      "select": {
+        "actors": []
+      },
+      "one": {
+        "item": "Item_Melody_LightPrelude"
+      },
+      "done": {
+        "flag": "IsGet.Item_Melody_LightPrelude"
+      },
+      "uncounted": true,
+      "besideCatalogue": true
+    },
+    {
       "type": "exit",
       "typeLabel": "Exit",
       "select": {

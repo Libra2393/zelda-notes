@@ -70,6 +70,12 @@ label = "Map: Big Poes"
 default = true
 
 [[settings]]
+id = "showSongs"
+type = "toggle"
+label = "Map: Songs"
+default = true
+
+[[settings]]
 id = "showSilver"
 type = "toggle"
 label = "Map: Silver Rupees"

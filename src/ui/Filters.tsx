@@ -23,6 +23,7 @@ export const GROUPS: { name: string; categories: Category[] }[] = [
   { name: "Characters", categories: [
     { kinds: ["enemy"], setting: "showEnemies", name: "Enemies", icon: "images/icons/enemy.png" },
     { kinds: ["scrub"], setting: "showScrubs", name: "Business Scrubs", icon: "images/icons/scrub.png" },
+    { kinds: ["song"], setting: "showSongs", name: "Songs", icon: "images/icons/song.png" },
     { kinds: ["fairy"], setting: "showFairies", name: "Great Fairies", icon: "mapIcon:MapIconGreatFairy_00" },
     { kinds: ["poe"], setting: "showPoes", name: "Big Poes", icon: "mapIcon:MapIconGhostShop_00" },
   ] },

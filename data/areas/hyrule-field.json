@@ -214,6 +214,23 @@
       "besideCatalogue": true
     },
     {
+      "type": "song",
+      "typeLabel": "Song",
+      "select": {
+        "actors": [
+          "Obj_Ocarina_Time_A_01"
+        ]
+      },
+      "one": {
+        "item": "Item_Melody_TimeSong"
+      },
+      "done": {
+        "flag": "IsGet.Item_Melody_TimeSong"
+      },
+      "uncounted": true,
+      "besideCatalogue": true
+    },
+    {
       "type": "exit",
       "typeLabel": "Exit",
       "select": {

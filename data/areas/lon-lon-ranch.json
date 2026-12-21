@@ -211,6 +211,23 @@
       "besideCatalogue": true
     },
     {
+      "type": "song",
+      "typeLabel": "Song",
+      "select": {
+        "actors": [
+          "Npc_Hylia_Malon_Child"
+        ]
+      },
+      "one": {
+        "item": "Item_Melody_EponaSong"
+      },
+      "done": {
+        "flag": "IsGet.Item_Melody_EponaSong"
+      },
+      "uncounted": true,
+      "besideCatalogue": true
+    },
+    {
       "type": "exit",
       "typeLabel": "Exit",
       "select": {

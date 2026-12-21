@@ -49,7 +49,7 @@ export const CATEGORY: Record<string, string> = {
   grotto: "Hidden Holes", gossip: "Gossip Stones", bean: "Fresh Soil", thought: "Fairy Thoughts", scarecrow: "Scarecrow Spots",
   scrub: "Business Scrubs", enemy: "Enemies",
   skulltula: "Gold Skulltulas", heart: "Pieces of Heart", chest: "Treasure Chests",
-  silver: "Silver Rupees", key: "Small Keys",
+  silver: "Silver Rupees", key: "Small Keys", song: "Songs",
 };
 
 const MARK: Record<PinState, string> = { done: "✓", open: "○", unknown: "?" };

@@ -173,6 +173,21 @@
       "besideCatalogue": true
     },
     {
+      "type": "song",
+      "typeLabel": "Song",
+      "select": {
+        "actors": []
+      },
+      "one": {
+        "item": "Item_Melody_FireBolero"
+      },
+      "done": {
+        "flag": "IsGet.Item_Melody_FireBolero"
+      },
+      "uncounted": true,
+      "besideCatalogue": true
+    },
+    {
       "type": "exit",
       "typeLabel": "Exit",
       "select": {

@@ -17,7 +17,7 @@ complete picture of what there is to find.
   Lon Lon Ranch drawn closer up ([docs/redrawn-maps.md](docs/redrawn-maps.md)).
 - **Exits** named and pointed the way out, **Gossip Stones** with their rumors (read from your own game), hidden
   holes, Fairy Thoughts, Scarecrow spots, Business Scrubs and what they sell, and enemies.
-- **Extras the app doesn't show**, off until you turn them on in Filters: silver rupees, each one in the six dungeons
+- **Beyond the app:** silver rupees, each one in the six dungeons
   that have them, and the six loose small keys (Bottom of the Well, Shadow Temple, Gerudo Fortress's four), tallied
   beside the area's completion.
 - **Nearest not yet got:** the closest few things Link still hasn't collected, on his map and floor, gettable ones

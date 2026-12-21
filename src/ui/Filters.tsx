@@ -30,7 +30,7 @@ export const GROUPS: { name: string; categories: Category[] }[] = [
     { kinds: ["skulltula"], setting: "showSkulltulas", name: "Gold Skulltulas", icon: "mapIcon:MapIconCollectSkullSign_00" },
     { kinds: ["heart"], setting: "showHearts", name: "Pieces of Heart", icon: "mapIcon:MapIconCollectHeartPiece_00" },
     { kinds: ["chest"], setting: "showChests", name: "Treasure Chests", icon: "mapIcon:MapIconTreasure_00" },
-    // (an extra the app doesn't show: off until the player turns it on, so the map stays the app's)
+    // (beyond the app's categories: on, as everything is, for the fullest picture; Mark, Dec 21)
     { kinds: ["silver"], setting: "showSilver", name: "Silver Rupees", icon: "images/icons/silver.png" },
     { kinds: ["key"], setting: "showKeys", name: "Loose Small Keys", icon: "images/icons/key.png" },
   ] },

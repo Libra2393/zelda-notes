@@ -72,14 +72,14 @@ default = true
 [[settings]]
 id = "showSilver"
 type = "toggle"
-label = "Map: Silver Rupees (extra)"
-default = false
+label = "Map: Silver Rupees"
+default = true
 
 [[settings]]
 id = "showKeys"
 type = "toggle"
-label = "Map: Loose Small Keys (extra)"
-default = false
+label = "Map: Loose Small Keys"
+default = true
 
 [[settings]]
 id = "showSoil"

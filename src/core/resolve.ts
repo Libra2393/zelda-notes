@@ -359,15 +359,17 @@ function inSpecZone(spec: RuleSpec, placed: Placement[], anyHeight = false): Pla
   if (!spec.zone) return placed;
   const zones = zonesOf(placed);
   const want = "in" in spec.zone ? [spec.zone.in] : spec.zone.notIn;
+  // (every volume of the name, not the first: a place the game makes of several, each map's and more than one on a
+  //  map, Lon Lon Ranch's corral among them)
   const named = want.map((n) => {
-    const z = zones.find((x) => x.name === n);
-    if (!z) throw new Error(`no zone ${n} in ${spec.maps.join(", ")} (it needs a Longshot whose read.placements gives scale)`);
-    if (inZone(z, z.at) === null) throw new Error(`zone ${n} has a shape not known (${z.shape})`);
-    return z;
+    const all = zones.filter((x) => x.name === n);
+    if (!all.length) throw new Error(`no zone ${n} in ${spec.maps.join(", ")} (it needs a Longshot whose read.placements gives scale)`);
+    for (const z of all) if (inZone(z, z.at) === null) throw new Error(`zone ${n} has a shape not known (${z.shape})`);
+    return all;
   });
   return placed.filter((p) => {
     if (!p.position) return false;
-    const hits = named.map((z) => inZone(z, p.position!, anyHeight) === true);
+    const hits = named.map((all) => all.some((z) => inZone(z, p.position!, anyHeight) === true));
     return "in" in spec.zone! ? hits[0] : !hits.some(Boolean);
   });
 }
@@ -671,7 +673,12 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
       if (!mine.length && spec.zone && "in" in spec.zone) {
         const across = inSpecZone(spec, placed, true).filter((p) => (!g.select.actors || g.select.actors.includes(p.actor))
           && (!g.select.actor || p.actor === g.select.actor));
-        if (debug) debug(`${spec.id} ${g.one.item}: none in the zone; ${across.length} in its bounds across`);
+        if (debug) {
+          const want = "in" in spec.zone ? spec.zone.in : "";
+          const zs = zonesOf(placed).filter((z) => z.name === want);
+          const all = placed.filter((p) => g.select.actors?.includes(p.actor) || p.actor === g.select.actor);
+          debug(`${spec.id} ${g.one.item}: none in the zone; ${across.length} in its bounds across; zones ${want}: ${zs.map((z) => `${JSON.stringify(z.at.map(Math.round))} size ${JSON.stringify(z.size.map(Math.round))} shape ${z.shape}`).join("; ")}; teachers: ${all.map((p) => `${p.map} ${JSON.stringify(p.position?.map(Math.round))}`).join("; ")}`);
+        }
         const q = across[0];
         if (q) mine = [{ id: q.id, type: g.type, label: name, requires: [], at: q.position, map: q.map, maps: [q.map] }];
       }

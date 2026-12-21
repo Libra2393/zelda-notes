@@ -2,8 +2,10 @@
 
 *(formerly Zelda Notes; renamed to keep Nintendo's trademarks out of the name. The mod's id stays `markt93/zelda-notes`, so installs keep updating.)*
 
-A companion inside the game for [Longshot](https://git.magicbean.dev/MagicBeanDev/Longshot) (Ocarina of Time): the
-official companion app's Map and My Play Data screens drawn over the game, read live from your own save.
+A companion inside the game for [Longshot](https://git.magicbean.dev/MagicBeanDev/Longshot) (Ocarina of Time): every
+area's map and your play data, read live from your own save. It started from the official companion app's Map and My
+Play Data screens, but it isn't a copy of them: where the game has more to tell, the mod shows it, aiming for the most
+complete picture of what there is to find.
 
 - **Opens** from the pause menu's System page (FIELD NOTES) or the `N` key (Minus + right stick); `N`, B or Esc close it.
 - **Every area's map**, with the game's own map picture: chests, Pieces of Heart, Gold Skulltulas, magic bean spots,
@@ -54,7 +56,7 @@ map screen for the area Link is in.
 
 ## How it differs from Longshot's own Progress window
 
-Longshot 4.2 has a Progress window of its own. Hero's Field Notes is the app's screens instead: each area's map with the pins
+Longshot 4.2 has a Progress window of its own. Hero's Field Notes is maps instead: each area's map with the pins
 where they really are (never moved to declutter), redraws of the maps the game never drew, rumors and exit names read
 from your own game at runtime, and any area browsable from anywhere. It needs no extracted game files (no romfs), and
 ships none.

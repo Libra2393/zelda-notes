@@ -2,6 +2,10 @@
 
 What's being built, what's open, and what each piece needs. Take an open item by saying so in its issue.
 
+**The principle (Mark, 2026-12-21):** the best, most complete information about the game, not a reproduction of the
+official companion app. The app is a reference and a starting point; where the game has more to tell (an exit the
+app leaves off, a completion item it doesn't track), the mod shows it. Pins still stay at their true places.
+
 ## Being built
 
 ### The live map (owner: Libra2393 with Claude and Muse)

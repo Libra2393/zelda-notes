@@ -16,7 +16,8 @@ official companion app's Map and My Play Data screens drawn over the game, read 
 - **Exits** named and pointed the way out, **Gossip Stones** with their rumors (read from your own game), hidden
   holes, Fairy Thoughts, Scarecrow spots, Business Scrubs and what they sell, and enemies.
 - **Extras the app doesn't show**, off until you turn them on in Filters: silver rupees, each one in the six dungeons
-  that have them, tallied beside the area's completion.
+  that have them, and the six loose small keys (Bottom of the Well, Shadow Temple, Gerudo Fortress's four), tallied
+  beside the area's completion.
 - **Nearest not yet got:** the closest few things Link still hasn't collected, on his map and floor, gettable ones
   first; choosing one selects its pin.
 - **Filters:** the app's categories, each on or off, including Exits, Great Fairies and Big Poes.
@@ -43,6 +44,9 @@ Known issues in this beta:
   it).
 - Lake Hylia shows "2 pins this build can't read".
 - Stacked enemy dots can select the wrong one.
+- Gerudo Fortress's four loose keys are matched to their "key taken" flags by number. That's very likely right but not
+  yet proven; if it's off, a key by the wrong cell would tick while you're partway through the fortress.
+- The Gerudo Fortress exit arrows sit inside the fortress, not at the gates.
 - The first open reads all 32 areas, which takes a little while on a busy PC.
 
 Being worked on: [docs/ROADMAP.md](docs/ROADMAP.md). The big one is the **live map**: our pins drawn on the game's own

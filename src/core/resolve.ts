@@ -158,7 +158,9 @@ async function wayOutBeside(p: Placement, read: ContentReader, all: () => Promis
  *   KokiriForest (828.3, 1225), LakeHylia (361.7, 1380), LonLonRanch (421.7, 1038.3), GerudoValley (30, 1012: no
  *   chevron there in the captures, which end at the screen's edge: the canyon's mouth, where its path leaves the map);
  *   SacredGrove-adult.jpg px: ForestTemple (462, 540), LostWood (460, 1690). The child captures put them the same. */
-export const APP_EXITS: Readonly<Record<string, readonly [number, number]>> = {
+//  A third number, where measured, is the app's arrow too: degrees clockwise from north, as a mapLabel's turn (where
+//  the anchor's own IconRotate disagrees with the app).
+export const APP_EXITS: Readonly<Record<string, readonly [number, number] | readonly [number, number, number]>> = {
   "HyruleField/Market": [8.5, -61.6],
   "HyruleField/KakarikoVillage": [305.0, -64.6],
   "HyruleField/ZoraRiver": [314.1, 137.6],
@@ -609,14 +611,17 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
       const turnRaw = g.mapLabel ? exitTurn(given, p.rotation,
         arrival && p.position ? [p.position[0] - arrival[0], p.position[2] - arrival[2]] : awayFrom(p, inArea))
         + (reversed && given !== undefined ? 180 : 0) : 0;
-      const turnOut = ((turnRaw % 360) + 360) % 360;
+      let turnOut = ((turnRaw % 360) + 360) % 360;
       // (an exit drawn where the app draws it: measured (APP_EXITS) by the place it leads to, else at its way out, else
       //  at its anchor; its arrow as its anchor's)
       let out: [number, number, number] | null = null;
       if (g.mapLabel && named !== null) {
         const key = reversed ? linkedKey(p, await every(p.map)()) : param(p, "Location");
         const app = typeof key === "string" ? APP_EXITS[`${spec.id}/${key}`] : undefined;
-        if (app) out = [app[0], p.position?.[1] ?? 0, app[1]];
+        if (app) {
+          out = [app[0], p.position?.[1] ?? 0, app[1]];
+          if (app.length === 3) turnOut = ((app[2] % 360) + 360) % 360;
+        }
         else out = await wayOutOf(p, named, read, ways(p.map)).catch(() => null);
       }
       if (debug && g.mapLabel && named !== null) debug(`${spec.id} exit ${p.id} "${named}": ${out ? `at ${JSON.stringify(out.map((n) => Math.round(n * 10) / 10))} (measured or its way out)` : "at its anchor (no way out of that name near)"}`);

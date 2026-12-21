@@ -481,6 +481,8 @@ export default {
     assert.equal(temple.floors[floorOf(temple.floors, crow)].name, "B3", "alone: by height");
     assert.equal(temple.floors[floorOf(temple.floors, crow, [crow, master])].name, "B4", "by the settled pin beside it");
     assert.equal(temple.floors[floorOf(temple.floors, far, [far, master])].name, "B3", "none near: by height");
+    const door = { ...crow, mapLabel: { turn: 0 } };
+    assert.equal(temple.floors[floorOf(temple.floors, door, [door, master])].name, "B3", "an exit: by its height, never a neighbour's");
     // (an area drawn on another's map, by area and map; where the drawing names its exits itself, ours aren't drawn)
     const shared: Record<string, Redraw> = {
       Field: { image: "images/maps/field.png", at },

@@ -31,7 +31,7 @@ export function floorOf(floors: readonly Floor[], pin: FloorPin, others?: readon
   return floorWhy(floors, pin, others).floor;
 }
 
-type FloorPin = { placements?: readonly string[]; room?: number; at?: readonly [number, number, number] };
+type FloorPin = { placements?: readonly string[]; room?: number; at?: readonly [number, number, number]; mapLabel?: unknown };
 
 /** How near a pin settled by places or room must be for a pin with only its height to share its floor: across, and in
  *  height (Shadow Temple's scarecrows, at B3's height over B4's rooms: Mark, pins only on their own floor). */
@@ -44,7 +44,9 @@ export function floorWhy(floors: readonly Floor[], pin: FloorPin, others?: reado
   if (settled) return settled;
   // (only its height: the floor of the nearest pin about it that its places or room settle, when there is one near
   //  enough; height alone put a scarecrow standing among B4's rooms on B3)
-  if (pin.at && others?.length) {
+  // (not an exit: it is at its doorway, on the floor its height says; a settled pin a floor above it, near across, put
+  //  the Deku Tree's and the Forest Temple's on the wrong floor)
+  if (pin.at && others?.length && !pin.mapLabel) {
     let best = -1, score = Infinity;
     for (const o of others) {
       if (o === pin || !o.at) continue;

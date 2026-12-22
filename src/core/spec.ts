@@ -96,7 +96,10 @@ export interface PinGroup {
   mapLabel?: { turn?: string; ownOnly?: true;
     /** Where an exit truly leads, where its anchor's Location says otherwise: by that Location (Zora River's dive names
      *  Kokiri Forest, and comes out in the Lost Woods: Mark). */
-    leadsTo?: Record<string, string> };
+    leadsTo?: Record<string, string>;
+    /** Places a hidden exit here is not drawn to, by its Location: Hyrule Field's anchor at the Gerudo Valley river,
+     *  inside Lake Hylia's zone, where the river only flows in (Mark). */
+    hiddenNotTo?: string[] };
   /** Pins with a done state that the app keeps out of an area's completion (an enemy: "Complete" once its kind is
    *  defeated, yet not part of the area's %). Tallied by kind, never in the area's total. */
   uncounted?: true;

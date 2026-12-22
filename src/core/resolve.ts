@@ -180,6 +180,19 @@ export const APP_EXITS: Readonly<Record<string, readonly [number, number] | read
   "HyruleField/GerudoValley": [-431.1, 145.5],
   "SacredGrove/ForestTemple": [-5.1, -156.9],
   "SacredGrove/LostWood": [-5.6, 121.3],
+  // Dec 22: Muse's app-capture chevron pixels and arrows (handoffs/zelda-notes/places-live-2026-12-22/MEASUREMENTS.md),
+  // each capture registered to our own dev screenshot of the same map art (SIFT, a similarity: 169 to 758 inliers at
+  // 0.4 to 0.6 px), that screenshot to the world by its picture's box (fitted to 5 drawn pins, within 4.2 px) and the
+  // map's frame. Kakariko's two eras agree within 0.6 u; Castle Town's Hyrule Field way within 0.2. Graveyard's
+  // Kakariko way sits just off the picture's west edge in the app, so at the drawn map's west edge here.
+  "KakarikoVillage/DeathMountainTrail": [-26.0, -75.0, 0],
+  "KakarikoVillage/HyruleField": [-167.9, 46.4, 270],
+  "KakarikoVillage/Graveyard": [65.5, 47.8, 90],
+  "KokiriForest/HyruleField": [-187.1, -48.1, 270],
+  "KokiriForest/LostWood": [-39.1, -106.9, 45],
+  "HyruleCastleTown/HyruleCastle": [-6.3, -63.5, 0],
+  "HyruleCastleTown/HyruleField": [-6.3, 95.5, 180],
+  "Graveyard/KakarikoVillage": [-64.8, -6.1, 270],
 };
 
 /** The Location key an exit's link names (its LocationArea's): where it leads, for APP_EXITS. */
@@ -530,6 +543,10 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
       const hidden = !!g.mapLabel && isOff(param(p, "IsVisible"));
       if (hidden && typeof param(p, "Location") !== "string") {
         if (debug) debug(`${spec.id} ${g.type}: ${p.id} not drawn: IsVisible false, and it names no place`);
+        continue;
+      }
+      if (hidden && g.mapLabel?.hiddenNotTo?.includes(String(param(p, "Location")))) {
+        if (debug) debug(`${spec.id} ${g.type}: ${p.id} not drawn: hidden, to ${String(param(p, "Location"))}, which this area's spec leaves out`);
         continue;
       }
       if (hidden) hiddenExits.add(p.id);

@@ -193,7 +193,10 @@
       "type": "song",
       "typeLabel": "Song",
       "select": {
-        "actors": []
+        "actors": [
+          "DestinationAnchor"
+        ],
+        "name": "Dm_MelodyGet_Forest_Position"
       },
       "one": {
         "item": "Item_Melody_ForestMinuet"

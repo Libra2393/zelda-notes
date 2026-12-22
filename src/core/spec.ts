@@ -65,7 +65,12 @@ export interface PinGroup {
   select: { actor?: string; actors?: string[]; actorPrefix?: string; param?: string;
     /** Only placements with no Name: the thing itself, not the copy an event places for its scene (a Gerudo thief's
      *  key: one on the floor, and a SmallKeyForEvent_NN the thief drops). */
-    unnamed?: true };
+    unnamed?: true;
+    /** Only the placement of this Name: a spot the game names for its own scene (Dm_MelodyGet_Fire_ShiekPosition, where
+     *  Sheik teaches the Bolero). */
+    name?: string;
+    /** Only placements whose parameter has this value (the Ice Cavern's chest whose GetEventName is the Serenade's). */
+    paramIs?: { key: string; value: string } };
   /** What a pin is called, in the player's language: the actor its parameter names (a chest's drop), the actor
    *  itself, or a message of the game's labelled by the placement's Name (a Gossip Stone's rumor). Left to the type and
    *  a number when the game names nothing. */

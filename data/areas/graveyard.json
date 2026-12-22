@@ -201,7 +201,10 @@
       "type": "song",
       "typeLabel": "Song",
       "select": {
-        "actors": []
+        "actors": [
+          "DestinationAnchor"
+        ],
+        "name": "Dm_MelodyGet_Sun_Child"
       },
       "one": {
         "item": "Item_Melody_SunSong"

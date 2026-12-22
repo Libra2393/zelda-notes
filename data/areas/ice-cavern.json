@@ -230,7 +230,13 @@
       "type": "song",
       "typeLabel": "Song",
       "select": {
-        "actors": []
+        "actors": [
+          "Obj_TBox_A_02_NoBake"
+        ],
+        "paramIs": {
+          "key": "GetEventName",
+          "value": "SageOfWater_MelodyGet_Water"
+        }
       },
       "one": {
         "item": "Item_Melody_WaterSerenade"

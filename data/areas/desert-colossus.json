@@ -200,7 +200,10 @@
       "type": "song",
       "typeLabel": "Song",
       "select": {
-        "actors": []
+        "actors": [
+          "DestinationAnchor"
+        ],
+        "name": "Dm_MelodyGet_Spilit_Sheik_pos"
       },
       "one": {
         "item": "Item_Melody_SpiritRequiem"

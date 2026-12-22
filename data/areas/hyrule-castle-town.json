@@ -176,7 +176,9 @@
       "type": "song",
       "typeLabel": "Song",
       "select": {
-        "actors": []
+        "actors": [
+          "Npc_Hylia_Sheik_Adult"
+        ]
       },
       "one": {
         "item": "Item_Melody_LightPrelude"

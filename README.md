@@ -19,8 +19,8 @@ complete picture of what there is to find.
   holes, Fairy Thoughts, Scarecrow spots, Business Scrubs and what they sell, and enemies.
 - **Beyond the app:** silver rupees, each one in the six dungeons
   that have them, the six loose small keys (Bottom of the Well, Shadow Temple, Gerudo Fortress's four), and the 13
-  songs where they're taught (Sheik's in the list, as the game places no one there), tallied beside the area's
-  completion.
+  songs where they're taught (at the teacher, or at the spot the game names for the song's scene; the Nocturne of
+  Shadow, which has none, in Kakariko's list), tallied beside the area's completion.
 - **Nearest not yet got:** the closest few things Link still hasn't collected, on his map and floor, gettable ones
   first; choosing one selects its pin.
 - **Filters:** the app's categories, each on or off, including Exits, Great Fairies and Big Poes.

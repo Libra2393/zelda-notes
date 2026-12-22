@@ -510,6 +510,8 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
       if (g.select.actorPrefix && !p.actor.startsWith(g.select.actorPrefix)) continue;
       if (g.select.param && !(p.params && g.select.param in p.params)) continue;
       if (g.select.unnamed && p.name) continue;
+      if (g.select.name && p.name !== g.select.name) continue;
+      if (g.select.paramIs && param(p, g.select.paramIs.key) !== g.select.paramIs.value) continue;
       // (an exit the game keeps off its map: IsVisible false)
       if (g.mapLabel && isOff(param(p, "IsVisible"))) {
         if (debug) debug(`${spec.id} ${g.type}: ${p.id} not drawn: IsVisible false`);
@@ -674,7 +676,7 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
       //  drawing's registration is our own measure of the ranch, not the game's data)
       if (!mine.length) {
         const all = placed.filter((p) => (!g.select.actors || g.select.actors.includes(p.actor))
-          && (!g.select.actor || p.actor === g.select.actor));
+          && (!g.select.actor || p.actor === g.select.actor) && (!g.select.name || p.name === g.select.name));
         const drawn = all.filter((p) => {
           const r = p.position ? REDRAWS[`${spec.id}/${p.map}`]?.at : undefined;
           return !!r && p.position![0] >= r.left && p.position![0] <= r.right && p.position![2] >= r.top && p.position![2] <= r.bottom;

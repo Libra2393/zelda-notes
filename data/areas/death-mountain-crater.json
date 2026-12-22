@@ -176,7 +176,10 @@
       "type": "song",
       "typeLabel": "Song",
       "select": {
-        "actors": []
+        "actors": [
+          "DestinationAnchor"
+        ],
+        "name": "Dm_MelodyGet_Fire_ShiekPosition"
       },
       "one": {
         "item": "Item_Melody_FireBolero"

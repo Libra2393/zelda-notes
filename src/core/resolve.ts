@@ -65,7 +65,8 @@ async function name(p: Placement, g: PinGroup, read: ContentReader): Promise<str
     return typeof t === "number" ? PLACE_KINDS[t] ?? "Place" : "Place";
   }
   if ("placeOfParam" in l) {
-    const key = param(p, l.placeOfParam);
+    const given = param(p, l.placeOfParam);
+    const key = typeof given === "string" ? g.mapLabel?.leadsTo?.[given] ?? given : given;
     return typeof key === "string" && key ? read.text("LocationMsg/Location.msbt", key) : null;
   }
   if ("messageOfName" in l) {

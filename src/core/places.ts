@@ -11,7 +11,7 @@ export const PLACE_KINDS: Readonly<Record<number, string>> = {
   14: "Goron Shop", 15: "Zora Shop", 16: "Potion Shop", 17: "Potion Shop", 18: "Bazaar", 19: "Bazaar",
   20: "Shooting Gallery", 21: "Shooting Gallery", 22: "Bombchu Bowling Alley", 23: "Treasure Chest Game",
   24: "House of Skulltula", 26: "Grave-Digging Tour", 27: "Diving Game", 28: "Fishing Pond",
-  29: "Granny's Potion Shop", 30: "Ghost Shop", 31: "Skull Kid", 32: "Running Man", 33: "Forest Stage",
+  29: "Granny's Potion Shop", 30: "Poe Collector", 31: "Skull Kid", 32: "Running Man", 33: "Forest Stage",
   34: "Magic Bean Seller", 35: "Carpenter's Cell", 36: "Carpenter's Cell", 37: "Carpenter's Cell",
 };
 

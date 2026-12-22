@@ -254,7 +254,10 @@
         "unreadable": "an exit is a place's name, not a thing to find"
       },
       "mapLabel": {
-        "turn": "IconRotate"
+        "turn": "IconRotate",
+        "leadsTo": {
+          "KokiriForest": "LostWood"
+        }
       },
       "onePerPlace": true,
       "info": true,

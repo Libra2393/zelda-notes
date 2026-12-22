@@ -216,6 +216,43 @@
       "besideCatalogue": true
     },
     {
+      "type": "place",
+      "typeLabel": "Place",
+      "select": {
+        "actors": [
+          "MapIconFacilityAnchor"
+        ],
+        "param": "MapIconFacilityIsOpen"
+      },
+      "label": {
+        "placeKind": "MapIconAnchorType"
+      },
+      "done": {
+        "flagOfParam": "MapIconFacilityIsOpen"
+      },
+      "onePerPlace": true,
+      "uncounted": true,
+      "besideCatalogue": true,
+      "sellsFrom": {
+        "actors": [
+          "Npc_Kokiri_001_Shop_Child",
+          "Npc_Kokiri_001_Shop_Adult",
+          "Npc_Kokiri_001_Shop_Child_ShortStock",
+          "Npc_Goron_011_Shop_Child",
+          "Npc_Goron_011_Shop_Adult",
+          "Npc_Zora_011_Shop_Child",
+          "Npc_Zora_011_Shop_Adult",
+          "Npc_Hylia_018_Shop_Child",
+          "Npc_Hylia_018_Shop_Adult",
+          "Npc_Hylia_020_Shop_Child",
+          "Npc_Hylia_020_Shop_Adult",
+          "Npc_Hylia_021_Shop_Child",
+          "Npc_Hylia_023_Shop_Child"
+        ],
+        "near": 25
+      }
+    },
+    {
       "type": "exit",
       "typeLabel": "Exit",
       "select": {

@@ -58,6 +58,12 @@ label = "Map: Exits"
 default = true
 
 [[settings]]
+id = "showPlaces"
+type = "toggle"
+label = "Map: Shops & Places"
+default = true
+
+[[settings]]
 id = "showFairies"
 type = "toggle"
 label = "Map: Great Fairies"

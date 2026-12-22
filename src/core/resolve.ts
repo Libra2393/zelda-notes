@@ -7,6 +7,7 @@ import { after } from "longshot/game";
 import type { ActorMessage, AreaSpec, Pin, PinGroup, RuleSpec } from "./spec.ts";
 import { cataloguePins, FACILITY, roomOf, type CatalogueReader } from "./catalogue.ts";
 import { REDRAWS } from "./redraws.ts";
+import { goodsOf, PLACE_KINDS } from "./places.ts";
 
 /** How the resolver reads the game: longshot/content's read in the game (gameContent), a fake of its own in tests. */
 export interface ContentReader {
@@ -17,6 +18,8 @@ export interface ContentReader {
   mapName(map: string): Promise<string | null>;
   /** A row of one of the game's tables (ActorInfo, GameActorInfo...), for the dev log's look at an unnamed drop. */
   row(table: string, key: string): Promise<unknown>;
+  /** An actor's component parameters (a shop keeper's "Shop": its goods), where the reader has them. */
+  component?(actor: string, name: string): Promise<unknown>;
 }
 
 export const gameContent: ContentReader = {
@@ -24,6 +27,7 @@ export const gameContent: ContentReader = {
   actorName: (actor) => read.actorName(actor),
   text: (file, label) => read.text(file, label),
   mapName: (map) => read.mapName(map),
+  component: (actor, name) => read.component(actor, name),
   row: (table, key) => read.row(table, key),
 };
 
@@ -56,6 +60,10 @@ async function name(p: Placement, g: PinGroup, read: ContentReader): Promise<str
   }
   if ("actor" in l) return read.actorName(p.actor);
   if ("text" in l) return l.text;
+  if ("placeKind" in l) {
+    const t = param(p, l.placeKind);
+    return typeof t === "number" ? PLACE_KINDS[t] ?? "Place" : "Place";
+  }
   if ("placeOfParam" in l) {
     const key = param(p, l.placeOfParam);
     return typeof key === "string" && key ? read.text("LocationMsg/Location.msbt", key) : null;
@@ -388,6 +396,7 @@ function actorsWanted(spec: RuleSpec): string[] | null {
     else if (g.select.actors) for (const a of g.select.actors) out.add(a);
     else return null;
     for (const a of g.coveredBy ?? []) out.add(a);
+    for (const a of g.sellsFrom?.actors ?? []) out.add(a);
   }
   if (spec.zone) out.add("LocationArea");
   return [...out];
@@ -613,6 +622,25 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
         }
         if (names.length) sold = `Sells: ${names.join(", ")}`;
       }
+      // (what the shop's keeper beside it sells: its Shop component's goods, by the game's names)
+      if (g.sellsFrom && p.position && read.component) {
+        let best: Placement | null = null, gap = g.sellsFrom.near;
+        for (const q of placed) {
+          if (q.map !== p.map || !q.position || !g.sellsFrom.actors.includes(q.actor)) continue;
+          const d = Math.hypot(q.position[0] - p.position[0], q.position[2] - p.position[2]);
+          if (d <= gap) { best = q; gap = d; }
+        }
+        if (best) {
+          const shop = await read.component(best.actor, "Shop").catch(() => null);
+          const names: string[] = [];
+          for (const item of goodsOf(shop)) {
+            const n = await read.actorName(item).catch(() => null);
+            if (n && !names.includes(n)) names.push(n);
+          }
+          if (names.length) sold = `Sells: ${names.join(", ")}`;
+          if (debug) debug(`${spec.id} ${g.type} ${p.id}: keeper ${best.actor} at ${gap.toFixed(1)}, ${names.length} goods`);
+        }
+      }
       const given = g.mapLabel?.turn ? param(p, g.mapLabel.turn) : undefined;
       const turnRaw = g.mapLabel ? exitTurn(given, p.rotation,
         arrival && p.position ? [p.position[0] - arrival[0], p.position[2] - arrival[2]] : awayFrom(p, inArea))
@@ -650,7 +678,9 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
           : "flagOfId" in g.done ? [{ flagOrPlacement: { flag: g.done.flagOfId + idDecimal(p.id), id: p.id } }]
           : "flagOfActor" in g.done ? [{ flag: p.actor.replace(g.done.flagOfActor.from, g.done.flagOfActor.to) }]
           : "flagOfName" in g.done && p.name ? [{ flag: g.done.flagOfName + p.name }]
-          : "flag" in g.done ? [{ flag: g.done.flag }] : [],
+          : "flag" in g.done ? [{ flag: g.done.flag }]
+          : "flagOfParam" in g.done && typeof param(p, g.done.flagOfParam) === "string"
+            ? [{ flag: param(p, g.done.flagOfParam) as string }] : [],
         ...(more ? { detail: more } : {}),
         ...(g.typeLabel ? { typeLabel: g.typeLabel } : {}),
         ...(shareOf.has(p.id) ? { shareId: shareOf.get(p.id) } : {}),

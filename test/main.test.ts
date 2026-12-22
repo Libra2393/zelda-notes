@@ -391,6 +391,30 @@ export default {
     assert.ok(a.uncounted && b.uncounted);
   } },
 
+  // a place the game marks with a facility anchor: its kind in the mod's words, done by the flag its anchor names, what
+  // the keeper beside it sells (made-up names)
+  "pins: places by their facility anchors, a shop's goods": { fake: true, run: async (_game, assert) => {
+    const reader: ContentReader = {
+      placements: async (m, a) => (m === "Town" ? [
+        { id: "00000000000000b1", actor: "MapIconFacilityAnchor", position: [0, 0, 0],
+          params: { MapIconAnchorType: 13, MapIconFacilityIsOpen: "Talked.Keeper" } },
+        { id: "00000000000000b2", actor: "MapIconFacilityAnchor", position: [50, 0, 50], params: { MapIconAnchorType: 99 } },
+        { id: "00000000000000b3", actor: "Keeper", position: [4, 0, 3] }].filter((p) => !a || p.actor === a) : null),
+      actorName: async (a) => ({ Shop_Nut: "Deku Nuts", Shop_Seed: "Deku Seeds" } as Record<string, string>)[a] ?? null,
+      row: async () => null, mapName: async () => null, text: async () => null,
+      component: async (a, n) => (a === "Keeper" && n === "Shop" ? { GoodsList: [
+        { Actor: "Work/Actor/Shop_Nut.engine__actor__ActorParam.gyml" }, { Actor: "Work/Actor/Shop_Seed.engine__actor__ActorParam.gyml" }] } : null),
+    };
+    const area = await resolveArea({ id: "Town", name: "Town", maps: ["Town"], source: "t", catalogue: { places: ["Town"] },
+      groups: [{ type: "place", typeLabel: "Place", select: { actors: ["MapIconFacilityAnchor"], param: "MapIconFacilityIsOpen" },
+        label: { placeKind: "MapIconAnchorType" }, done: { flagOfParam: "MapIconFacilityIsOpen" }, onePerPlace: true,
+        uncounted: true, besideCatalogue: true, sellsFrom: { actors: ["Keeper"], near: 25 } }] },
+      reader, undefined, async () => {}, { lines: async () => [], text: () => null });
+    assert.equal(area.pins.length, 1, "an anchor naming no flag is not a place");
+    const [p] = area.pins;
+    assert.deepEqual([p.label, p.requires, p.detail], ["Kokiri Shop", [{ flag: "Talked.Keeper" }], "Sells: Deku Nuts, Deku Seeds"]);
+  } },
+
   // made-up flags and families: the engine's rules, the unreadable ones shown rather than counted as 0, the medals
   "play data: sums, counts, single flags, rules and medals from the save": { fake: true, run: async (game, assert) => {
     const save: Record<string, number> = { "Kill.A": 3, "Kill.B": 0, "Kill.C": 12, "Met.X": 1, "Met.Y": 0, "Rupees": 250 };

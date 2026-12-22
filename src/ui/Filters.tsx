@@ -18,6 +18,7 @@ export const GROUPS: { name: string; categories: Category[] }[] = [
     { kinds: ["scarecrow"], setting: "showScarecrows", name: "Scarecrow Spots", icon: "images/icons/scarecrow.png" },
     { kinds: ["thought"], setting: "showThoughts", name: "Fairy Thoughts", icon: "images/icons/thought.png" },
     // (exits: the place names and arrows the mod draws; a name drawn into our own drawings stays, being the picture)
+    { kinds: ["place"], setting: "showPlaces", name: "Shops & Places", icon: "images/icons/place.png" },
     { kinds: ["exit"], setting: "showExits", name: "Exits", icon: null },
   ] },
   { name: "Characters", categories: [

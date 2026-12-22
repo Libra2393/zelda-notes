@@ -17,6 +17,8 @@ complete picture of what there is to find.
   Lon Lon Ranch drawn closer up ([docs/redrawn-maps.md](docs/redrawn-maps.md)).
 - **Exits** named and pointed the way out, **Gossip Stones** with their rumors (read from your own game), hidden
   holes, Fairy Thoughts, Scarecrow spots, Business Scrubs and what they sell, and enemies.
+- **Shops and places:** every shop, minigame, Great Fairy fountain and Gerudo cell the game marks on its maps, found
+  once the game would show its icon, with what each shop sells, read from your game.
 - **Beyond the app:** silver rupees, each one in the six dungeons
   that have them, the six loose small keys (Bottom of the Well, Shadow Temple, Gerudo Fortress's four), and the 13
   songs where they're taught (at the teacher, or at the spot the game names for the song's scene; the Nocturne of

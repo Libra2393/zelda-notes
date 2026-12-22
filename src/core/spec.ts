@@ -75,7 +75,7 @@ export interface PinGroup {
    *  itself, or a message of the game's labelled by the placement's Name (a Gossip Stone's rumor). Left to the type and
    *  a number when the game names nothing. */
   label?: { dropOf: string } | { actor: true } | { message: string } | { messageOfActor: ActorMessage }
-    | { messageOfName: string } | { text: string } | { placeOfParam: string };
+    | { messageOfName: string } | { text: string } | { placeOfParam: string } | { placeKind: string };
   /** Words added to the label in brackets, the mod's own: for each true parameter of the placement (Nocturnal:
    *  "night"), and the era when the area has both (its map's _Child or _Adult). */
   notes?: { params?: Record<string, string>; era?: boolean };
@@ -85,7 +85,7 @@ export interface PinGroup {
    *  save with only some taken); one flag for the whole group, for a group of one (a dungeon's loose key, by its room);
    *  or nothing readable yet (the pin shows as "?", saying why). */
   done: { placement: true } | { flagOfId: string; why?: string } | { flagOfActor: { from: string; to: string } }
-    | { flagOfName: string } | { flag: string }
+    | { flagOfName: string } | { flag: string } | { flagOfParam: string }
     | { unreadable: string };
   /** What a pin's card lists as sold, from the placement's parameters naming item actors (a Business Scrub's
    *  ShopItemActorName0..2), each named by the game. */
@@ -124,6 +124,9 @@ export interface PinGroup {
    *  first placement its select finds (the teacher), or on no map when none is placed (Sheik's songs: an event), in
    *  the list all the same. */
   one?: { item: string };
+  /** What the nearest of these actors (a shop's keeper) sells, within `near` on the same map: its Shop component's goods,
+   *  each named by the game, on the pin's card. */
+  sellsFrom?: { actors: string[]; near: number };
 }
 
 /** A message of the game's named after the placement's actor: the actor's name with `from` turned into `to`, then

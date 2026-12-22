@@ -18,6 +18,15 @@ export const PLACE_KINDS: Readonly<Record<number, string>> = {
 /** The kinds that are shops: only these take a keeper's goods (a shooting gallery beside a shop sells nothing). */
 export const SHOP_KINDS: readonly number[] = [1, 4, 13, 14, 15, 16, 17, 18, 19, 29, 30];
 
+/** A shop kind's keeper, where its anchor's flag doesn't name one (a FirstTalk flag): the actor whose Shop component
+ *  lists its goods. Its keeper stands inside, on an interior map an area doesn't read, so it's read by name (the
+ *  keeper actors the Dec 21 probe found, with the names the game gives them). Granny's isn't known yet. */
+export const SHOP_KEEPERS: Readonly<Record<number, string>> = {
+  1: "Npc_Hylia_023_Shop_Child", 4: "Npc_Hylia_021_Shop_Child", 16: "Npc_Hylia_020_Shop_Child",
+  17: "Npc_Hylia_020_Shop_Adult", 18: "Npc_Hylia_018_Shop_Child", 19: "Npc_Hylia_018_Shop_Adult",
+  30: "Npc_Hylia_048_BottleShop",
+};
+
 /** A Shop component's goods, as the game lists them (GoodsList, each a path to the item's actor param): the item
  *  actors, in order (Work/Actor/Shop_Bottle_RedPotion.engine__actor__ActorParam.gyml -> Shop_Bottle_RedPotion). */
 export function goodsOf(shop: unknown): string[] {

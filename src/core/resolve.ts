@@ -7,7 +7,7 @@ import { after } from "longshot/game";
 import type { ActorMessage, AreaSpec, Pin, PinGroup, RuleSpec } from "./spec.ts";
 import { cataloguePins, FACILITY, roomOf, type CatalogueReader } from "./catalogue.ts";
 import { REDRAWS } from "./redraws.ts";
-import { goodsOf, PLACE_KINDS, SHOP_KINDS } from "./places.ts";
+import { goodsOf, PLACE_KINDS, SHOP_KEEPERS, SHOP_KINDS } from "./places.ts";
 
 /** How the resolver reads the game: longshot/content's read in the game (gameContent), a fake of its own in tests. */
 export interface ContentReader {
@@ -531,7 +531,8 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
       const spot = p.position ? `${Math.round(p.position[0])},${Math.round(p.position[2])}` : null;
       const key = g.onePerActor ? `${g.type}:${p.actor}` : g.onePerName && p.name ? `${g.type}#${p.name}`
         : g.onePerPlace && spot ? `${g.type}@${spot}` : p.id;
-      if (seen.has(key)) {
+      // (a group of one thing, a song at a chest, takes its placement even when another group has it as a pin)
+      if (seen.has(key) && !g.one) {
         const again = pins.find((q) => (g.onePerActor ? q.type === g.type && actorOf.get(q.id) === p.actor
           : g.onePerName && p.name ? q.type === g.type && nameOf.get(q.id) === p.name
           : g.onePerPlace && spot ? q.type === g.type && spotOf.get(q.id) === spot : q.id === p.id));
@@ -626,11 +627,20 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
       const shopKind = g.sellsFrom?.onlyKinds ? param(p, g.sellsFrom.onlyKinds) : undefined;
       if (g.sellsFrom && p.position && read.component
         && (!g.sellsFrom.onlyKinds || (typeof shopKind === "number" && SHOP_KINDS.includes(shopKind)))) {
-        let best: Placement | null = null, gap = g.sellsFrom.near;
-        for (const q of placed) {
-          if (q.map !== p.map || !q.position || !g.sellsFrom.actors.includes(q.actor)) continue;
-          const d = Math.hypot(q.position[0] - p.position[0], q.position[2] - p.position[2]);
-          if (d <= gap) { best = q; gap = d; }
+        // (the keeper: the one its own flag names (HaveTalked.Npc_Kokiri_001_Shop_Child), else its kind's, else the
+        //  nearest on the map; a keeper inside, on an interior map the area doesn't read, is still read by name)
+        const open = g.done && "flagOfParam" in g.done ? param(p, g.done.flagOfParam) : undefined;
+        const byFlag = typeof open === "string" ? /Npc_[A-Za-z0-9]+_[0-9]+_Shop_(?:Child|Adult)/.exec(open)?.[0] : undefined;
+        const byKind = typeof shopKind === "number" ? SHOP_KEEPERS[shopKind] : undefined;
+        const named = byFlag ?? byKind;
+        let best: Placement | null = named ? { id: "", map: p.map, actor: named, position: p.position } : null;
+        let gap = named ? 0 : g.sellsFrom.near;
+        if (!named) {
+          for (const q of placed) {
+            if (q.map !== p.map || !q.position || !g.sellsFrom.actors.includes(q.actor)) continue;
+            const d = Math.hypot(q.position[0] - p.position[0], q.position[2] - p.position[2]);
+            if (d <= gap) { best = q; gap = d; }
+          }
         }
         if (best) {
           const shop = await read.component(best.actor, "Shop").catch(() => null);

@@ -6,6 +6,7 @@ import { read } from "longshot/content";
 import { after } from "longshot/game";
 import type { ActorMessage, AreaSpec, Pin, PinGroup, RuleSpec } from "./spec.ts";
 import { cataloguePins, FACILITY, roomOf, type CatalogueReader } from "./catalogue.ts";
+import { REDRAWS } from "./redraws.ts";
 
 /** How the resolver reads the game: longshot/content's read in the game (gameContent), a fake of its own in tests. */
 export interface ContentReader {
@@ -668,19 +669,18 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
     if (g.one) {
       const name = (await read.actorName(g.one.item).catch(() => null)) ?? g.typeLabel ?? g.type;
       let mine = pins.splice(before);
-      // (a teacher over or under the zone's box, in its bounds across: Malon in Lon Lon Ranch's house, above the
-      //  ranch's zone)
-      if (!mine.length && spec.zone && "in" in spec.zone) {
-        const across = inSpecZone(spec, placed, true).filter((p) => (!g.select.actors || g.select.actors.includes(p.actor))
+      // (a teacher outside the game's own volume of the place but within our drawing of it: Lon Lon Ranch's
+      //  LocationArea is only its west buildings, while Malon teaches Epona's Song in the corral, east of it. Our
+      //  drawing's registration is our own measure of the ranch, not the game's data)
+      if (!mine.length) {
+        const all = placed.filter((p) => (!g.select.actors || g.select.actors.includes(p.actor))
           && (!g.select.actor || p.actor === g.select.actor));
-        if (debug) {
-          const want = "in" in spec.zone ? spec.zone.in : "";
-          const zs = zonesOf(placed).filter((z) => z.name === want);
-          const all = placed.filter((p) => g.select.actors?.includes(p.actor) || p.actor === g.select.actor);
-          debug(`${spec.id} ${g.one.item}: none in the zone; ${across.length} in its bounds across; zones ${want}: ${zs.map((z) => `${JSON.stringify(z.at.map(Math.round))} size ${JSON.stringify(z.size.map(Math.round))} shape ${z.shape}`).join("; ")}; teachers: ${all.map((p) => `${p.map} ${JSON.stringify(p.position?.map(Math.round))}`).join("; ")}`);
-        }
-        const q = across[0];
-        if (q) mine = [{ id: q.id, type: g.type, label: name, requires: [], at: q.position, map: q.map, maps: [q.map] }];
+        const drawn = all.filter((p) => {
+          const r = p.position ? REDRAWS[`${spec.id}/${p.map}`]?.at : undefined;
+          return !!r && p.position![0] >= r.left && p.position![0] <= r.right && p.position![2] >= r.top && p.position![2] <= r.bottom;
+        });
+        if (debug) debug(`${spec.id} ${g.one.item}: none in the zone; ${drawn.length} within our drawing of it; teachers: ${all.map((p) => `${p.map} ${JSON.stringify(p.position?.map(Math.round))}`).join("; ")}`);
+        mine = drawn.map((q) => ({ id: q.id, type: g.type, label: name, requires: [], at: q.position, map: q.map, maps: [q.map] }));
       }
       const first = mine[0];
       // (on every map a placement of it is found on: Bonooru on both eras' Hyrule Field, at the first's spot)

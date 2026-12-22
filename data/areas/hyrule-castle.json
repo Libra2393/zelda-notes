@@ -177,7 +177,7 @@
       "typeLabel": "Song",
       "select": {
         "actors": [
-          "Npc_Hylia_Zelda_Child"
+          "Npc_Hylia_Impa_Child"
         ]
       },
       "one": {

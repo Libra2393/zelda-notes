@@ -188,9 +188,15 @@
           "Npc_Hylia_020_Shop_Child",
           "Npc_Hylia_020_Shop_Adult",
           "Npc_Hylia_021_Shop_Child",
-          "Npc_Hylia_023_Shop_Child"
+          "Npc_Hylia_023_Shop_Child",
+          "Npc_Hylia_048_BottleShop",
+          "Npc_Hylia_019_Shop_Child",
+          "Npc_Hylia_022_Shop_Child",
+          "Npc_Hylia_067_Shop_Child",
+          "Npc_Hylia_046_BottleShop_Child"
         ],
-        "near": 25
+        "near": 8,
+        "onlyKinds": "MapIconAnchorType"
       }
     },
     {

@@ -12,8 +12,11 @@ export const PLACE_KINDS: Readonly<Record<number, string>> = {
   20: "Shooting Gallery", 21: "Shooting Gallery", 22: "Bombchu Bowling Alley", 23: "Treasure Chest Game",
   24: "House of Skulltula", 26: "Grave-Digging Tour", 27: "Diving Game", 28: "Fishing Pond",
   29: "Granny's Potion Shop", 30: "Ghost Shop", 31: "Skull Kid", 32: "Running Man", 33: "Forest Stage",
-  34: "Magic Bean Seller", 35: "Carpenter's Cell", 36: "Carpenter's Cell", 37: "Carpenter's Cell", 38: "Carpenter's Cell",
+  34: "Magic Bean Seller", 35: "Carpenter's Cell", 36: "Carpenter's Cell", 37: "Carpenter's Cell",
 };
+
+/** The kinds that are shops: only these take a keeper's goods (a shooting gallery beside a shop sells nothing). */
+export const SHOP_KINDS: readonly number[] = [1, 4, 13, 14, 15, 16, 17, 18, 19, 29, 30];
 
 /** A Shop component's goods, as the game lists them (GoodsList, each a path to the item's actor param): the item
  *  actors, in order (Work/Actor/Shop_Bottle_RedPotion.engine__actor__ActorParam.gyml -> Shop_Bottle_RedPotion). */

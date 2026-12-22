@@ -125,8 +125,9 @@ export interface PinGroup {
    *  the list all the same. */
   one?: { item: string };
   /** What the nearest of these actors (a shop's keeper) sells, within `near` on the same map: its Shop component's goods,
-   *  each named by the game, on the pin's card. */
-  sellsFrom?: { actors: string[]; near: number };
+   *  each named by the game, on the pin's card; with `onlyKinds` (the parameter holding its place kind), only for the
+   *  kinds that are shops. */
+  sellsFrom?: { actors: string[]; near: number; onlyKinds?: string };
 }
 
 /** A message of the game's named after the placement's actor: the actor's name with `from` turned into `to`, then

@@ -258,6 +258,7 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
 }
 
 const STATE_TEXT: Record<PinState, string> = { done: "Collected", open: "Not collected yet", unknown: "Can't be read yet" };
+const PLACE_TEXT: Record<PinState, string> = { done: "Found", open: "Not found yet", unknown: "Can't be read yet" };
 // (the catalogue's word on an open pin: whether everything it takes is in hand)
 const LINE_TEXT: Record<"available" | "locked" | "done", string> = { available: "you can get it now", locked: "not yet", done: "" };
 
@@ -271,7 +272,7 @@ function PinCard(props: { r: AreaResult; id: string | null }) {
           <Text style={s.title}>{it.pin.label}</Text>
           {/* (a pin to find, not to collect: no state to tell, and never a "?": Mark's rule) */}
           {it.pin.info ? null : (
-          <Text>{MARK[it.state]} {STATE_TEXT[it.state]}{it.state === "open" && it.line ? ` — ${LINE_TEXT[it.line]}` : ""}{it.state === "unknown" && it.pin.why ? ` — ${it.pin.why}` : ""}</Text>
+          <Text>{MARK[it.state]} {(it.pin.type === "place" ? PLACE_TEXT : STATE_TEXT)[it.state]}{it.state === "open" && it.line ? ` — ${LINE_TEXT[it.line]}` : ""}{it.state === "unknown" && it.pin.why ? ` — ${it.pin.why}` : ""}</Text>
           )}
           {it.pin.reward ? <Text>Gives: {it.pin.reward}</Text> : null}
           {it.pin.needs ? <Text>Needs: {it.pin.needs}</Text> : null}
@@ -288,12 +289,13 @@ function PinCard(props: { r: AreaResult; id: string | null }) {
 function PinList(props: { pins: AreaResult["pins"]; onSelect: (id: string) => void }) {
   return (
       <PageBody page="pins" style={s.list}>
-        {props.pins.filter(({ pin }) => !pin.mapLabel).map(({ pin, state }) => (
+        {/* (exits listed too, after the rest: a field guide names every way out, Mark) */}
+        {[...props.pins.filter(({ pin }) => !pin.mapLabel), ...props.pins.filter(({ pin }) => pin.mapLabel)].map(({ pin, state }) => (
           <Pressable key={pin.id} focusRow style={s.item} onFocus={() => props.onSelect(pin.id)}>
             {/* (the name on its line and what it holds on the next, each one line: a row grows by lines, never wraps
                  one over the next) */}
             <Row gap="$space.2">
-              <Text style={s.line}>{pin.info ? (pin.covered ? "◦" : "•") : MARK[state]}</Text>
+              <Text style={s.line}>{pin.mapLabel ? "»" : pin.info ? (pin.covered ? "◦" : "•") : MARK[state]}</Text>
               <Column style={s.line}>
                 <Text style={state === "done" ? [s.line, s.dim] : s.line}>{pin.label}</Text>
                 {pin.reward ? <Text style={[s.line, s.dim, s.small]}>{pin.reward}</Text> : null}

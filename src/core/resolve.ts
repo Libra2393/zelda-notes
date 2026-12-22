@@ -7,7 +7,7 @@ import { after } from "longshot/game";
 import type { ActorMessage, AreaSpec, Pin, PinGroup, RuleSpec } from "./spec.ts";
 import { cataloguePins, FACILITY, roomOf, type CatalogueReader } from "./catalogue.ts";
 import { REDRAWS } from "./redraws.ts";
-import { goodsOf, PLACE_KINDS } from "./places.ts";
+import { goodsOf, PLACE_KINDS, SHOP_KINDS } from "./places.ts";
 
 /** How the resolver reads the game: longshot/content's read in the game (gameContent), a fake of its own in tests. */
 export interface ContentReader {
@@ -623,7 +623,9 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
         if (names.length) sold = `Sells: ${names.join(", ")}`;
       }
       // (what the shop's keeper beside it sells: its Shop component's goods, by the game's names)
-      if (g.sellsFrom && p.position && read.component) {
+      const shopKind = g.sellsFrom?.onlyKinds ? param(p, g.sellsFrom.onlyKinds) : undefined;
+      if (g.sellsFrom && p.position && read.component
+        && (!g.sellsFrom.onlyKinds || (typeof shopKind === "number" && SHOP_KINDS.includes(shopKind)))) {
         let best: Placement | null = null, gap = g.sellsFrom.near;
         for (const q of placed) {
           if (q.map !== p.map || !q.position || !g.sellsFrom.actors.includes(q.actor)) continue;

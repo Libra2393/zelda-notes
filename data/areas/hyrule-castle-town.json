@@ -173,23 +173,6 @@
       "besideCatalogue": true
     },
     {
-      "type": "song",
-      "typeLabel": "Song",
-      "select": {
-        "actors": [
-          "Npc_Hylia_Sheik_Adult"
-        ]
-      },
-      "one": {
-        "item": "Item_Melody_LightPrelude"
-      },
-      "done": {
-        "flag": "IsGet.Item_Melody_LightPrelude"
-      },
-      "uncounted": true,
-      "besideCatalogue": true
-    },
-    {
       "type": "place",
       "typeLabel": "Place",
       "select": {
@@ -383,6 +366,11 @@
   "catalogue": {
     "places": [
       "Market"
+    ]
+  },
+  "zone": {
+    "notIn": [
+      "TimeTemple"
     ]
   }
 }

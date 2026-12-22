@@ -496,6 +496,7 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
   const nameOf = new Map<string, string>();    // (a pin's placement Name, for one pin per name)
   const spotOf = new Map<string, string>();    // (a pin's rounded spot, for one pin per place)
   const beside = new Set<string>();   // (pins of groups kept beside the catalogue: a Fairy Thought)
+  const hiddenExits = new Set<string>();   // (exits the game hides on its own map, drawn as a guide would)
   const seen = new Set<string>();
   const dropsLooked = new Set<string>();
   for (const g of spec.groups) {
@@ -522,10 +523,15 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
       if (g.select.name && p.name !== g.select.name) continue;
       if (g.select.paramIs && param(p, g.select.paramIs.key) !== g.select.paramIs.value) continue;
       // (an exit the game keeps off its map: IsVisible false)
-      if (g.mapLabel && isOff(param(p, "IsVisible"))) {
-        if (debug) debug(`${spec.id} ${g.type}: ${p.id} not drawn: IsVisible false`);
+      // (an exit the game keeps off its own map, IsVisible false: drawn all the same when it names where it goes, as a
+      //  field guide lists every way out (Mark, Dec 22: Zora River's dive to the Lost Woods); one naming nowhere, or
+      //  the same way out as one the map draws, still isn't)
+      const hidden = !!g.mapLabel && isOff(param(p, "IsVisible"));
+      if (hidden && typeof param(p, "Location") !== "string") {
+        if (debug) debug(`${spec.id} ${g.type}: ${p.id} not drawn: IsVisible false, and it names no place`);
         continue;
       }
+      if (hidden) hiddenExits.add(p.id);
       // (found again on another era's map, or the same actor again in a group of one pin per actor: the same pin,
       //  there too)
       const spot = p.position ? `${Math.round(p.position[0])},${Math.round(p.position[2])}` : null;
@@ -650,6 +656,9 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
             if (n && !names.includes(n)) names.push(n);
           }
           if (names.length) sold = `Sells: ${names.join(", ")}`;
+          // (a keeper who buys what's in your bottles, the Poe Collector: his list is bottles, not goods)
+          else if (shop && typeof shop === "object" && (shop as Record<string, unknown>).IsBottleShop === true)
+            sold = "Buys what you bring in bottles";
           if (debug) debug(`${spec.id} ${g.type} ${p.id}: keeper ${best.actor} at ${gap.toFixed(1)}, ${names.length} goods`);
         }
       }
@@ -740,6 +749,14 @@ export async function resolveArea(spec: RuleSpec, read: ContentReader = gameCont
       };
       pins.push(pin);
       if (g.besideCatalogue) beside.add(pin.id);
+    }
+  }
+  // (a hidden exit that only repeats one the map draws, by its name: the drawn one stands)
+  for (let i = pins.length - 1; i >= 0; i--) {
+    const q = pins[i];
+    if (hiddenExits.has(q.id) && pins.some((o) => o !== q && o.type === q.type && !hiddenExits.has(o.id) && o.label === q.label)) {
+      if (debug) debug(`${spec.id} exit ${q.id} "${q.label}": hidden by the game, and the same as one drawn; not drawn twice`);
+      pins.splice(i, 1);
     }
   }
   // (a way in from outside the zone whose name the zone's own exits already draw: the zone's own stands, not both)

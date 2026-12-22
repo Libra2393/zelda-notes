@@ -19,6 +19,7 @@ import greatDekuTree from "../../data/areas/great-deku-tree.json" with { type: "
 import hauntedWasteland from "../../data/areas/haunted-wasteland.json" with { type: "json" };
 import hyruleCastle from "../../data/areas/hyrule-castle.json" with { type: "json" };
 import hyruleCastleTown from "../../data/areas/hyrule-castle-town.json" with { type: "json" };
+import templeOfTime from "../../data/areas/temple-of-time.json" with { type: "json" };
 import hyruleField from "../../data/areas/hyrule-field.json" with { type: "json" };
 import iceCavern from "../../data/areas/ice-cavern.json" with { type: "json" };
 import kakarikoVillage from "../../data/areas/kakariko-village.json" with { type: "json" };
@@ -54,6 +55,7 @@ export const AREA_FILES: Record<string, unknown> = {
   "data/areas/haunted-wasteland.json": hauntedWasteland,
   "data/areas/hyrule-castle.json": hyruleCastle,
   "data/areas/hyrule-castle-town.json": hyruleCastleTown,
+  "data/areas/temple-of-time.json": templeOfTime,
   "data/areas/hyrule-field.json": hyruleField,
   "data/areas/ice-cavern.json": iceCavern,
   "data/areas/kakariko-village.json": kakarikoVillage,

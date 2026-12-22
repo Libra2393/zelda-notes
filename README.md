@@ -34,7 +34,7 @@ complete picture of what there is to find.
 
 ## Status
 
-Beta (0.3.1). All 32 areas, field and dungeon, read from the Progress catalogue. Every area shows the game's map
+Beta (0.3.1). All 33 areas (the Temple of Time its own), field and dungeon, read from the Progress catalogue. Every area shows the game's map
 picture, or our redraw, with the pins on it in the game's own map icons; dungeons whole or floor by floor. Checked
 live on a 100% save and an in-progress save (December 2026).
 
@@ -52,7 +52,7 @@ Known issues in this beta:
 - Gerudo Fortress's four loose keys are matched to their "key taken" flags by number. That's very likely right but not
   yet proven; if it's off, a key by the wrong cell would tick while you're partway through the fortress.
 - The Gerudo Fortress exit arrows sit inside the fortress, not at the gates.
-- The first open reads all 32 areas, which takes a little while on a busy PC.
+- The first open reads all 33 areas, which takes a little while on a busy PC.
 
 Being worked on: [docs/ROADMAP.md](docs/ROADMAP.md). The big one is the **live map**: our pins drawn on the game's own
 map screen for the area Link is in.

@@ -342,7 +342,8 @@ function AreaList(props: { areas: readonly ShippedSpec[]; focus: number; debug?:
       <PageBody page="areas" style={s.list}>
         <Grid columns={2} gap="$space.2">
           {found.map((i) => (
-            <AreaRow key={props.areas[i].id} spec={props.areas[i]} focus={i === props.focus} debug={props.debug}
+            <AreaRow key={props.areas[i].id} spec={props.areas[i]} debug={props.debug}
+              focus={found.includes(props.focus) ? i === props.focus : i === found[0]}
               onPress={() => props.onPick(i)} />
           ))}
         </Grid>

@@ -4,13 +4,13 @@
 
 import longshot from "longshot";
 import dev from "longshot/dev";
-import { pauseMenu, state } from "longshot/game";
+import { after, pauseMenu, state } from "longshot/game";
 import { action, pad } from "longshot/input";
 import { checked } from "longshot/items";
 import { mount, type Mounted } from "longshot/ui";
 import log from "longshot/log";
 import type { ShippedSpec } from "./core/spec.ts";
-import { areaOfMap, loadAreas, retryFailed } from "./core/areas.ts";
+import { areaOfMap, loadAreas, retryFailed, shownForList } from "./core/areas.ts";
 import { watchLink } from "./core/linkPlace.ts";
 import { NotesWindow } from "./ui/NotesWindow.tsx";
 import { forgetPlacements, placementChanged } from "./core/gameReader.ts";
@@ -77,9 +77,19 @@ loadAreas().then(
     areas = a;
     log.info(`${a.length} area(s): ${a.map((x) => x.id).join(", ")}`);
     if (win?.isOpen) win.update(view());   // opened before the areas were read: show them now
+    readAhead();
   },
   (e) => log.warn(`no areas: ${String(e)}`),
 );
+
+// The areas read while the game runs, before the window first opens (Mark, Dec 23: the list ready when it opens): once a
+// save is in (Link on a map), every area's quick read for its completion, then its whole read, one at a time and each
+// spread over frames, as the list would ask for them.
+function readAhead(): void {
+  if (!state().map) { after(2, readAhead); return; }
+  for (const a of areas) shownForList(a, debug);
+  log.info(`reading the ${areas.length} areas ahead, while the game runs`);
+}
 
 loadPlayData().then(
   (p) => { playData = p; log.info(`play data: ${p.spec ? p.spec.stats.length : 0} stats, ${Object.keys(p.families).length} name lists`); if (win?.isOpen) win.update(view()); },

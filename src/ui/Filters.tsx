@@ -3,7 +3,7 @@
 // runs and the settings page shows them too. Events, the app's last one, comes when Hero's Field Notes has it.
 
 import { Icon, Image, Text, styles, useSetting } from "longshot/ui";
-import { Button, Column, PageBody, Row } from "longshot/ui/kit";
+import { Button, Checkbox, Column, PageBody, Row } from "longshot/ui/kit";
 import type { SettingId } from "longshot";
 import type { AreaResult } from "../core/evaluate.ts";
 
@@ -70,10 +70,12 @@ function Toggle(props: { c: Category }) {
     : props.c.icon.startsWith("mapIcon:")
     ? <Icon mapIcon={props.c.icon.slice(8)} style={{ size: { width: 28, height: 28 } }} />
     : <Image src={props.c.icon} style={{ size: { width: 28, height: 28 } }} />;
+  // (Longshot's own checkbox row, the category's icon before it)
   return (
-    <Button style={s.tile} onPress={() => set(!shown as never)}>
-      <Row gap="$space.2">{icon}<Text>{`${shown ? "● " : "○ "}${props.c.name}`}</Text></Row>
-    </Button>
+    <Row gap="$space.2" style={s.tile}>
+      {icon}
+      <Checkbox label={props.c.name} value={shown} onChange={(v) => set(v as never)} help={`Show ${props.c.name} on the map`} />
+    </Row>
   );
 }
 
@@ -87,14 +89,12 @@ export function FiltersPanel(props: { onClose: () => void }) {
         <Button onPress={props.onClose}>Close</Button>
       </Row>
       <Text style={[s.group, s.line]}>Completion Progress</Text>
-      <Row gap="$space.2" style={s.line}>
-        <Button onPress={() => setCompletion(1 as never)}>{`${(completion as unknown) === 1 ? "● " : ""}Incomplete only`}</Button>
-        <Button onPress={() => setCompletion(0 as never)}>{`${(completion as unknown) !== 1 ? "● " : ""}All`}</Button>
-      </Row>
+      <Checkbox label="Incomplete only" value={(completion as unknown) === 1} style={s.line}
+        onChange={(v) => setCompletion((v ? 1 : 0) as never)} help="Hide what you've already collected" />
       {GROUPS.map((g) => (
-        <Column key={g.name} gap="$space.2" style={s.line}>
+        <Column key={g.name} gap="$space.1" style={s.line}>
           <Text style={s.group}>{g.name}</Text>
-          <Row gap="$space.2" wrap>{g.categories.map((c) => <Toggle key={c.setting} c={c} />)}</Row>
+          {g.categories.map((c) => <Toggle key={c.setting} c={c} />)}
         </Column>
       ))}
     </PageBody>

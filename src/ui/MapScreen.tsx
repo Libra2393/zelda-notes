@@ -11,7 +11,7 @@ import { nearestOpen } from "../core/nearest.ts";
 import { state } from "longshot/game";
 import { linkPlace } from "../core/linkPlace.ts";
 import { event } from "longshot/mods";
-import { Button, Card, Column, Divider, Grid, PageBody, Progress, Row } from "longshot/ui/kit";
+import { Badge, Button, Card, Column, Divider, Fact, Grid, HelpLine, PageBody, Progress, Row, SearchField, searchItems } from "longshot/ui/kit";
 import { Pressable } from "longshot/ui";
 import type { AreaSpec, ShippedSpec } from "../core/spec.ts";
 import { evaluateArea, type AreaResult, type PinState } from "../core/evaluate.ts";
@@ -219,10 +219,9 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
       {/* (the tallies on one line, wrapping: the map gets the height) */}
       <Row gap="$space.4" wrap>
         {r.byType.filter((t) => !extraOff(t.type)).map((t) => (
-          <Row key={t.type} gap="$space.1">
-            <Text style={s.type}>{CATEGORY[t.type] ?? t.label ?? t.type}</Text>
-            <Text>{t.info ? `${t.total}` : `${t.done} / ${t.total}`}</Text>
-          </Row>
+          <Badge key={t.type} tone={!t.info && t.total > 0 && t.done === t.total ? "accent" : "plain"}>
+            {`${CATEGORY[t.type] ?? t.label ?? t.type} ${t.info ? `${t.total}` : `${t.done} / ${t.total}`}`}
+          </Badge>
         ))}
       </Row>
       {near.length ? (
@@ -253,6 +252,8 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
           {pinList}
         </Column>
       )}
+      {/* (Longshot's help line: the focused control's help, else the controls) */}
+      <HelpLine placeholder="B or N: close · D-pad or right stick: walk the pins · A: choose" />
     </Column>
   );
 }
@@ -271,13 +272,15 @@ function PinCard(props: { r: AreaResult; id: string | null }) {
         <Column gap="$space.1">
           <Text style={s.title}>{it.pin.label}</Text>
           {/* (a pin to find, not to collect: no state to tell, and never a "?": Mark's rule) */}
+          {/* (Longshot's fact rows: a label and its value) */}
           {it.pin.info ? null : (
-          <Text>{MARK[it.state]} {(it.pin.type === "place" ? PLACE_TEXT : STATE_TEXT)[it.state]}{it.state === "open" && it.line ? ` — ${LINE_TEXT[it.line]}` : ""}{it.state === "unknown" && it.pin.why ? ` — ${it.pin.why}` : ""}</Text>
+          <Fact label="State" value={`${MARK[it.state]} ${(it.pin.type === "place" ? PLACE_TEXT : STATE_TEXT)[it.state]}${it.state === "open" && it.line ? ` — ${LINE_TEXT[it.line]}` : ""}${it.state === "unknown" && it.pin.why ? ` — ${it.pin.why}` : ""}`} />
           )}
-          {it.pin.reward ? <Text>Gives: {it.pin.reward}</Text> : null}
-          {it.pin.needs ? <Text>Needs: {it.pin.needs}</Text> : null}
-          {it.pin.detail ? <Text style={s.dim}>{it.pin.detail}</Text> : null}
-          <Text style={s.dim}>{it.pin.typeLabel ?? it.pin.type}</Text>
+          {it.pin.reward ? <Fact label="Gives" value={it.pin.reward} /> : null}
+          {it.pin.needs ? <Fact label="Needs" value={it.pin.needs} /> : null}
+          {it.pin.detail?.startsWith("Sells: ") ? <Fact label="Sells" value={it.pin.detail.slice(7)} />
+            : it.pin.detail ? <Text style={s.dim}>{it.pin.detail}</Text> : null}
+          <Fact label="Kind" value={it.pin.typeLabel ?? it.pin.type} />
         </Column>
       ) : (
         <Text style={s.dim}>Move to a pin on the map to see what it is.</Text>
@@ -325,16 +328,26 @@ function AreaRow(props: { spec: ShippedSpec; focus: boolean; debug?: (line: stri
 /** Every area with its completion, as the app's Map opens; choosing one opens it. */
 function AreaList(props: { areas: readonly ShippedSpec[]; focus: number; debug?: (line: string) => void;
   onPick: (i: number) => void }) {
+  // (Longshot's search field: type to find an area by its name; empty shows them all)
+  const [query, setQuery] = useState("");
+  const items = props.areas.map((a, i) => ({ label: a.name, i }));
+  const found = query.trim() ? searchItems(query, items).map((x) => x.i) : items.map((x) => x.i);
   return (
     <Column style={s.body}>
-      <Column style={s.head}><Text style={s.title}>Areas</Text></Column>
+      <Column style={s.head}>
+        <Text style={s.title}>Areas</Text>
+        <SearchField value={query} onChange={setQuery} label="Find an area" placeholder="Find an area"
+          keyboardLabel="Keyboard" spaceLabel="Space" deleteLabel="Delete" />
+      </Column>
       <PageBody page="areas" style={s.list}>
         <Grid columns={2} gap="$space.2">
-          {props.areas.map((a, i) => (
-            <AreaRow key={a.id} spec={a} focus={i === props.focus} debug={props.debug} onPress={() => props.onPick(i)} />
+          {found.map((i) => (
+            <AreaRow key={props.areas[i].id} spec={props.areas[i]} focus={i === props.focus} debug={props.debug}
+              onPress={() => props.onPick(i)} />
           ))}
         </Grid>
       </PageBody>
+      <HelpLine placeholder="B or N: close · A: open an area" />
     </Column>
   );
 }

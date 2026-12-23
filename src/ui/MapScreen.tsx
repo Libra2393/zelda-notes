@@ -16,7 +16,7 @@ import { Pressable } from "longshot/ui";
 import type { AreaSpec, ShippedSpec } from "../core/spec.ts";
 import { evaluateArea, type AreaResult, type PinState } from "../core/evaluate.ts";
 import { gameReader } from "../core/gameReader.ts";
-import { areaStore, shown } from "../core/areas.ts";
+import { areaStore, shown, shownForList } from "../core/areas.ts";
 
 export const s = styles({
   // rounded as the game's own panels are
@@ -312,7 +312,7 @@ function PinList(props: { pins: AreaResult["pins"]; onSelect: (id: string) => vo
 
 /** One area's line in the list: its name and completion, read from the game as the list shows it. */
 function AreaRow(props: { spec: ShippedSpec; focus: boolean; debug?: (line: string) => void; onPress: () => void }) {
-  const now = shown(props.spec, props.debug);
+  const now = shownForList(props.spec, props.debug);
   const r = useGame(() => evaluateArea(now.area, gameReader), same);
   const value = now.failed ? "!" : now.loading ? "…" : `${r.percent}%`;
   return (
@@ -361,7 +361,7 @@ export function MapScreen(props: { areas: readonly ShippedSpec[]; start: number;
   const [last, setLast] = useState(Math.max(0, props.start));
   useSyncExternalStore(areaStore.subscribe, areaStore.version);
   const at = open === null ? null : Math.min(open, props.areas.length - 1);
-  const current = at !== null && at >= 0 ? shown(props.areas[at], props.debug) : null;
+  const current = at !== null && at >= 0 ? shown(props.areas[at], props.debug, true) : null;
   if (props.areas.length === 0) return <Text>Reading the areas…</Text>;
   return current !== null && at !== null ? (
     <AreaView key={props.areas[at].id} area={current.area} loading={current.loading} failed={current.failed}

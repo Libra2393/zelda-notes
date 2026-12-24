@@ -698,7 +698,7 @@ export default {
       assert.ok(at[0] > -534 && at[0] < 488 && at[1] > -171 && at[1] < 565, `${k} inside the map`);
     }
     for (const k of ["ForestTemple", "LostWood"]) assert.ok(APP_EXITS[`SacredGrove/${k}`], `Sacred Grove's way to ${k}`);
-    assert.equal(Object.keys(APP_EXITS).length, 17, "kept short: only where the game's data doesn't put it right");
+    assert.equal(Object.keys(APP_EXITS).length, 27, "kept short: only where the game's data doesn't put it right");
   } },
   // the nearest not yet got from where Link stands (made-up pins): open ones on his map, gettable first, nearest first
   "nearest not yet got": { fake: true, run: async (_game, assert) => {

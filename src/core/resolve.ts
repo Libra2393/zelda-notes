@@ -193,6 +193,19 @@ export const APP_EXITS: Readonly<Record<string, readonly [number, number] | read
   "HyruleCastleTown/HyruleCastle": [-6.3, -63.5, 0],
   "HyruleCastleTown/HyruleField": [-6.3, 95.5, 180],
   "Graveyard/KakarikoVillage": [-64.8, -6.1, 270],
+  // Dec 24, the second batch the same way (228 to 724 inliers at 0.3 to 0.7 px; both eras agree within 0.2 u where both
+  // were captured, the Crater's way down within 9 u, its mean here). Death Mountain Trail's captures still don't
+  // register, and Kokiri's adult capture (a filters panel over it) disagrees with its child one, so neither is used.
+  "DeathMountainCrater/FireTemple": [-3.0, -61.8, 0],
+  "DeathMountainCrater/GoronCity": [-88.9, -38.6, 270],
+  "DeathMountainCrater/DeathMountainTrail": [36.3, 87.3, 135],
+  "ZoraDomain/ZoraRiver": [-21.0, -60.5, 0],
+  "ZoraDomain/ZoraFountain": [120.8, 23.9, 90],
+  "ZoraDomain/LakeHylia": [-13.1, 2.4, 270],
+  "ZoraFountain/ZoraDomain": [-46.3, -30.6, 270],
+  "ZoraRiver/KokiriForest": [162.6, -6.3, 180],
+  "ZoraRiver/ZoraDomain": [201.5, -54.2, 90],
+  "HyruleCastle/Market": [14.0, 22.8, 225],
 };
 
 /** The Location key an exit's link names (its LocationArea's): where it leads, for APP_EXITS. */

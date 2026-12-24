@@ -1,29 +1,37 @@
-// The right stick as the player holds it, for the map's pin walk. While Hero's Field Notes holds the controller, the
-// filter that keeps it from the game sees it first, each game frame, and notes it here; pad.state() is the other way
-// to read it (and the only one when the filter isn't on).
+// The sticks as the player holds them, for the map's pin walk: either stick walks the pins (Mark: Longshot's own menus
+// take the stick, so players reach for it). While Hero's Field Notes holds the controller, the filter that keeps it from
+// the game sees them first, each game frame, and notes them here; pad.state() is the other way to read them (and the
+// only one when the filter isn't on).
 
 import { pad } from "longshot/input";
 
-let seen: { x: number; y: number; at: number } | null = null;
+type Axes = { x: number; y: number };
+let seen: { left: Axes; right: Axes; at: number } | null = null;
 
-/** The filter's view of the right stick this game frame. */
-export function noteRightStick(x: number, y: number): void {
-  seen = { x, y, at: Date.now() };
+/** The filter's view of both sticks this game frame. */
+export function noteSticks(left: Axes, right: Axes): void {
+  seen = { left: { x: left.x, y: left.y }, right: { x: right.x, y: right.y }, at: Date.now() };
 }
 
 /** Forget the filter's view (the filter is off). */
-export function clearRightStick(): void {
+export function clearSticks(): void {
   seen = null;
 }
 
-/** The right stick, up positive: the filter's view while it is recent, else pad.state()'s; null with no
+/** The stick pushed further, up positive: the filter's view while it is recent, else pad.state()'s; null with no
  *  controller. */
-export function rightStick(): { x: number; y: number; from: "filter" | "state" } | null {
-  if (seen && Date.now() - seen.at < 250) return { x: seen.x, y: seen.y, from: "filter" };
-  try {
-    const s = pad.state();
-    return s.connected ? { x: s.right.x, y: s.right.y, from: "state" } : null;
-  } catch {
-    return null;
+export function walkStick(): { x: number; y: number; from: "filter" | "state"; which: "left" | "right" } | null {
+  let left: Axes, right: Axes, from: "filter" | "state";
+  if (seen && Date.now() - seen.at < 250) { left = seen.left; right = seen.right; from = "filter"; }
+  else {
+    try {
+      const s = pad.state();
+      if (!s.connected) return null;
+      left = s.left; right = s.right; from = "state";
+    } catch {
+      return null;
+    }
   }
+  const l = Math.hypot(left.x, left.y), r = Math.hypot(right.x, right.y);
+  return l > r ? { x: left.x, y: left.y, from, which: "left" } : { x: right.x, y: right.y, from, which: "right" };
 }

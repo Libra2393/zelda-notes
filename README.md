@@ -10,7 +10,7 @@ complete picture of what there is to find.
 - **Opens** from the pause menu's System page (FIELD NOTES) or the `N` key (Minus + right stick); `N`, B or Esc close it.
 - **Every area's map**, with the game's own map picture: chests, Pieces of Heart, Gold Skulltulas, magic bean spots,
   Big Poes and fairies, each with its name, what it holds, what it needs ("Hookshot - Adult Link") and whether you can
-  get it now. The D-pad or the right stick walks the pins; the Child / Adult buttons switch an area's era. Browse any
+  get it now. The D-pad or either stick walks the pins; the Child / Adult buttons switch an area's era. Browse any
   area from anywhere, not just the one Link is in.
 - **Redrawn maps where the game has none:** Gerudo Training Ground, Inside Ganon's Castle, and the Lost Woods and the
   Mirage Desert as route maps that show the way through, drawn from scratch in the app's style, plus Lake Hylia and

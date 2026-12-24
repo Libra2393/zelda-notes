@@ -14,7 +14,7 @@ import { areaOfMap, loadAreas, retryFailed, shownForList } from "./core/areas.ts
 import { watchLink } from "./core/linkPlace.ts";
 import { NotesWindow } from "./ui/NotesWindow.tsx";
 import { forgetPlacements, placementChanged } from "./core/gameReader.ts";
-import { clearRightStick, noteRightStick } from "./ui/stick.ts";
+import { clearSticks, noteSticks } from "./ui/stick.ts";
 import { loadPlayData, type PlayDataFiles } from "./core/playdataFiles.ts";
 
 let areas: ShippedSpec[] = [];
@@ -42,7 +42,7 @@ function takeController(): void {
   if (capture) return;
   try {
     capture = pad.intercept((draft) => {
-      noteRightStick(draft.right.x, draft.right.y);   // (the map's pin walk reads it from here)
+      noteSticks(draft.left, draft.right);   // (the map's pin walk reads them from here)
       draft.cancel();
     }, { exclusive: true });
   } catch (e) {

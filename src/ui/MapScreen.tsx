@@ -253,7 +253,7 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
         </Column>
       )}
       {/* (Longshot's help line: the focused control's help, else the controls) */}
-      <HelpLine placeholder="B or N: close · D-pad or right stick: walk the pins · A: choose" />
+      <HelpLine placeholder="B or N: close · D-pad or either stick: walk the pins · A: choose" />
     </Column>
   );
 }

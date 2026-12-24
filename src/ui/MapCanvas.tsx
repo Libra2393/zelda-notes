@@ -5,7 +5,7 @@
 
 import { Box, Canvas, Pressable, styles, useEffect, useFrame, useRef, useState } from "longshot/ui";
 import { after } from "longshot/time";
-import { rightStick } from "./stick.ts";
+import { walkStick } from "./stick.ts";
 import type { AreaResult, PinState } from "../core/evaluate.ts";
 import { dungeonView, fitPicture, floorOf, floorWhy, project, type Floor, type MapFrame } from "../core/mapinfo.ts";
 
@@ -188,19 +188,19 @@ export function nextPin(pins: readonly Placed[], from: Placed | null, dx: number
   return null;
 }
 
-/** The right stick walks the pins (as it will on the game's own map, where the left stick pans): a push past half
+/** Either stick walks the pins, the one pushed further: a push past half
  *  moves to the next pin that way, held it moves again every quarter second. */
 function useStickWalk(pins: readonly Placed[], selected: string | null, onSelect: (id: string) => void,
   debug?: (line: string) => void) {
   const held = useRef({ on: false, wait: 0, told: 0 });
   useFrame((f) => {
-    const st = rightStick();
+    const st = walkStick();
     if (!st) return;
     const x = st.x, y = -st.y;   // (the stick's up is positive; the screen's down is)
     const far = Math.hypot(x, y) > 0.5;
     if (debug && far && Date.now() - held.current.told > 1000) {   // (dev: what the walk sees, once a second at most)
       held.current.told = Date.now();
-      debug(`stick walk: right (${st.x.toFixed(2)}, ${st.y.toFixed(2)}) from ${st.from}; ${pins.length} pins to walk`);
+      debug(`stick walk: ${st.which} (${st.x.toFixed(2)}, ${st.y.toFixed(2)}) from ${st.from}; ${pins.length} pins to walk`);
     }
     if (!far) { held.current.on = false; return; }
     if (held.current.on) {
@@ -211,6 +211,7 @@ function useStickWalk(pins: readonly Placed[], selected: string | null, onSelect
     held.current.wait = 0.25;
     const from = pins.find((p) => p.id === selected) ?? null;
     const next = nextPin(pins, from, x, y);
+    if (debug) debug(`stick walk: ${st.which} pushed; from ${from?.id ?? "the middle"} to ${next?.id ?? "nothing that way"}`);
     if (next) onSelect(next.id);
   });
 }

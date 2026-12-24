@@ -54,15 +54,17 @@ export const CATEGORY: Record<string, string> = {
 
 const MARK: Record<PinState, string> = { done: "✓", open: "○", unknown: "?" };
 
-/** One line per reason the area's "?" pins can't be read: the rule's own reason, else the build's. */
+/** One line per kind and reason the area's "?" pins can't be read (the rule's own reason, else the build's), naming
+ *  the kind so the line says which pins they are. */
 function unreadable(r: AreaResult): string[] {
   const by = new Map<string, number>();
   for (const { pin, state } of r.pins)
     if (state === "unknown" && !pin.info) {
-      const why = pin.why ?? "this build can't read them";
-      by.set(why, (by.get(why) ?? 0) + 1);
+      const kind = pin.typeLabel ?? CATEGORY[pin.type] ?? pin.type;
+      const line = `${kind}: ${pin.why ?? "this build can't read them"}`;
+      by.set(line, (by.get(line) ?? 0) + 1);
     }
-  return [...by].map(([why, n]) => `? ${n} pin${n === 1 ? "" : "s"}: ${why}`);
+  return [...by].map(([line, n]) => `? ${n} × ${line}`);
 }
 
 function same(a: AreaResult, b: AreaResult): boolean {

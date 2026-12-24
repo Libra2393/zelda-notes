@@ -47,12 +47,14 @@ export function PlayDataScreen(props: { files: PlayDataFiles | null; read: FlagR
   const sections: string[] = [];
   for (const st of data.stats) if (!sections.includes(st.spec.section)) sections.push(st.spec.section);
   const earned = data.medals.filter((m) => (m.tier ?? 0) > 0).length;
+  // (a medal whose number or tiers aren't known yet can't be earned: the count says how many can be told)
+  const told = data.medals.filter((m) => m.tier !== null).length;
   return (
     <Column style={base.body}>
       <Column style={base.head}>
         <Row justify="between">
           <Text style={base.title}>My Play Data</Text>
-          <Text style={base.percent}>{earned} / {data.medals.length} medals</Text>
+          <Text style={base.percent}>{earned} / {told} medals{told < data.medals.length ? ` (${data.medals.length - told} not known yet)` : ""}</Text>
         </Row>
         {data.draft ? <Text style={base.draft}>Draft — not checked against the app yet</Text> : null}
       </Column>

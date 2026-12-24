@@ -15,6 +15,23 @@ export const MEDAL_TIMES: Record<FoeClass, Record<Medal, number>> = {
   trial: { Bronze: 1200, Silver: 900, Gold: 720, Master: 540 },
 };
 
+/** The app's own times for a foe, where published (Game8's per-foe guides, read by Muse 2026-12-24): Mark chose them
+ *  over ours (Dec 24: "The stricter times are better because the game isn't that hard"). Bronze, Silver, Gold,
+ *  Master in seconds. A foe not listed yet keeps its class's times above. */
+export const FOE_TIMES: Readonly<Record<string, readonly [number, number, number, number]>> = {
+  Enemy_DungeonBoss_Gohma: [90, 60, 40, 20],
+  Enemy_DungeonBoss_Dodongo: [90, 60, 40, 20],
+  Enemy_DungeonBoss_BongoBongo: [120, 90, 60, 45],
+  Enemy_DungeonBoss_PhantomGanon: [180, 150, 120, 100],
+  Enemy_DungeonBoss_Ganondorf: [240, 210, 180, 150],
+  Enemy_MiddleBoss_DarkLink: [90, 60, 40, 20],
+  Enemy_Stalfos: [60, 45, 30, 15],
+  Enemy_IronKnuckle_Silver: [60, 40, 20, 10],
+  Enemy_MiddleBoss_IronKnuckle_Nabooru: [60, 45, 30, 20],
+  Enemy_MiddleBoss_Poe_Meg: [60, 45, 30, 15],
+  Enemy_MiddleBoss_BigOcto: [90, 60, 40, 20],
+};
+
 const ORDER: Medal[] = ["Master", "Gold", "Silver", "Bronze"];
 
 /** A time trial's class, from its key in the save (DreamWorld_TimeTrial.<key>, or a boss rush's best time). */
@@ -29,7 +46,8 @@ export function foeClass(key: string): FoeClass {
 /** The best medal a time earns (seconds), or null for none (or no time). */
 export function medalFor(key: string, seconds: number | null): Medal | null {
   if (seconds === null || !(seconds > 0)) return null;
-  const times = MEDAL_TIMES[foeClass(key)];
+  const own = FOE_TIMES[key];
+  const times = own ? { Bronze: own[0], Silver: own[1], Gold: own[2], Master: own[3] } : MEDAL_TIMES[foeClass(key)];
   return ORDER.find((m) => seconds <= times[m]) ?? null;
 }
 

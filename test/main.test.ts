@@ -874,5 +874,7 @@ export default {
     assert.equal(foeClass("DreamWorld_BossrushBestTime_01"), "trial");
     assert.deepEqual([medalFor("Enemy_Wolfos", 24), medalFor("Enemy_Wolfos", 40), medalFor("Enemy_Wolfos", 89.9),
       medalFor("Enemy_Wolfos", 91), medalFor("Enemy_Wolfos", null)], ["Master", "Gold", "Bronze", null, null]);
+    assert.deepEqual([medalFor("Enemy_DungeonBoss_Gohma", 20), medalFor("Enemy_DungeonBoss_Gohma", 80), medalFor("Enemy_DungeonBoss_Gohma", 91)],
+      ["Master", "Bronze", null]);   // the app's own times where published, not the class's
   } },
 } satisfies Tests;

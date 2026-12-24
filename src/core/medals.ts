@@ -32,3 +32,55 @@ export function medalFor(key: string, seconds: number | null): Medal | null {
   const times = MEDAL_TIMES[foeClass(key)];
   return ORDER.find((m) => seconds <= times[m]) ?? null;
 }
+
+/** The Hall of Fallen Foes' time trials, by the game's own keys (DreamWorld_TimeTrial.<key>; Muse's flag census,
+ *  Dec 21). Names only: every time is read from the player's save. */
+export const TIME_TRIALS: readonly string[] = [
+  "Enemy_Stalfos_Weak", "Enemy_Stalfos", "Enemy_Wolfos", "Enemy_Wolfos_White", "Enemy_Dinolfos", "Enemy_IronKnuckle_Silver",
+  "Enemy_DeadHand", "Enemy_MiddleBoss_Lizalfos", "Enemy_MiddleBoss_Poe_Meg", "Enemy_MiddleBoss_FlareDancer",
+  "Enemy_MiddleBoss_DarkLink", "Enemy_MiddleBoss_BigOcto", "Enemy_MiddleBoss_GerudoThief",
+  "Enemy_MiddleBoss_IronKnuckle_Nabooru", "EnemyTeam_IronKnuckle",
+  "Enemy_DungeonBoss_Gohma", "Enemy_DungeonBoss_Dodongo", "Enemy_DungeonBoss_Barinade", "Enemy_DungeonBoss_PhantomGanon",
+  "Enemy_DungeonBoss_Volvagia", "Enemy_DungeonBoss_Morpha", "Enemy_DungeonBoss_BongoBongo", "EnemyTeam_Twinrova",
+  "Enemy_DungeonBoss_Ganondorf", "Enemy_DungeonBoss_Ganon",
+];
+
+/** The boss rushes' best times (the suffixed ones spell it "Bossrush", as the save does). */
+export const BOSS_RUSHES: readonly string[] = ["DreamWorld_BossRushBestTime", "DreamWorld_BossrushBestTime_01", "DreamWorld_BossrushBestTime_02"];
+
+/** The save keeps these times in frames. How many make a second is ASSUMED (60), not yet checked against a recorded
+ *  time: change it here once one is (the boss rush's empty best time, 216000, is an hour at 60). */
+export const FRAMES_PER_SECOND = 60;
+
+/** A trial's name for the screen, from its key: "Enemy_MiddleBoss_IronKnuckle_Nabooru" → "Iron Knuckle Nabooru". */
+export function trialName(key: string): string {
+  if (/BossRush|Bossrush/.test(key)) {
+    const n = key.match(/_(\d+)$/);
+    return n ? `Boss Rush ${Number(n[1]) + 1}` : "Boss Rush";
+  }
+  return key.replace(/^Enemy(Team)?_/, "").replace(/^(DungeonBoss|MiddleBoss)_/, "").split("_")
+    .map((w) => w.replace(/([a-z])([A-Z])/g, "$1 $2")).join(" ");
+}
+
+export interface TrialTime { key: string; name: string; frames: number | null; seconds: number | null; medal: Medal | null; read: boolean }
+
+/** One trial's best time from the save: null frames when none is recorded (the save keeps 0, or for a boss rush its
+ *  time limit, until there is one); read false when this Longshot can't read float flags. */
+export function trialTime(key: string, float: ((name: string) => number | null) | undefined,
+  flag: (name: string) => number | null): TrialTime {
+  const rush = /BossRush|Bossrush/.test(key);
+  const best = float?.(rush ? key : `DreamWorld_TimeTrial.${key}.BestTimeFrame`) ?? null;
+  const name = trialName(key);
+  if (best === null) return { key, name, frames: null, seconds: null, medal: null, read: false };
+  const recorded = rush ? best > 0 && best !== (float?.("DreamWorld_BossRushTimeLimit") ?? NaN)
+    : (flag(`DreamWorld_TimeTrial.${key}.HaveRecordedTime`) ?? 0) > 0 && best > 0;
+  if (!recorded) return { key, name, frames: null, seconds: null, medal: null, read: true };
+  const seconds = best / FRAMES_PER_SECOND;
+  return { key, name, frames: best, seconds, medal: medalFor(key, seconds), read: true };
+}
+
+/** A time as m:ss.cc. */
+export function clock(seconds: number): string {
+  const m = Math.floor(seconds / 60), s = seconds - m * 60;
+  return `${m}:${s.toFixed(2).padStart(5, "0")}`;
+}

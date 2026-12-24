@@ -11,7 +11,7 @@ import { clip, exitLabelAt, iconSrc, layoutCells, nextPin, ownIcon, placePins, u
 import { filtered } from "../src/ui/Filters.tsx";
 import { REDRAWS, redrawFrame, type Redraw } from "../src/core/redraws.ts";
 import { nearestOpen, wayTo } from "../src/core/nearest.ts";
-import { foeClass, medalFor } from "../src/core/medals.ts";
+import { clock, foeClass, medalFor, trialName, trialTime } from "../src/core/medals.ts";
 import { cataloguePins, facilityOf, linked, linkWords, testRequirement, type CatalogueLine } from "../src/core/catalogue.ts";
 
 const spec: AreaSpec = {
@@ -34,6 +34,30 @@ function reader(flags: Record<string, number>, step: string): FlagReader {
 }
 
 export default {
+  "big poes: each spot by its own slot, else by the count": { fake: true, run: async (_game, assert) => {
+    const pin = { id: "p", type: "poe", label: "P",
+      requires: [{ anyOf: [{ line: 0 }, { orElse: [{ bigPoe: 7 }, { counterAtLeast: { flag: "GhostShop_CouponNum", value: 100 } }] }] }] } as const;
+    const area = (over: Partial<FlagReader>, coupons: number) => evaluateArea({ ...spec, pins: [pin as never] },
+      { ...reader({ GhostShop_CouponNum: coupons }, "One"), line: () => "available" as const, ...over }).pins[0].state;
+    const arrays = (spots: number[], sold: number[]) => ({ array: (n: string) => n.endsWith("FenceId") ? spots : n.endsWith("IsCompleted") ? sold : null });
+    assert.equal(area({}, 100), "done");                                            // no arrays: the count
+    assert.equal(area(arrays([3, 7, -1], [1, 1, 0]), 200), "done");                  // its slot sold
+    assert.equal(area(arrays([7, 3, -1], [0, 1, 0]), 100), "open");                  // caught, not sold (another was)
+    assert.equal(area(arrays([-1, -1, -1], [0, 0, 0]), 300), "done");                // slots don't keep sold Poes: the count
+  } },
+  "hall of fallen foes: frames to times, no record kept as none": { fake: true, run: async (_game, assert) => {
+    assert.equal(trialName("Enemy_MiddleBoss_IronKnuckle_Nabooru"), "Iron Knuckle Nabooru");
+    assert.equal(trialName("DreamWorld_BossrushBestTime_01"), "Boss Rush 2");
+    const floats: Record<string, number> = { "DreamWorld_TimeTrial.Enemy_Wolfos.BestTimeFrame": 1500,
+      "DreamWorld_TimeTrial.Enemy_Stalfos.BestTimeFrame": 0, DreamWorld_BossRushBestTime: 216000, DreamWorld_BossRushTimeLimit: 216000 };
+    const float = (n: string) => (n in floats ? floats[n] : null);
+    const flag = (n: string) => (n === "DreamWorld_TimeTrial.Enemy_Wolfos.HaveRecordedTime" ? 1 : 0);
+    const w = trialTime("Enemy_Wolfos", float, flag);
+    assert.deepEqual([w.seconds, w.medal, clock(w.seconds!)], [25, "Master", "0:25.00"]);
+    assert.deepEqual([trialTime("Enemy_Stalfos", float, flag).frames, trialTime("Enemy_Stalfos", float, flag).read], [null, true]);
+    assert.equal(trialTime("DreamWorld_BossRushBestTime", float, flag).frames, null);
+    assert.equal(trialTime("Enemy_Wolfos", undefined, flag).read, false);
+  } },
   "the core: done, open and unknown, never a guess": { fake: true, run: async (_game, assert) => {
     const r = evaluateArea(spec, reader({ A: 1, N: 2 }, "Three"));
     assert.deepEqual(r.pins.map((p) => p.state), ["done", "open", "done", "unknown"]);

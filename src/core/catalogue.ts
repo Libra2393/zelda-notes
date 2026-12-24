@@ -185,9 +185,13 @@ export function cataloguePins(lines: readonly CatalogueLine[], places: readonly 
         ? { anyOf: line.placements.map((id) => ({ flagOrPlacement: { flag: `IsTreasureBoxOpen.${decimal(id)}`, id } })) }
         : { anyOf: line.placements.map((id) => ({ placement: id })) };
     const state: Requirement = ownState ? { orElse: [{ line: index }, ownState] } : { line: index };
-    const requires: Pin["requires"] = line.kind === "poe"
-      ? [{ anyOf: [{ line: index }, { counterAtLeast: { flag: POE_COUNTER, value: ++poes * 100 } }] }]
-      : [state];
+    // (a Big Poe: its own spot's slot in the save's Big Poe arrays when they can be read, else the n-th by the count)
+    const spot = line.kind === "poe" ? found.map((p) => p.params?.PoeBig_FenceID).find((v) => typeof v === "number" && v >= 1 && v <= 10) : undefined;
+    let requires: Pin["requires"] = [state];
+    if (line.kind === "poe") {
+      const byCount: Requirement = { counterAtLeast: { flag: POE_COUNTER, value: ++poes * 100 } };
+      requires = [{ anyOf: [{ line: index }, typeof spot === "number" ? { orElse: [{ bigPoe: spot }, byCount] } : byCount] }];
+    }
     const maps = [...new Set(found.map((p) => p.map))];
     pins.push({
       id: line.id,

@@ -14,6 +14,10 @@ export interface FlagReader {
   placement(id: string): boolean | null;
   /** A line of the Progress catalogue: its state, null when not known (no catalogue, no save). */
   line?(index: number): LineState | null;
+  /** An array flag's values (Longshot 4.3's game.flags.getArray), null when it can't be read. */
+  array?(name: string): readonly number[] | null;
+  /** A float flag (4.3's game.flags.getFloat), in the game's own units; null when it can't be read. */
+  float?(name: string): number | null;
 }
 
 export type PinState = "done" | "open" | "unknown";
@@ -34,6 +38,26 @@ export interface AreaResult {
   byType: TypeTally[];
   /** One string of every pin's state: two results with the same key draw the same. */
   key: string;
+}
+
+/** The Big Poes the save keeps: ten slots in catch order, each the Hyrule Field spot (1 to 10) its Poe came from, -1
+ *  for an empty slot, and whether it was sold (Longshot 4.3's types name them). */
+export const BIG_POE_SPOTS = "PoeBigInfoData.FenceId";
+export const BIG_POE_SOLD = "PoeBigInfoData.IsCompleted";
+
+/** Whether the Big Poe of a spot was sold: its slot's sold mark. Null when the arrays can't be read, or when they
+ *  account for fewer sold Poes than the Poe Collector's counter (100 a Poe) does: then the slots don't keep every sold
+ *  Poe and only the count can be trusted. */
+function bigPoeSold(spot: number, read: FlagReader): boolean | null {
+  const spots = read.array?.(BIG_POE_SPOTS) ?? null;
+  const sold = read.array?.(BIG_POE_SOLD) ?? null;
+  if (!spots || !sold) return null;
+  const slot = spots.indexOf(spot);
+  if (slot >= 0 && sold[slot] > 0) return true;
+  const soldSlots = spots.filter((s, i) => s > 0 && sold[i] > 0).length;
+  const counter = read.flag("GhostShop_CouponNum");
+  if (counter !== null && Math.floor(counter / 100) > soldSlots) return null;
+  return false;
 }
 
 function requirement(r: Requirement, read: FlagReader): boolean | null {
@@ -60,6 +84,7 @@ function requirement(r: Requirement, read: FlagReader): boolean | null {
     }
     return unknown ? null : false;
   }
+  if ("bigPoe" in r) return bigPoeSold(r.bigPoe, read);
   if ("line" in r) {
     const st = read.line ? read.line(r.line) : null;
     return st === null ? null : st === "done";

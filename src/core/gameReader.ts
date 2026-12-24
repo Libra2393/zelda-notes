@@ -56,4 +56,6 @@ export const gameReader: FlagReader = {
   enumValues: (name) => safe<readonly string[]>(() => flags.enumValues(name), []),
   placement,
   line: lineState,
+  array: (name) => safe<readonly number[] | null>(() => flags.getArray(name), null),
+  float: (name) => safe<number | null>(() => flags.getFloat(name), null),
 };

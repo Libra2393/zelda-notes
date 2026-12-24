@@ -6,6 +6,7 @@ import { Card, Column, PageBody, Row } from "longshot/ui/kit";
 import type { FlagReader } from "../core/evaluate.ts";
 import { evaluatePlayData, TIERS, type MedalValue, type PlayData } from "../core/playdata.ts";
 import type { PlayDataFiles } from "../core/playdataFiles.ts";
+import { BOSS_RUSHES, clock, TIME_TRIALS, trialTime } from "../core/medals.ts";
 import { s as base } from "./MapScreen.tsx";
 
 const s = styles({
@@ -74,6 +75,29 @@ export function PlayDataScreen(props: { files: PlayDataFiles | null; read: FlagR
             </Card>
           </Column>
         ))}
+        <Text style={s.section}>Hall of Fallen Foes</Text>
+        <Card style={base.item}>
+          {(() => {
+            const times = [...TIME_TRIALS, ...BOSS_RUSHES].map((k) => trialTime(k, props.read.float, props.read.flag));
+            if (!times.some((t) => t.read)) {
+              return <Text style={base.dim}>Best times need Longshot 4.3 or later (float flags).</Text>;
+            }
+            return [
+              <Text key="note" style={base.dim}>Times assume 60 frames a second (not yet checked against a recorded time).</Text>,
+              ...times.map((t) => (
+                <Pressable key={t.key} focusRow style={base.item}>
+                  <Row justify="between" style={s.row}>
+                    <Text>{t.medal ? "✓ " : ""}{t.name}</Text>
+                    <Text style={t.seconds === null ? base.dim : base.type}>
+                      {t.seconds === null ? (t.read ? "no time yet" : "?")
+                        : `${clock(t.seconds)}${t.medal ? ` · ${t.medal}` : ""}`}
+                    </Text>
+                  </Row>
+                </Pressable>
+              )),
+            ];
+          })()}
+        </Card>
         <Text style={s.section}>Medals</Text>
         <Card style={base.item}>
           {data.medals.map((m) => (

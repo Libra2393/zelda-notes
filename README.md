@@ -38,9 +38,12 @@ Beta (0.3.1). All 33 areas (the Temple of Time its own), field and dungeon, read
 picture, or our redraw, with the pins on it in the game's own map icons; dungeons whole or floor by floor. Checked
 live on a 100% save and an in-progress save (December 2026).
 
-Not in yet, plainly: the Hall of Fallen Foes (groundwork only, no screen); silver rupees, Master Quest and shops (not
-read); a filter toggle for fairies, Poes and exits; My Play Data's hearts lost and game overs (Longshot doesn't give
-mods those counters yet).
+The Hall of Fallen Foes is in My Play Data: each trial's best time and the medal it earns (our own medal times). The
+save keeps times in frames; the screen assumes 60 a second until a recorded time confirms it. Each Big Poe is tracked
+by its own spot where the save's Big Poe slots can be read, otherwise by how many the Poe Collector has bought.
+
+Not in yet, plainly: Master Quest; My Play Data's hearts lost and game overs (Longshot doesn't give mods those
+counters yet).
 
 Known issues in this beta:
 - Some exits outside Hyrule Field and Sacred Grove sit a little inside the area rather than at the way out
@@ -77,8 +80,8 @@ mod is moving to Hero's Chronicle's row ids, so the two line up (silver rupees u
 
 ## What it needs
 
-Longshot 4.2.0 or later (its `longshot/progress` and the map screen's pictures and icons), and your own legal copy of
-the game. Tested live on Longshot 4.2.0 (packed, on a 100% save).
+Longshot 4.3 or later (its `longshot/progress`, the map screen's pictures and icons, and float and array flag reads),
+and your own legal copy of the game. Tested live on Longshot 4.3.
 
 ## Layout
 

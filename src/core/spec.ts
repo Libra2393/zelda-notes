@@ -11,6 +11,7 @@ export type Requirement =
   | { flagOrPlacement: { flag: string; id: string } }  // a flag by name, or where the save has no such flag, the
                                                        // placement's own key (a chest the game keeps that way)
   | { line: number }                                   // a line of Longshot's Progress catalogue is done, by its index
+  | { bigPoe: number }                                 // the Big Poe of this Hyrule Field spot (1 to 10) was sold
   | { anyOf: Requirement[] }                           // one of these is met
   | { orElse: [Requirement, Requirement] };            // the first when it can be told, else the second
 

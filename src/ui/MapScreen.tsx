@@ -179,9 +179,9 @@ function AreaView(props: { area: AreaSpec; loading: boolean; failed?: string; on
   const shownAt = floor && drawable ? drawable.floors.indexOf(floor) : -1;
   const filters = useFilters();
   const rf = filtered(r, filters);
-  // (a kind out of the completion whose filter is off, an extra the app doesn't show: gone from the header too, its
+  // (a kind out of the completion (an extra, or a pin to find) whose filter is off: gone from the header too, its
   //  tally and its "?" line, so the area reads as the app's)
-  const extraOff = (type: string) => filters.hidden.has(type) && r.pins.every((p) => p.pin.type !== type || p.pin.uncounted);
+  const extraOff = (type: string) => filters.hidden.has(type) && r.pins.every((p) => p.pin.type !== type || p.pin.uncounted || p.pin.info);
   const [showFilters, setShowFilters] = useState(false);
   // (the nearest not yet got from where Link stands, in this area on the era's map and his floor: straight lines)
   const near = drawable && map ? nearestOpen(rf, here, map, drawable.floors) : [];

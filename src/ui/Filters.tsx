@@ -89,7 +89,8 @@ export function FiltersPanel(props: { onClose: () => void }) {
         <Button onPress={props.onClose}>Close</Button>
       </Row>
       <Text style={[s.group, s.line]}>Completion Progress</Text>
-      <Checkbox label="Incomplete only" value={(completion as unknown) === 1} style={s.line}
+      {/* (the focus on its first row as it opens: the pad starts in the list, and the wheel scrolls it at once) */}
+      <Checkbox label="Incomplete only" value={(completion as unknown) === 1} style={s.line} autoFocus
         onChange={(v) => setCompletion((v ? 1 : 0) as never)} help="Hide what you've already collected" />
       {GROUPS.map((g) => (
         <Column key={g.name} gap="$space.1" style={s.line}>

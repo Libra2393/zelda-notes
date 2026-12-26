@@ -53,7 +53,7 @@ export default {
     const float = (n: string) => (n in floats ? floats[n] : null);
     const flag = (n: string) => (n === "DreamWorld_TimeTrial.Enemy_Wolfos.HaveRecordedTime" ? 1 : 0);
     const w = trialTime("Enemy_Wolfos", float, flag);
-    assert.deepEqual([w.seconds, w.medal, clock(w.seconds!)], [25, "Master", "0:25.00"]);
+    assert.deepEqual([w.seconds, w.medal, clock(w.seconds!)], [25, "Silver", "0:25.00"]);
     assert.deepEqual([trialTime("Enemy_Stalfos", float, flag).frames, trialTime("Enemy_Stalfos", float, flag).read], [null, true]);
     assert.equal(trialTime("DreamWorld_BossRushBestTime", float, flag).frames, null);
     assert.equal(trialTime("Enemy_Wolfos", undefined, flag).read, false);
@@ -872,8 +872,10 @@ export default {
     assert.equal(foeClass("EnemyTeam_Twinrova"), "boss");
     assert.equal(foeClass("Enemy_DungeonBoss_Ganon"), "final");
     assert.equal(foeClass("DreamWorld_BossrushBestTime_01"), "trial");
-    assert.deepEqual([medalFor("Enemy_Wolfos", 24), medalFor("Enemy_Wolfos", 40), medalFor("Enemy_Wolfos", 89.9),
-      medalFor("Enemy_Wolfos", 91), medalFor("Enemy_Wolfos", null)], ["Master", "Gold", "Bronze", null, null]);
+    assert.deepEqual([medalFor("Enemy_Wolfos", 10), medalFor("Enemy_Wolfos", 20), medalFor("Enemy_Wolfos", 40),
+      medalFor("Enemy_Wolfos", 60), medalFor("Enemy_Wolfos", 61), medalFor("Enemy_Wolfos", null)],
+      ["Master", "Gold", "Silver", "Bronze", null, null]);
+    assert.deepEqual([medalFor("Enemy_MiddleBoss_DarkLink", 29.5), medalFor("Enemy_Stalfos", 24.68)], ["Master", "Master"]);
     assert.deepEqual([medalFor("Enemy_DungeonBoss_Gohma", 20), medalFor("Enemy_DungeonBoss_Gohma", 80), medalFor("Enemy_DungeonBoss_Gohma", 91)],
       ["Master", "Bronze", null]);   // the app's own times where published, not the class's
   } },

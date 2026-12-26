@@ -15,21 +15,43 @@ export const MEDAL_TIMES: Record<FoeClass, Record<Medal, number>> = {
   trial: { Bronze: 1200, Silver: 900, Gold: 720, Master: 540 },
 };
 
-/** The app's own times for a foe, where published (Game8's per-foe guides, read by Muse 2026-12-24): Mark chose them
- *  over ours (Dec 24: "The stricter times are better because the game isn't that hard"). Bronze, Silver, Gold,
- *  Master in seconds. A foe not listed yet keeps its class's times above. */
+/** The app's own times for each trial (Muse's cross-check of Game8, GameWith, IGN and players' recorded runs,
+ *  2026-12-24/25): Mark chose them over ours (Dec 24: "The stricter times are better because the game isn't that
+ *  hard"). Bronze, Silver, Gold, Master in seconds. Where Game8 disagreed with everyone else (Iron Knuckle, Dark
+ *  Link) the agreed numbers are used. A key not listed keeps its class's times above. */
 export const FOE_TIMES: Readonly<Record<string, readonly [number, number, number, number]>> = {
+  // (two Stalfos trials: Forest Temple 60/45/30/15, Shadow Temple 90/60/45/30. Which key is which is the best-
+  //  supported reading, _Weak = Forest, not yet proven by a recorded time)
+  Enemy_Stalfos_Weak: [60, 45, 30, 15],
+  Enemy_Stalfos: [90, 60, 45, 30],
+  Enemy_Wolfos: [60, 40, 20, 10],
+  Enemy_Wolfos_White: [60, 40, 20, 10],
+  Enemy_Dinolfos: [60, 45, 30, 15],
+  Enemy_IronKnuckle_Silver: [60, 45, 30, 20],
+  Enemy_DeadHand: [60, 45, 30, 15],
+  Enemy_MiddleBoss_Lizalfos: [60, 45, 30, 15],
+  Enemy_MiddleBoss_Poe_Meg: [60, 45, 30, 15],
+  Enemy_MiddleBoss_FlareDancer: [120, 90, 60, 45],
+  Enemy_MiddleBoss_DarkLink: [90, 60, 45, 30],
+  Enemy_MiddleBoss_BigOcto: [90, 60, 40, 20],
+  Enemy_MiddleBoss_GerudoThief: [60, 40, 20, 10],
+  Enemy_MiddleBoss_IronKnuckle_Nabooru: [60, 45, 30, 20],
+  EnemyTeam_IronKnuckle: [60, 45, 30, 20],
   Enemy_DungeonBoss_Gohma: [90, 60, 40, 20],
   Enemy_DungeonBoss_Dodongo: [90, 60, 40, 20],
-  Enemy_DungeonBoss_BongoBongo: [120, 90, 60, 45],
+  Enemy_DungeonBoss_Barinade: [150, 120, 90, 60],
   Enemy_DungeonBoss_PhantomGanon: [180, 150, 120, 100],
+  Enemy_DungeonBoss_Volvagia: [210, 180, 150, 105],
+  Enemy_DungeonBoss_Morpha: [180, 120, 80, 40],
+  Enemy_DungeonBoss_BongoBongo: [120, 90, 60, 45],
+  EnemyTeam_Twinrova: [360, 300, 270, 240],
   Enemy_DungeonBoss_Ganondorf: [240, 210, 180, 150],
-  Enemy_MiddleBoss_DarkLink: [90, 60, 40, 20],
-  Enemy_Stalfos: [60, 45, 30, 15],
-  Enemy_IronKnuckle_Silver: [60, 40, 20, 10],
-  Enemy_MiddleBoss_IronKnuckle_Nabooru: [60, 45, 30, 20],
-  Enemy_MiddleBoss_Poe_Meg: [60, 45, 30, 15],
-  Enemy_MiddleBoss_BigOcto: [90, 60, 40, 20],
+  Enemy_DungeonBoss_Ganon: [360, 270, 210, 150],
+  // (the three boss rushes, shortest first: Spiritual Stones, Five Sages, Hero of Time. Which key holds which trial
+  //  is ASSUMED to follow the keys' order, not yet proven by a recorded time)
+  DreamWorld_BossRushBestTime: [240, 210, 180, 150],
+  DreamWorld_BossrushBestTime_01: [960, 840, 720, 600],
+  DreamWorld_BossrushBestTime_02: [1800, 1500, 1200, 900],
 };
 
 const ORDER: Medal[] = ["Master", "Gold", "Silver", "Bronze"];

@@ -47,8 +47,8 @@ export const FOE_TIMES: Readonly<Record<string, readonly [number, number, number
   EnemyTeam_Twinrova: [360, 300, 270, 240],
   Enemy_DungeonBoss_Ganondorf: [240, 210, 180, 150],
   Enemy_DungeonBoss_Ganon: [360, 270, 210, 150],
-  // (the boss rushes: the child era's three bosses keep their best time in _01, proven by Mark's recorded rush,
-  //  Dec 26. The adult era's in _02 and the whole gauntlet in the unsuffixed one are ASSUMED, not yet recorded)
+  // (the boss rushes, by Mark's recorded runs, Dec 26: the child era's in _01, the adult era's in _02, so the whole
+  //  gauntlet's is the unsuffixed one)
   DreamWorld_BossrushBestTime_01: [240, 210, 180, 150],
   DreamWorld_BossrushBestTime_02: [960, 840, 720, 600],
   DreamWorld_BossRushBestTime: [1800, 1500, 1200, 900],

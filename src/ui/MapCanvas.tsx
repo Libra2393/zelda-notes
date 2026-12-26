@@ -206,6 +206,10 @@ function useStickWalk(pins: readonly Placed[], selected: string | null, onSelect
     }
     const x = st.x, y = -st.y;   // (the stick's up is positive; the screen's down is)
     const far = Math.hypot(x, y) > 0.5;
+    if (debug && !far && Math.hypot(x, y) > 0.1 && Date.now() - held.current.told > 1000) {   // (dev: a small push)
+      held.current.told = Date.now();
+      debug(`stick walk: ${st.which} at (${st.x.toFixed(2)}, ${st.y.toFixed(2)}) from ${st.from}, under half`);
+    }
     if (debug && far && Date.now() - held.current.told > 1000) {   // (dev: what the walk sees, once a second at most)
       held.current.told = Date.now();
       debug(`stick walk: ${st.which} (${st.x.toFixed(2)}, ${st.y.toFixed(2)}) from ${st.from}; ${pins.length} pins to walk`);

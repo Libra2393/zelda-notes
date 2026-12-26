@@ -24,18 +24,19 @@ export function clearSticks(): void {
 /** The stick pushed further, up positive: the filter's view while it is recent, else pad.state()'s; null with no
  *  controller. */
 export function walkStick(): { x: number; y: number; from: "filter" | "state"; which: "left" | "right" } | null {
+  // pad.state() first: the controller as the player holds it. The filter's draft read at rest while the window was
+  // open on Mark's real pad (Dec 26: the walk saw a stick every frame, never pushed), so it is only the fallback.
   let left: Axes, right: Axes, from: "filter" | "state";
-  if (seen && Date.now() - seen.at < 250) { left = seen.left; right = seen.right; from = "filter"; }
-  else {
-    try {
-      const s = pad.state();
-      if (!s.connected) { stickDiag.stateWhy = "no controller connected"; return null; }
-      left = s.left; right = s.right; from = "state";
-    } catch (e) {
-      stickDiag.stateWhy = `pad.state() threw: ${String(e)}`;
-      return null;
-    }
+  let s: ReturnType<typeof pad.state> | null = null;
+  try {
+    s = pad.state();
+    if (!s.connected) { stickDiag.stateWhy = "no controller connected"; s = null; }
+  } catch (e) {
+    stickDiag.stateWhy = `pad.state() threw: ${String(e)}`;
   }
+  if (s) { left = s.left; right = s.right; from = "state"; }
+  else if (seen && Date.now() - seen.at < 250) { left = seen.left; right = seen.right; from = "filter"; }
+  else return null;
   const l = Math.hypot(left.x, left.y), r = Math.hypot(right.x, right.y);
   return l > r ? { x: left.x, y: left.y, from, which: "left" } : { x: right.x, y: right.y, from, which: "right" };
 }

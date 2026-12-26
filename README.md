@@ -51,8 +51,6 @@ Known issues in this beta:
   app's points east, and Gerudo Valley's is placed at the canyon's mouth (the app captures we measured from end before
   it).
 - Lake Hylia shows 2 Scarecrow Spots this Longshot can't read ("?").
-- Which boss rush keeps the adult era's best time and which the whole gauntlet's isn't proven by a recorded run yet
-  (the child era's is).
 - The sticks don't yet walk the pins on a real controller; the D-pad does.
 - Stacked enemy dots can select the wrong one.
 - Gerudo Fortress's four loose keys are matched to their "key taken" flags by number. That's very likely right but not

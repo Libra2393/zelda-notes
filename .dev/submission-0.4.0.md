@@ -47,7 +47,6 @@ sells. The Hall of Fallen Foes shows each trial's best time and medal.
 - Some exits outside Hyrule Field still sit a little inside the area; Death Mountain Trail's aren't placed from the
   app yet; Gerudo Fortress's arrows sit inside the fortress.
 - Gerudo Fortress's four loose keys are matched to their flags by number: very likely right, not yet proven.
-- The adult-era and full boss rushes' save keys aren't proven by a recorded run yet (the child era's is).
 - The sticks don't yet walk the pins on a real controller; the D-pad does. A mod window gets no mouse during play
   (Longshot's design).
 - Hearts lost and game overs aren't in My Play Data: Longshot can't read those counters yet (issue #4507).

@@ -9,6 +9,7 @@ Hero's Field Notes draws some maps in our own hand, where the app draws its own 
 | Lost Woods (both eras) | `.dev/art/maps/mark/lost-woods-mark-final-1013.jpg` (Mark's drawing; the earlier `lost-woods.svg` is superseded) | a route map: it shows the way through |
 | Lake Hylia (Child: full; Adult: drained) | `.dev/art/maps/mark/lake-hylia-*-mark.jpg` (Mark's drawings) | the lake's own page, as the app draws it, over Hyrule Field's map |
 | Lon Lon Ranch (both eras) | `.dev/art/maps/mark/lon-lon-ranch-*-mark.jpg` (Mark's drawings) | the ranch's own page, as the app draws it, over Hyrule Field's map |
+| Temple of Time, inside (both eras) | `.dev/art/maps/temple-of-time.py` (drawn from Mark's video of the game; Mark approved) | the game has no picture of it: the Prelude of Light is taught inside |
 | Haunted Wasteland (both eras) | `.dev/art/maps/haunted-wasteland.svg` | a route map: the flags to follow |
 
 Each was drawn from scratch and measured against the app's render, which was a reference only. Nothing of the

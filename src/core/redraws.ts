@@ -78,6 +78,11 @@ const LAKE_FIELD_WAY: readonly Registration[] = [{ left: 0.7, top: 0, right: 1, 
 //  1079,699), the chest and the Skulltula on the drawn building. Its "Desert Colossus" name and chevron are drawn in
 //  on the west; the Gerudo gate in the south-east is not, so that exit stays the mod's.
 const WASTELAND: Registration = { left: -216.85, right: 216.49, top: -162.45, bottom: 79.42 };
+// The Temple of Time's inside (our own drawing, Mark approved Dec 25): 12 px a unit, framed on the Temple's area volume
+// (its TimeTemple LocationArea). The child era's volume sits 3.16 west and 7.13 south of the adult's: the same drawing,
+// moved with it.
+const TEMPLE_ADULT: Registration = { left: 60, right: 160, top: -55, bottom: -5 };
+const TEMPLE_CHILD: Registration = { left: 56.84, right: 156.84, top: -47.87, bottom: 2.13 };
 const COLOSSUS_WAY: readonly Registration[] = [{ left: 0, top: 0.36, right: 0.3, bottom: 0.52 }];
 export const REDRAWS: Readonly<Record<string, Redraw>> = {
   GerudoTrainingGround: { floors: floors("gtg", [["2F", 104.85], ["1F", -1000]]),
@@ -92,6 +97,8 @@ export const REDRAWS: Readonly<Record<string, Redraw>> = {
   "LakeHylia/HyruleField_Adult": { image: "images/maps/lake-hylia-adult.png", at: LAKE, baked: LAKE_FIELD_WAY },
   "LonLonRanch/HyruleField_Child": { image: "images/maps/lon-lon-ranch-child.png", at: RANCH_CHILD, baked: RANCH_GATE },
   "LonLonRanch/HyruleField_Adult": { image: "images/maps/lon-lon-ranch-adult.png", at: RANCH_ADULT, baked: RANCH_GATE },
+  "TempleOfTime/Market_Child": { image: "images/maps/temple-of-time.png", at: TEMPLE_CHILD },
+  "TempleOfTime/Market_Adult": { image: "images/maps/temple-of-time.png", at: TEMPLE_ADULT },
   HountedWasteland_Child: { image: "images/maps/haunted-wasteland.png", at: WASTELAND, baked: COLOSSUS_WAY },
   HountedWasteland_Adult: { image: "images/maps/haunted-wasteland.png", at: WASTELAND, baked: COLOSSUS_WAY },
 };

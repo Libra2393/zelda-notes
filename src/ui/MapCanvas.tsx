@@ -5,7 +5,7 @@
 
 import { Box, Canvas, Pressable, styles, useEffect, useFrame, useRef, useState } from "longshot/ui";
 import { after } from "longshot/time";
-import { walkStick } from "./stick.ts";
+import { stickDiag, walkStick } from "./stick.ts";
 import type { AreaResult, PinState } from "../core/evaluate.ts";
 import { dungeonView, fitPicture, floorOf, floorWhy, project, type Floor, type MapFrame } from "../core/mapinfo.ts";
 
@@ -192,10 +192,18 @@ export function nextPin(pins: readonly Placed[], from: Placed | null, dx: number
  *  moves to the next pin that way, held it moves again every quarter second. */
 function useStickWalk(pins: readonly Placed[], selected: string | null, onSelect: (id: string) => void,
   debug?: (line: string) => void) {
-  const held = useRef({ on: false, wait: 0, told: 0 });
+  const held = useRef({ on: false, wait: 0, told: 0, started: false });
   useFrame((f) => {
+    if (debug && !held.current.started) { held.current.started = true; debug(`stick walk: watching ${pins.length} pins`); }
     const st = walkStick();
-    if (!st) return;
+    if (!st) {
+      // (dev: why there is no stick to read, every 5 seconds at most)
+      if (debug && Date.now() - held.current.told > 5000) {
+        held.current.told = Date.now();
+        debug(`stick walk: no stick (filter noted it ${stickDiag.filterCalls} times; ${stickDiag.stateWhy || "pad.state() not tried"})`);
+      }
+      return;
+    }
     const x = st.x, y = -st.y;   // (the stick's up is positive; the screen's down is)
     const far = Math.hypot(x, y) > 0.5;
     if (debug && far && Date.now() - held.current.told > 1000) {   // (dev: what the walk sees, once a second at most)

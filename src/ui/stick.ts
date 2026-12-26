@@ -7,9 +7,12 @@ import { pad } from "longshot/input";
 
 type Axes = { x: number; y: number };
 let seen: { left: Axes; right: Axes; at: number } | null = null;
+/** For the dev log: how often the filter has noted the sticks, and why pad.state() last gave nothing. */
+export const stickDiag = { filterCalls: 0, stateWhy: "" };
 
 /** The filter's view of both sticks this game frame. */
 export function noteSticks(left: Axes, right: Axes): void {
+  stickDiag.filterCalls++;
   seen = { left: { x: left.x, y: left.y }, right: { x: right.x, y: right.y }, at: Date.now() };
 }
 
@@ -26,9 +29,10 @@ export function walkStick(): { x: number; y: number; from: "filter" | "state"; w
   else {
     try {
       const s = pad.state();
-      if (!s.connected) return null;
+      if (!s.connected) { stickDiag.stateWhy = "no controller connected"; return null; }
       left = s.left; right = s.right; from = "state";
-    } catch {
+    } catch (e) {
+      stickDiag.stateWhy = `pad.state() threw: ${String(e)}`;
       return null;
     }
   }

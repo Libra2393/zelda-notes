@@ -20,8 +20,8 @@ export const MEDAL_TIMES: Record<FoeClass, Record<Medal, number>> = {
  *  hard"). Bronze, Silver, Gold, Master in seconds. Where Game8 disagreed with everyone else (Iron Knuckle, Dark
  *  Link) the agreed numbers are used. A key not listed keeps its class's times above. */
 export const FOE_TIMES: Readonly<Record<string, readonly [number, number, number, number]>> = {
-  // (two Stalfos trials: Forest Temple 60/45/30/15, Shadow Temple 90/60/45/30. Which key is which is the best-
-  //  supported reading, _Weak = Forest, not yet proven by a recorded time)
+  // (two Stalfos trials: Forest Temple 60/45/30/15, Shadow Temple 90/60/45/30; Mark's recorded Shadow Temple rematch
+  //  moved Enemy_Stalfos, Dec 26, so _Weak is the Forest one)
   Enemy_Stalfos_Weak: [60, 45, 30, 15],
   Enemy_Stalfos: [90, 60, 45, 30],
   Enemy_Wolfos: [60, 40, 20, 10],
@@ -47,11 +47,11 @@ export const FOE_TIMES: Readonly<Record<string, readonly [number, number, number
   EnemyTeam_Twinrova: [360, 300, 270, 240],
   Enemy_DungeonBoss_Ganondorf: [240, 210, 180, 150],
   Enemy_DungeonBoss_Ganon: [360, 270, 210, 150],
-  // (the three boss rushes, shortest first: Spiritual Stones, Five Sages, Hero of Time. Which key holds which trial
-  //  is ASSUMED to follow the keys' order, not yet proven by a recorded time)
-  DreamWorld_BossRushBestTime: [240, 210, 180, 150],
-  DreamWorld_BossrushBestTime_01: [960, 840, 720, 600],
-  DreamWorld_BossrushBestTime_02: [1800, 1500, 1200, 900],
+  // (the boss rushes: the child era's three bosses keep their best time in _01, proven by Mark's recorded rush,
+  //  Dec 26. The adult era's in _02 and the whole gauntlet in the unsuffixed one are ASSUMED, not yet recorded)
+  DreamWorld_BossrushBestTime_01: [240, 210, 180, 150],
+  DreamWorld_BossrushBestTime_02: [960, 840, 720, 600],
+  DreamWorld_BossRushBestTime: [1800, 1500, 1200, 900],
 };
 
 const ORDER: Medal[] = ["Master", "Gold", "Silver", "Bronze"];
@@ -86,17 +86,24 @@ export const TIME_TRIALS: readonly string[] = [
 ];
 
 /** The boss rushes' best times (the suffixed ones spell it "Bossrush", as the save does). */
-export const BOSS_RUSHES: readonly string[] = ["DreamWorld_BossRushBestTime", "DreamWorld_BossrushBestTime_01", "DreamWorld_BossrushBestTime_02"];
+export const BOSS_RUSHES: readonly string[] = ["DreamWorld_BossrushBestTime_01", "DreamWorld_BossrushBestTime_02", "DreamWorld_BossRushBestTime"];
 
-/** The save keeps these times in frames. How many make a second is ASSUMED (60), not yet checked against a recorded
- *  time: change it here once one is (the boss rush's empty best time, 216000, is an hour at 60). */
+/** Each boss rush's own "has a recorded time" flag, by its best time's key. */
+const RUSH_RECORDED: Readonly<Record<string, string>> = {
+  DreamWorld_BossrushBestTime_01: "DreamBossStage_HaveRecordedTime_BossRush_01",
+  DreamWorld_BossrushBestTime_02: "DreamBossStage_HaveRecordedTime_BossRush_02",
+  DreamWorld_BossRushBestTime: "DreamBossStage_HaveRecordedTime_BossRush",
+};
+
+/** The save keeps these times in frames, 60 a second: Mark's Shadow Temple Stalfos rematch kept 4421 frames for the
+ *  fight's own timer of 1:13.68 (Dec 26). */
 export const FRAMES_PER_SECOND = 60;
 
 /** A trial's name for the screen, from its key: "Enemy_MiddleBoss_IronKnuckle_Nabooru" → "Iron Knuckle Nabooru". */
 export function trialName(key: string): string {
   if (/BossRush|Bossrush/.test(key)) {
     const n = key.match(/_(\d+)$/);
-    return n ? `Boss Rush ${Number(n[1]) + 1}` : "Boss Rush";
+    return n?.[1] === "01" ? "Boss Rush: child era" : n?.[1] === "02" ? "Boss Rush: adult era" : "Boss Rush: all";
   }
   return key.replace(/^Enemy(Team)?_/, "").replace(/^(DungeonBoss|MiddleBoss)_/, "").split("_")
     .map((w) => w.replace(/([a-z])([A-Z])/g, "$1 $2")).join(" ");
@@ -112,7 +119,7 @@ export function trialTime(key: string, float: ((name: string) => number | null) 
   const best = float?.(rush ? key : `DreamWorld_TimeTrial.${key}.BestTimeFrame`) ?? null;
   const name = trialName(key);
   if (best === null) return { key, name, frames: null, seconds: null, medal: null, read: false };
-  const recorded = rush ? best > 0 && best !== (float?.("DreamWorld_BossRushTimeLimit") ?? NaN)
+  const recorded = rush ? (flag(RUSH_RECORDED[key]) ?? 0) > 0 && best > 0 && best !== (float?.("DreamWorld_BossRushTimeLimit") ?? NaN)
     : (flag(`DreamWorld_TimeTrial.${key}.HaveRecordedTime`) ?? 0) > 0 && best > 0;
   if (!recorded) return { key, name, frames: null, seconds: null, medal: null, read: true };
   const seconds = best / FRAMES_PER_SECOND;

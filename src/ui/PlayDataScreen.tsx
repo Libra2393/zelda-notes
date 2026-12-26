@@ -85,7 +85,6 @@ export function PlayDataScreen(props: { files: PlayDataFiles | null; read: FlagR
               return <Text style={base.dim}>Best times need Longshot 4.3 or later (float flags).</Text>;
             }
             return [
-              <Text key="note" style={base.dim}>Times assume 60 frames a second (not yet checked against a recorded time).</Text>,
               ...times.map((t) => (
                 <Pressable key={t.key} focusRow style={base.item}>
                   <Row justify="between" style={s.row}>

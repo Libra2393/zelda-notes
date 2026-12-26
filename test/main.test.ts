@@ -47,7 +47,7 @@ export default {
   } },
   "hall of fallen foes: frames to times, no record kept as none": { fake: true, run: async (_game, assert) => {
     assert.equal(trialName("Enemy_MiddleBoss_IronKnuckle_Nabooru"), "Iron Knuckle Nabooru");
-    assert.equal(trialName("DreamWorld_BossrushBestTime_01"), "Boss Rush 2");
+    assert.equal(trialName("DreamWorld_BossrushBestTime_01"), "Boss Rush: child era");
     const floats: Record<string, number> = { "DreamWorld_TimeTrial.Enemy_Wolfos.BestTimeFrame": 1500,
       "DreamWorld_TimeTrial.Enemy_Stalfos.BestTimeFrame": 0, DreamWorld_BossRushBestTime: 216000, DreamWorld_BossRushTimeLimit: 216000 };
     const float = (n: string) => (n in floats ? floats[n] : null);
@@ -56,6 +56,10 @@ export default {
     assert.deepEqual([w.seconds, w.medal, clock(w.seconds!)], [25, "Silver", "0:25.00"]);
     assert.deepEqual([trialTime("Enemy_Stalfos", float, flag).frames, trialTime("Enemy_Stalfos", float, flag).read], [null, true]);
     assert.equal(trialTime("DreamWorld_BossRushBestTime", float, flag).frames, null);
+    // (Mark's recorded child-era rush, Dec 26: 16640.95 frames under _01, its own flag set)
+    const rush = trialTime("DreamWorld_BossrushBestTime_01", (n) => (n === "DreamWorld_BossrushBestTime_01" ? 16640.95 : 216000),
+      (n) => (n === "DreamBossStage_HaveRecordedTime_BossRush_01" ? 1 : 0));
+    assert.deepEqual([clock(rush.seconds!), rush.medal], ["4:37.35", null]);
     assert.equal(trialTime("Enemy_Wolfos", undefined, flag).read, false);
   } },
   "the core: done, open and unknown, never a guess": { fake: true, run: async (_game, assert) => {

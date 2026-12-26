@@ -46,7 +46,6 @@ sells. The Hall of Fallen Foes shows each trial's best time and medal.
 - Lake Hylia's 2 Scarecrow Spots can't be read by this Longshot ("?").
 - Some exits outside Hyrule Field still sit a little inside the area; Death Mountain Trail's aren't placed from the
   app yet; Gerudo Fortress's arrows sit inside the fortress.
-- Gerudo Fortress's four loose keys are matched to their flags by number: very likely right, not yet proven.
 - The sticks don't yet walk the pins on a real controller; the D-pad does. A mod window gets no mouse during play
   (Longshot's design).
 - Hearts lost and game overs aren't in My Play Data: Longshot can't read those counters yet (issue #4507).

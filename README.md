@@ -53,8 +53,6 @@ Known issues in this beta:
 - Lake Hylia shows 2 Scarecrow Spots this Longshot can't read ("?").
 - The sticks don't yet walk the pins on a real controller; the D-pad does.
 - Stacked enemy dots can select the wrong one.
-- Gerudo Fortress's four loose keys are matched to their "key taken" flags by number. That's very likely right but not
-  yet proven; if it's off, a key by the wrong cell would tick while you're partway through the fortress.
 - The Gerudo Fortress exit arrows sit inside the fortress, not at the gates.
 - The areas are read in the background once a save is in; on a busy PC the list's last percentages can take a few
   minutes to fill in.

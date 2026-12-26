@@ -10,10 +10,10 @@ complete picture of what there is to find.
 - **Opens** from the pause menu's System page (FIELD NOTES) or the `N` key (Minus + right stick); `N`, B or Esc close it.
 - **Every area's map**, with the game's own map picture: chests, Pieces of Heart, Gold Skulltulas, magic bean spots,
   Big Poes and fairies, each with its name, what it holds, what it needs ("Hookshot - Adult Link") and whether you can
-  get it now. The D-pad or either stick walks the pins; the Child / Adult buttons switch an area's era. Browse any
+  get it now. The D-pad walks the pins; the Child / Adult buttons switch an area's era. Browse any
   area from anywhere, not just the one Link is in.
-- **Redrawn maps where the game has none:** Gerudo Training Ground, Inside Ganon's Castle, and the Lost Woods and the
-  Mirage Desert as route maps that show the way through, drawn from scratch in the app's style, plus Lake Hylia and
+- **Redrawn maps where the game has none:** Gerudo Training Ground, Inside Ganon's Castle, the Temple of Time's
+  inside, and the Lost Woods and the Mirage Desert as route maps that show the way through, drawn from scratch in the app's style, plus Lake Hylia and
   Lon Lon Ranch drawn closer up ([docs/redrawn-maps.md](docs/redrawn-maps.md)).
 - **Exits** named and pointed the way out, **Gossip Stones** with their rumors (read from your own game), hidden
   holes, Fairy Thoughts, Scarecrow spots, Business Scrubs and what they sell, and enemies.
@@ -34,13 +34,13 @@ complete picture of what there is to find.
 
 ## Status
 
-Beta (0.3.1). All 33 areas (the Temple of Time its own), field and dungeon, read from the Progress catalogue. Every area shows the game's map
+Beta (0.4.0). All 33 areas (the Temple of Time its own), field and dungeon, read from the Progress catalogue. Every area shows the game's map
 picture, or our redraw, with the pins on it in the game's own map icons; dungeons whole or floor by floor. Checked
 live on a 100% save and an in-progress save (December 2026).
 
-The Hall of Fallen Foes is in My Play Data: each trial's best time and the medal it earns (our own medal times). The
-save keeps times in frames; the screen assumes 60 a second until a recorded time confirms it. Each Big Poe is tracked
-by its own spot where the save's Big Poe slots can be read, otherwise by how many the Poe Collector has bought.
+The Hall of Fallen Foes is in My Play Data: each trial's and boss rush's best time and the medal it earns, by the
+app's own medal times. Each Big Poe is tracked by its own spot where the save's Big Poe slots can be read, otherwise by
+how many the Poe Collector has bought.
 
 Not in yet, plainly: Master Quest; My Play Data's hearts lost and game overs (Longshot doesn't give mods those
 counters yet).
@@ -50,12 +50,16 @@ Known issues in this beta:
   (Kakariko Village and Kokiri Forest among them). Kokiri Forest's arrow on Hyrule Field points north-east where the
   app's points east, and Gerudo Valley's is placed at the canyon's mouth (the app captures we measured from end before
   it).
-- Lake Hylia shows "2 pins this build can't read".
+- Lake Hylia shows 2 Scarecrow Spots this Longshot can't read ("?").
+- Which boss rush keeps the adult era's best time and which the whole gauntlet's isn't proven by a recorded run yet
+  (the child era's is).
+- The sticks don't yet walk the pins on a real controller; the D-pad does.
 - Stacked enemy dots can select the wrong one.
 - Gerudo Fortress's four loose keys are matched to their "key taken" flags by number. That's very likely right but not
   yet proven; if it's off, a key by the wrong cell would tick while you're partway through the fortress.
 - The Gerudo Fortress exit arrows sit inside the fortress, not at the gates.
-- The first open reads all 33 areas, which takes a little while on a busy PC.
+- The areas are read in the background once a save is in; on a busy PC the list's last percentages can take a few
+  minutes to fill in.
 
 Being worked on: [docs/ROADMAP.md](docs/ROADMAP.md). The big one is the **live map**: our pins drawn on the game's own
 map screen for the area Link is in.

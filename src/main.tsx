@@ -98,12 +98,23 @@ loadPlayData().then(
 
 action("open").pressed.on(toggle);
 
+// The pause menu's way in: the System page's button where this Longshot has one; else (Longshot 4.3 on this game
+// build has no System page button: Muse's census, Dec 26) a FIELD NOTES tab of our own whose footer action opens it.
 if (longshot.has("game.pauseMenu.addButton")) {
   try {
     pauseMenu.addButton({ label: "FIELD NOTES" }).pressed.on(toggle);
   } catch (e) {
     log.warn(`no room on the pause menu for Hero's Field Notes (${String(e)}); the key still opens it`);
   }
+} else if (longshot.has("game.pauseMenu.addPage") && longshot.has("game.pauseMenu.addFooterButton")) {
+  try {
+    const page = pauseMenu.addPage({ id: "fieldnotes", label: "FIELD NOTES" });
+    pauseMenu.addFooterButton(page, { label: "Open Hero's Field Notes", button: "a" }).pressed.on(toggle);
+  } catch (e) {
+    log.warn(`no pause menu tab for Hero's Field Notes (${String(e)}); the key still opens it`);
+  }
+} else {
+  log.info("this Longshot has no pause menu button or tab for mods; the key opens Hero's Field Notes");
 }
 
 // Verification aid while the area specs are drafts: each place the player checks is logged, so a pin a spec misses
